@@ -1,0 +1,62 @@
+using System.Drawing;
+using System.Text;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Hosting;
+using Photino.NET;
+using Sartlan.View.StartupConfiguration;
+
+namespace Sartlan.View;
+
+//NOTE: To hide the console window, go to the project properties and change the Output Type to Windows Application.
+// Or edit the .csproj file and change the <OutputType> tag from "WinExe" to "Exe".
+class Program
+{
+    public const string ProjectTitle = "Sartlan";
+    
+    public static bool IsDebugMode = true;
+
+    [STAThread]
+    static void Main(string[] args)
+    {
+        // ASP.NET
+        CreateHostBuilder(args)
+            .Build()
+            .StartAsync();
+        
+        // The appUrl is set to the local development server when in debug mode.
+        // This helps with hot reloading and debugging.
+
+        var window = new PhotinoWindow()
+            .SetTitle(ProjectTitle)
+            // Resize to a percentage of the main monitor work area
+            //.Resize(50, 50, "%")
+            .SetUseOsDefaultSize(false)
+            .SetSize(new Size(800, 600))
+            // Center window in the middle of the screen
+            .Center()
+            // Users can resize windows by default.
+            // Let's make this one fixed instead.
+            .SetResizable(true);
+        
+        #if DEBUG
+            string appUrl = "http://localhost:5173";
+        #else
+            string appUrl = $"{baseUrl}/index.html";
+        #endif
+
+        window
+            .Load(appUrl)
+            .WaitForClose();
+    }
+    
+    public static IHostBuilder CreateHostBuilder(string[] args)
+    {
+        return Host.CreateDefaultBuilder(args)
+            .ConfigureWebHostDefaults(webBuilder =>
+                {
+                    webBuilder.UseStartup<Startup>();
+                    webBuilder.UseUrls("http://localhost:5000");
+                }
+            );
+    }
+}
