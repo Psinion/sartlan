@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Photino.NET;
 using Sartlan.View.StartupConfiguration;

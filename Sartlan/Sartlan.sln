@@ -2,6 +2,18 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sartlan.View", "Sartlan.View\Sartlan.View.csproj", "{4D4ACBF2-B8DD-495C-8227-AEE0506E0027}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Presentation", "Presentation", "{DE28E024-5402-4179-9C97-FE1C11276CBE}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Infrastructure", "Infrastructure", "{7E3D2C03-CD07-4A25-9984-B25CDD1E929C}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Core", "Core", "{DF2249AC-F490-43DE-BCB8-2CDC5B43889E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sartlan.Domain", "Sartlan.Domain\Sartlan.Domain.csproj", "{1822C6C2-0CA5-4A62-A26A-3C80B7A653F1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sartlan.Application", "Sartlan.Application\Sartlan.Application.csproj", "{1567784A-80FD-4426-9296-FA041F1CD03F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sartlan.Data.EF.Access", "Sartlan.Data.EF.Access\Sartlan.Data.EF.Access.csproj", "{0866591F-3CE7-4155-AC45-6034DC3FA6D2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -12,5 +24,23 @@ Global
 		{4D4ACBF2-B8DD-495C-8227-AEE0506E0027}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4D4ACBF2-B8DD-495C-8227-AEE0506E0027}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4D4ACBF2-B8DD-495C-8227-AEE0506E0027}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1822C6C2-0CA5-4A62-A26A-3C80B7A653F1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1822C6C2-0CA5-4A62-A26A-3C80B7A653F1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1822C6C2-0CA5-4A62-A26A-3C80B7A653F1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1822C6C2-0CA5-4A62-A26A-3C80B7A653F1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1567784A-80FD-4426-9296-FA041F1CD03F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1567784A-80FD-4426-9296-FA041F1CD03F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1567784A-80FD-4426-9296-FA041F1CD03F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1567784A-80FD-4426-9296-FA041F1CD03F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0866591F-3CE7-4155-AC45-6034DC3FA6D2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0866591F-3CE7-4155-AC45-6034DC3FA6D2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0866591F-3CE7-4155-AC45-6034DC3FA6D2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0866591F-3CE7-4155-AC45-6034DC3FA6D2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{4D4ACBF2-B8DD-495C-8227-AEE0506E0027} = {DE28E024-5402-4179-9C97-FE1C11276CBE}
+		{1822C6C2-0CA5-4A62-A26A-3C80B7A653F1} = {DF2249AC-F490-43DE-BCB8-2CDC5B43889E}
+		{1567784A-80FD-4426-9296-FA041F1CD03F} = {DF2249AC-F490-43DE-BCB8-2CDC5B43889E}
+		{0866591F-3CE7-4155-AC45-6034DC3FA6D2} = {7E3D2C03-CD07-4A25-9984-B25CDD1E929C}
 	EndGlobalSection
 EndGlobal
