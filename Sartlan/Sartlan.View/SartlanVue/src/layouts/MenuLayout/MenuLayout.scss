@@ -1,0 +1,19 @@
+.menu-layout {
+  & > header {
+  }
+
+  & > main {
+    display: grid;
+    grid-template-columns: 240px auto;
+    grid-template-areas: 'menu content';
+    height: calc(100vh - 36px);
+
+    .menu {
+      grid-area: menu;
+    }
+
+    .content {
+      grid-area: content;
+    }
+  }
+}

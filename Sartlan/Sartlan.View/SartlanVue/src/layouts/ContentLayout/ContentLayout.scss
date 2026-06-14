@@ -1,0 +1,14 @@
+.content-layout {
+  & > header {
+    padding: 4px 0;
+    background: var(--background-header);
+  }
+
+  & > main {
+    padding: 0 8px;
+    width: 100%;
+    max-width: 900px;
+    min-height: calc(100vh - 138px);
+    margin: 0 auto;
+  }
+}

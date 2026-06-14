@@ -1,0 +1,77 @@
+:root {
+	// Базовые цвета фона
+	--background-header: #1c1c35;
+	--background-body: #1c1c35;
+	--background-footer: #22222E;
+	--background-elevated: #2a2a42;    // Для карточек, модальных окон
+	--background-hover: #32324e;       // Для hover состояний
+
+	// Основные акценты (фиолетовый)
+	--primary-up: #9a6efd;
+	--primary: #8052F6;
+	--primary-down: #6c33ff;
+	--primary-light: rgba(128, 82, 246, 0.15);   // Для подсветки
+	--primary-glow: 0 0 12px rgba(128, 82, 246, 0.4);
+
+	// Вторичные элементы
+	--secondary-up: #6a6ca6;
+	--secondary: #393A5A;
+	--secondary-down: #232337;
+	--secondary-light: rgba(57, 58, 90, 0.5);
+
+	// Третичные элементы (для границ, разделителей)
+	--tertiary-up: #9493bc;
+	--tertiary: #706F8E;
+	--tertiary-down: #434355;
+
+	// Текст
+	--quaternary: #ADA9BA;
+	--text-primary: #E9E9E9;
+	--text-secondary: #ADA9BA;
+	--text-muted: #706F8E;
+	--text-disabled: #434355;
+
+	// Статусы
+	--success: #0c8500;
+	--success-light: rgba(12, 133, 0, 0.15);
+	--success-glow: 0 0 8px rgba(12, 133, 0, 0.3);
+
+	--warning: #ff9800;
+	--warning-light: rgba(255, 152, 0, 0.15);
+	--warning-glow: 0 0 8px rgba(255, 152, 0, 0.3);
+
+	--critical: #d30000;
+	--critical-light: rgba(211, 0, 0, 0.15);
+	--critical-glow: 0 0 8px rgba(211, 0, 0, 0.3);
+
+	--info: #2196f3;
+	--info-light: rgba(33, 150, 243, 0.15);
+
+	// Общие
+	--font-color: #E9E9E9;
+	--border-color: #434355;
+	--border-color-light: #393A5A;
+	--divider: #2a2a42;
+
+	// Тени
+	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+	--shadow-md: 0 2px 8px rgba(0, 0, 0, 0.33);
+	--shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.4);
+	--shadow-xl: 0 8px 24px rgba(0, 0, 0, 0.5);
+
+	// Анимации
+	--default-transition: 0.3s ease-out;
+	--fast-transition: 0.15s ease-out;
+	--slow-transition: 0.5s ease-out;
+
+	// Скругления
+	--radius-sm: 4px;
+	--radius-md: 8px;
+	--radius-lg: 12px;
+	--radius-xl: 16px;
+
+	// Скроллбары
+	--scrollbar-track: #232337;
+	--scrollbar-thumb: #393A5A;
+	--scrollbar-thumb-hover: #6a6ca6;
+}

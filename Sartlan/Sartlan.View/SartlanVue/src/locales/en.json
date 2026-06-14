@@ -1,0 +1,152 @@
+{
+  "layoutHeader": {
+    "projects": "Projects",
+    "files": "Files"
+  },
+  "auth": {
+    "toasterTokenExpiredHeader": "The authorization token has expired",
+    "toasterTokenExpiredDescription": "Please log in again"
+  },
+  "index": {
+    "welcome": "Welcome!",
+    "aboutWebsiteHeader": "About website",
+    "aboutWebsiteContent1": "This website was created for entertainment in order to learn containerization and deployment of the project on remote server. In addition, I wanted to build the basis of client-server monolithic architecture that I can use in the future. Here you will find some information about me and my projects. The source code of ",
+    "aboutWebsiteContent2": "this",
+    "aboutWebsiteContent3": " project is available on "
+  },
+  "login": {
+    "formLoginLabel": "Login",
+    "formPasswordLabel": "Password",
+    "formSubmitButton": "Enter",
+    "toasterIncorrectDataHeader": "Incorrect login or password"
+  },
+  "about": {
+    "header": "About",
+    "confidence": "Confidence",
+    "resumeButton": "Resume"
+  },
+  "resume": {
+    "view": {
+      "editButton": "Edit",
+      "listButton": "Resume list",
+      "footerDateUpdate": "Updated:"
+    },
+    "edit": {
+      "viewButton": "View",
+      "listButton": "Resume list",
+      "headerCreate": "Resume creating",
+      "headerEdit": "Resume editing",
+      "tabMain": "Main",
+      "tabSkills": "Skills",
+      "toasterResumeCreateHeader": "Resume has been created",
+      "toasterResumeUpdateHeader": "Resume has been updated"
+    }
+  },
+  "projects": {
+    "list": {
+      "newProjectTitle": "New project",
+      "newProjectDescription": "Create new project and fill it with content",
+      "emptyProjectsPlaceholder": "Projects are still only in the plans",
+      "toggleArticles": "Articles",
+      "toggleProjects": "Projects",
+      "dialogEdit": {
+        "titleCreate": "Project creation",
+        "titleEdit": "Project edition",
+        "errorMessage": "Error occurred while saving the project"
+      },
+      "dialogDelete": {
+        "title": "Project deletion",
+        "description": "Do you really want to delete the project and all articles contained inside?",
+        "errorMessage": "Error occurred while deleting the project"
+      }
+    },
+    "view": {
+      "emptyArticlesPlaceholder": "Articles are not finished yet",
+      "articleCreate": "Create article"
+    }
+  },
+  "articles": {
+    "edit": {
+      "titleCreate": "Article creation",
+      "pinProject": "Pin to project",
+      "changeProject": "Change project"
+    },
+    "dialogDelete": {
+      "title": "Article deletion",
+      "description": "Do you really want to delete the article?"
+    },
+    "changeArticleProjectDialog": {
+      "title": "Pin article to project",
+      "unpinButton": "Unpin from project"
+    }
+  },
+  "files": {
+    "storage": {
+      "emptyFilesPlaceholder": "No files",
+      "dragFilesAreaMessage": "Drag and drop files to upload to server"
+    },
+    "dialogDelete": {
+      "title": "File deletion",
+      "description": "Do you really want to delete the \"{fileName}\"?"
+    },
+    "fileSize": {
+      "kb": "Kb",
+      "mb": "Mb",
+      "gb": "Gb",
+      "tb": "Tb"
+    },
+    "toasts": {
+      "fileIsTooBig": "File is too big.",
+      "incorrectFileType": "File has incorrect type."
+    }
+  },
+  "pages": {
+    "login": "Login",
+    "index": "Main",
+    "resumeView": "Resume",
+    "resumeEdit": "Edit Resume",
+    "resumeList": "Resume list",
+    "projectsList": "Projects",
+    "projectView": "Project",
+    "articleView": "Article",
+    "articleEdit": "Article edition",
+    "files": "Files",
+    "error404": "Page not found"
+  },
+  "forms": {
+    "title": "Title",
+    "description": "Description",
+    "save": "Save",
+    "edit": "Edit",
+    "view": "View",
+    "delete": "Delete",
+    "show": "Show",
+    "hide": "Hide",
+    "editMark": "edit.",
+    "copyToClipboard": "Copy to clipboard"
+  },
+  "errors": {
+    "error404header": "Page not found"
+  },
+  "toaster": {
+    "commonErrorHeader": "Error occurred",
+    "noPermissionsHeader": "You don't have permissions",
+    "noPermissionsDescription": "Please, contact the owner of this resource XD",
+    "successSaveHeader": "Successful saving"
+  },
+  "psiUi": {
+    "psiDialog": {
+      "cancelButton": "Cancel",
+      "confirmButton": "Confirm"
+    },
+    "psiMarkdownEditor": {
+      "title": "Image insertion",
+      "foreignImageInput": "Foreign url to image"
+    },
+
+    "incorrectDataErrorMessage": "Incorrect data type",
+    "requiredErrorMessage": "Field is required",
+    "minLengthErrorMessage": "Too short",
+    "maxLengthErrorMessage": "Too long"
+  }
+}

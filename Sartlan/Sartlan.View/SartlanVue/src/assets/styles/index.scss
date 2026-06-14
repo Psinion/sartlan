@@ -1,0 +1,31 @@
+@use 'sass:meta';
+
+@layer
+  reset,
+  external.toaster,
+  core,
+  typography,
+  themes,
+  utilities
+;
+
+@import 'vue3-toastify/dist/index' layer(external.toaster);
+
+@layer reset {
+  @include meta.load-css('reset');
+}
+
+@layer core {
+  @include meta.load-css('variables');
+  @include meta.load-css('base');
+  @include meta.load-css('fonts');
+  @include meta.load-css('toaster');
+}
+
+@layer typography {
+  @include meta.load-css('typography');
+}
+
+@layer utilities {
+  @include meta.load-css('utils');
+}

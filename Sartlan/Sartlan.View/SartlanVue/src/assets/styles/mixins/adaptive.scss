@@ -1,0 +1,43 @@
+@use "sass:string";
+@use "sass:list";
+@use "sass:meta";
+@use "sass:map";
+
+$adaptive-mobile-medium: 767px;
+$adaptive-note-min: 1023px;
+$adaptive-note-medium: 1170px;
+$adaptive-desktop-min: 1280px;
+$adaptive-desktop-medium: 1400px;
+
+$media_queries : (
+        'sm' : string.unquote('screen and (max-width: #{$adaptive-mobile-medium})'),
+        'ms' : string.unquote('screen and (min-width: #{$adaptive-mobile-medium + 1}) and (max-width: #{$adaptive-note-min})'),
+        'mm' : string.unquote('screen and (min-width: #{$adaptive-note-min + 1}) and (max-width: #{$adaptive-note-medium})'),
+        'ls' : string.unquote('screen and (min-width: #{$adaptive-note-medium + 1}) and (max-width: #{$adaptive-desktop-min})'),
+        'lm' : string.unquote('screen and (min-width: #{$adaptive-desktop-min + 1}) and (max-width: #{$adaptive-desktop-medium})'),
+        'll' : string.unquote('screen and (min-width: #{$adaptive-desktop-medium + 1})'),
+);
+
+@mixin adaptive-mixin($modes) {
+  $conditions : ();
+  @each $mode in $modes {
+    $conditions: list.append(
+                    $conditions,
+                    #{meta.inspect(map.get($media_queries, $mode))},
+                    comma
+    );
+  }
+
+  @media #{$conditions} {
+    @content;
+  }
+}
+
+/**
+  Миксина для того, чтобы для тачпадов всегда показывать кнопки, которые на компьютере появляются при наведении.
+ */
+@mixin adaptive-hover() {
+  @media (hover: none) {
+    @content;
+  }
+}

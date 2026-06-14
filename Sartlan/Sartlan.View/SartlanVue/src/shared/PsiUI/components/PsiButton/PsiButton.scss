@@ -1,0 +1,47 @@
+.psi-button {
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 2px solid var(--primary-down);
+  background-color: var(--primary);
+  color: var(--font-color);
+  cursor: pointer;
+  text-decoration: none;
+  transition: var(--fast-transition);
+  text-align: center;
+
+  &:hover {
+    border-color: var(--primary-up);
+  }
+
+  &.disabled {
+    background-color: var(--tertiary-down);
+    border-color: var(--tertiary);
+    color: var(--tertiary);
+    pointer-events: none;
+  }
+
+  &.flat {
+    border: none;
+    background-color: transparent;
+    padding: 0;
+    width: 20px;
+    height: 20px;
+
+    &:hover {
+      color: var(--primary-up);
+    }
+  }
+
+  .submit-button {
+    width: 100%;
+    padding: 4px 4px;
+    border-radius: 4px;
+    background-color: var(--tertiary);
+    color: var(--font-color);
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--tertiary-up);
+    }
+  }
+}

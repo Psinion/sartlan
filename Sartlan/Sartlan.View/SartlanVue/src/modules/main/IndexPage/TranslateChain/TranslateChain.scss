@@ -1,0 +1,263 @@
+.translate-chain {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	background: var(--background-body);
+	border-radius: var(--radius-lg);
+	overflow: hidden;
+}
+
+.chain-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 16px 20px;
+	background: var(--background-header);
+	border-bottom: 1px solid var(--border-color);
+}
+
+.chain-title {
+	display: flex;
+	gap: 12px;
+	align-items: baseline;
+	font-weight: 500;
+	font-size: 16px;
+	color: var(--text-primary);
+
+	.chain-stats {
+		font-size: 12px;
+		color: var(--text-secondary);
+		font-weight: normal;
+	}
+}
+
+.chain-actions {
+	display: flex;
+	gap: 12px;
+}
+
+.chain-scroll {
+	max-width: calc(100vw - 254px);
+	overflow-x: auto;
+	overflow-y: hidden;
+	background: var(--background-body);
+	border-bottom: 1px solid var(--border-color);
+
+	&::-webkit-scrollbar {
+		height: 12px;
+	}
+
+	&::-webkit-scrollbar-track {
+		background: var(--scrollbar-track);
+	}
+
+	&::-webkit-scrollbar-thumb {
+		background: var(--scrollbar-thumb);
+		border-radius: var(--radius-sm);
+
+		&:hover {
+			background: var(--scrollbar-thumb-hover);
+		}
+	}
+}
+
+.chain-links {
+	display: flex;
+	gap: 12px;
+	padding: 16px 20px;
+	min-width: min-content;
+}
+
+.chain-link {
+	flex: 0 0 220px;
+	background: var(--background-elevated);
+	border: 2px solid var(--border-color);
+	border-radius: var(--radius-md);
+	padding: 12px;
+	cursor: pointer;
+	transition: all var(--default-transition);
+
+	&:hover {
+		transform: translateY(-2px);
+		border-color: var(--primary);
+		box-shadow: var(--shadow-md);
+	}
+
+	&.selected {
+		border-color: var(--primary);
+		background: var(--primary-light);
+		box-shadow: var(--primary-glow);
+	}
+
+	&.empty {
+		border-left: 4px solid var(--warning);
+	}
+
+	&.translated {
+		border-left: 4px solid var(--success);
+	}
+
+	&.loading {
+		opacity: 0.7;
+		cursor: wait;
+
+		&:hover {
+			transform: none;
+		}
+	}
+
+	.link-status {
+		max-height: 18px;
+		display: flex;
+		gap: 4px;
+		align-items: center;
+	}
+}
+
+.link-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 12px;
+	padding-bottom: 8px;
+	border-bottom: 1px solid var(--border-color-light);
+}
+
+.link-number {
+	font-weight: 600;
+	font-size: 14px;
+	color: var(--text-primary);
+}
+
+.spinner {
+	width: 16px;
+	height: 16px;
+	border: 2px solid var(--border-color);
+	border-top-color: var(--primary);
+	border-radius: 50%;
+	animation: spin 0.8s linear infinite;
+}
+
+.status-badge {
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 12px;
+
+	&.done {
+		background: var(--success);
+		color: white;
+		box-shadow: var(--success-glow);
+	}
+
+	&.pending {
+		border: 2px solid var(--warning);
+		background: transparent;
+	}
+}
+
+.link-preview {
+	margin-bottom: 12px;
+	min-height: 60px;
+}
+
+.preview-original,
+.preview-translate {
+	font-size: 12px;
+	line-height: 1.4;
+	margin-bottom: 6px;
+	color: var(--text-secondary);
+	word-break: break-word;
+}
+
+.preview-original {
+	font-weight: 500;
+	color: var(--text-primary);
+}
+
+.link-select-btn {
+	width: 100%;
+	font-size: 12px;
+	padding: 6px;
+}
+
+.link-editor {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	padding: 20px;
+	background: var(--background-body);
+	overflow-y: auto;
+}
+
+.editor-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 20px;
+
+	h4 {
+		flex: 1;
+		font-size: 16px;
+		font-weight: 500;
+		color: var(--text-primary);
+	}
+
+	.actions {
+		display: flex;
+		gap: 8px;
+	}
+}
+
+.fields {
+	display: flex;
+	gap: 20px;
+	flex: 1;
+
+	> * {
+		flex: 1;
+	}
+}
+
+.empty-state {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 20px;
+	color: var(--text-secondary);
+
+	p {
+		font-size: 14px;
+	}
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (max-width: 768px) {
+	.fields {
+		flex-direction: column;
+	}
+
+	.chain-link {
+		flex: 0 0 180px;
+	}
+
+	.chain-header {
+		flex-direction: column;
+		gap: 12px;
+		align-items: stretch;
+	}
+
+	.chain-actions {
+		justify-content: space-between;
+	}
+}

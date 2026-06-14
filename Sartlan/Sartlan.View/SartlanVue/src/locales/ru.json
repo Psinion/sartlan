@@ -1,0 +1,155 @@
+{
+  "layoutHeader": {
+    "projects": "Проекты",
+    "files": "Файлы"
+  },
+  "auth": {
+    "toasterTokenExpiredHeader": "Токен авторизации просрочен",
+    "toasterTokenExpiredDescription": "Повторите, пожалуйста, авторизацию"
+  },
+  "index": {
+    "welcome": "Добро пожаловать!",
+    "aboutWebsiteHeader": "О сайте",
+    "aboutWebsiteContent1": "Этот сайт был создан развлечения ради, чтобы разобраться с контейнеризацией и развёртыванием проекта на удалённом сервере. Плюс хотелось зафиксировать базис клиент-серверной монолитной архитектуры, которую я смогу использовать в дальнейшем. Здесь вы найдёте некоторую информацию обо мне и моих проектах. Исходный код",
+    "aboutWebsiteContent2": "этого",
+    "aboutWebsiteContent3": " проекта доступен на "
+  },
+  "login": {
+    "formLoginLabel": "Логин",
+    "formPasswordLabel": "Пароль",
+    "formSubmitButton": "Войти",
+    "toasterIncorrectDataHeader": "Не верный логин или пароль"
+  },
+  "about": {
+    "header": "Обо мне",
+    "confidence": "Уверенность",
+    "resumeButton": "Резюме"
+  },
+  "resume": {
+    "view": {
+      "editButton": "Редактировать",
+      "listButton": "Список резюме",
+      "footerDateUpdate": "Обновлено:"
+    },
+    "edit": {
+      "viewButton": "Просмотреть",
+      "listButton": "Список резюме",
+      "headerCreate": "Создание резюме",
+      "headerEdit": "Редактирование резюме",
+      "tabMain": "Основа",
+      "tabSkills": "Навыки",
+      "toasterResumeCreateHeader": "Резюме создано",
+      "toasterResumeUpdateHeader": "Резюме обновлено"
+    },
+    "list": {
+
+    }
+  },
+  "projects": {
+    "list": {
+      "newProjectTitle": "Новый проект",
+      "newProjectDescription": "Создайте новый проект и наполните его контентом",
+      "emptyProjectsPlaceholder": "Проекты пока только в планах",
+      "toggleArticles": "Статьи",
+      "toggleProjects": "Проекты",
+      "dialogEdit": {
+        "titleCreate": "Создание проекта",
+        "titleEdit": "Редактирование проекта",
+        "errorMessage": "Произошла ошибка при сохранении проекта"
+      },
+      "dialogDelete": {
+        "title": "Удаление проекта",
+        "description": "Вы действительно хотите удалить проект и все содержащиеся внутри статьи?",
+        "errorMessage": "Произошла ошибка при удалении проекта"
+      }
+    },
+    "view": {
+      "emptyArticlesPlaceholder": "Статьи пока не готовы",
+      "articleCreate": "Создать статью"
+    }
+  },
+  "articles": {
+    "edit": {
+      "titleCreate": "Создание статьи",
+      "pinProject": "Прикрепить к проекту",
+      "changeProject": "Изменить проект"
+    },
+    "dialogDelete": {
+      "title": "Удаление статьи",
+      "description": "Вы действительно хотите удалить статью?"
+    },
+    "changeArticleProjectDialog": {
+      "title": "Прикрепление статьи к проекту",
+      "unpinButton": "Открепить от проекта"
+    }
+  },
+  "files": {
+    "storage": {
+      "emptyFilesPlaceholder": "Файлов нет",
+      "dragFilesAreaMessage": "Перетащите файлы для загрузки на сервер"
+    },
+    "dialogDelete": {
+      "title": "Удаление файла",
+      "description": "Вы действительно хотите удалить файл \"{fileName}\"?"
+    },
+    "fileSize": {
+      "kb": "Кб",
+      "mb": "Мб",
+      "gb": "Гб",
+      "tb": "Тб"
+    },
+    "toasts": {
+      "fileIsTooBig": "Файл слишком большой.",
+      "incorrectFileType": "Не подходящий формат файла."
+    }
+  },
+  "pages": {
+    "login": "Авторизация",
+    "index": "Главная",
+    "resumeView": "Резюме",
+    "resumeEdit": "Редактирование резюме",
+    "resumeList": "Список резюме",
+    "projectsList": "Проекты",
+    "projectView": "Проект",
+    "articleView": "Просмотр статьи",
+    "articleEdit": "Редактирование статьи",
+    "files": "Файлы",
+    "error404": "Страница не найдена"
+  },
+  "forms": {
+    "title": "Название",
+    "description": "Описание",
+    "save": "Сохранить",
+    "edit": "Редактировать",
+    "view": "Просмотр",
+    "delete": "Удалить",
+    "show": "Показать",
+    "hide": "Скрыть",
+    "editMark": "ред.",
+    "copyToClipboard": "Скопировано в буфер обмена"
+  },
+  "errors": {
+    "error404header": "Страница не найдена"
+  },
+  "toaster": {
+    "commonErrorHeader": "Произошла ошибка",
+    "noPermissionsHeader": "У вас недостаточно прав",
+    "noPermissionsDescription": "Обратитесь, пожалуйста, к владельцу ресурса XD",
+    "successSaveHeader": "Успешно сохранено"
+  },
+  "psiUi": {
+    "psiDialog": {
+      "cancelButton": "Отменить",
+      "confirmButton": "Принять"
+    },
+    "psiMarkdownEditor": {
+      "title": "Вставка изображения",
+      "foreignImageInput": "Сторонняя ссылка на изображение"
+    },
+
+    "incorrectDataErrorMessage": "Не верный тип данных",
+    "requiredErrorMessage": "Обязательное поле",
+    "minLengthErrorMessage": "Слишком коротко",
+    "maxLengthErrorMessage": "Слишком длинно"
+  }
+}

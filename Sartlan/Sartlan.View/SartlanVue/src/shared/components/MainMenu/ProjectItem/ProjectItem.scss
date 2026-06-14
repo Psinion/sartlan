@@ -1,0 +1,37 @@
+.project-item {
+	padding: 4px 8px;
+	display: flex;
+	justify-content: space-between;
+	background-color: var(--secondary);
+	border-radius: 6px;
+	transition: var(--fast-transition);
+
+	&:hover {
+		transition: var(--fast-transition);
+		background-color: var(--secondary-down);
+
+		.actions {
+			transition: var(--fast-transition);
+			opacity: 1;
+			width: auto;
+		}
+	}
+
+	&.selected {
+		background-color: var(--secondary-up);
+	}
+
+	.title {
+		overflow: hidden;
+		word-break: break-all;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 1;
+	}
+
+	.actions {
+		opacity: 0;
+		color: var(--primary-down);
+		width: 0;
+	}
+}
