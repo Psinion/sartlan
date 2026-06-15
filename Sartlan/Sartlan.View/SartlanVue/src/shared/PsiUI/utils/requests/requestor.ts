@@ -346,7 +346,7 @@ export const PsiRequestorPlugin = {
   }
 };
 
-export function createRequestor(options: IRequestOptions): PsiRequestor {
+export function createRequestor(options?: IRequestOptions): PsiRequestor {
   return new PsiRequestor(options);
 }
 

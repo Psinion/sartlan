@@ -8,12 +8,16 @@ import type { IProjectCreateRequest } from '@/shared/services/base'
 export const useProjectsStore = defineStore("projects", () => {
 	const projectsService = ProjectsServiceInstance;
 
-  const selectedProject = ref<IProject>();
+  const selectedProjectItem = ref<IProjectBase>();
   const projectSettingsVisible = ref(false);
 
   async function getProjects(): Promise<OperationResult<IProjectBase[]>> {
     return await projectsService.getProjectsList();
   }
+
+	async function getProject(projectId: number): Promise<OperationResult<IProject>> {
+		return await projectsService.getProject(projectId);
+	}
 
   async function createProject(params: IProjectCreateRequest): Promise<OperationResult<IProject>> {
 		return await projectsService.createProject(params);
@@ -34,10 +38,11 @@ export const useProjectsStore = defineStore("projects", () => {
   }
 
   return {
-    selectedProject,
+    selectedProjectItem,
     projectSettingsVisible,
 
     getProjects,
+		getProject,
     createProject,
     updateProject
   };

@@ -1,6 +1,12 @@
 .project-settings {
   padding: 8px;
 
+	.skeleton {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
   .header {
 		display: flex;
 		gap: 8px;

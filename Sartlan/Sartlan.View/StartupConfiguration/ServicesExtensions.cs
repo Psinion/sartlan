@@ -47,6 +47,7 @@ public static class ServicesExtensions
     public static IServiceCollection AddHandlers(this IServiceCollection services)
     {
         services.AddScoped<IGetCompactProjectsHandler, GetCompactProjectsHandler>();
+        services.AddScoped<IGetProjectHandler, GetProjectHandler>();
         services.AddScoped<ICreateProjectHandler, CreateProjectHandler>();
         
         return services;

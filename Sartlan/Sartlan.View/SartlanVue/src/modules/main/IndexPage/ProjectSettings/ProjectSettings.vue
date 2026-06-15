@@ -1,73 +1,102 @@
 <template>
   <section class="project-settings">
-    <PsiForm v-slot="{ valid }">
-      <div class="header">
-        <div class="left-part">
-          <PsiButton
-            icon="left"
-            @click="onBackButtonClick"
-          />
+		<div v-if="loading" class="header">
+			<div class="left-part">
+				<PsiButton
+					icon="left"
+					@click="onBackButtonClick"
+				/>
 
-          <h3>Настройки «{{ selectedProject.title }}»</h3>
-        </div>
+				<h3>Настройки «{{ selectedProject.title }}»</h3>
+			</div>
+		</div>
 
-        <PsiTransitionFade :visible="valid">
-          <PsiButton
-            native-type="submit"
-            @click="onSaveSettings"
-          >
-            Сохранить
-          </PsiButton>
-        </PsiTransitionFade>
-      </div>
+		<div class="skeleton" v-if="loading">
+			<PsiSkeleton height="20px" width="100%"/>
+			<PsiSkeleton height="20px" width="100%"/>
+			<PsiSkeleton height="20px" width="100%"/>
+			<PsiSkeleton height="20px" width="100%"/>
+		</div>
+		<PsiForm v-else v-slot="{ valid }">
+			<div class="header">
+				<div class="left-part">
+					<PsiButton
+						icon="left"
+						@click="onBackButtonClick"
+					/>
 
-      <div class="content">
-        <PsiInput
-          v-model="title"
-          class="title-input"
-          label="Название"
-        ></PsiInput>
+					<h3>Настройки «{{ selectedProject.title }}»</h3>
+				</div>
 
-        <div class="prompts">
-          <PsiTextarea
-            v-model="systemPrompt"
-            label="Промпт"
-          />
-          <PsiTextarea
-            v-model="glossary"
-            label="Глоссарий"
-          />
-        </div>
-      </div>
-    </PsiForm>
+				<PsiTransitionFade :visible="valid">
+					<PsiButton
+						native-type="submit"
+						@click="onSaveSettings"
+					>
+						Сохранить
+					</PsiButton>
+				</PsiTransitionFade>
+			</div>
+
+			<div class="content">
+				<PsiInput
+					v-model="title"
+					class="title-input"
+					label="Название"
+				></PsiInput>
+
+				<div class="prompts">
+					<PsiTextarea
+						v-model="systemPrompt"
+						label="Промпт"
+					/>
+					<PsiTextarea
+						v-model="glossary"
+						label="Глоссарий"
+					/>
+				</div>
+			</div>
+		</PsiForm>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from 'vue'
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
-import { IProject } from "@/shared/types";
+import { type IProjectBase } from '@/shared/types'
 import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
 import PsiTextarea from "@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue";
 import PsiForm from "@/shared/PsiUI/components/PsiForm/PsiForm.vue";
 import PsiTransitionFade from "@/shared/PsiUI/components/PsiTransitionFade/PsiTransitionFade.vue";
 import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
+import { useToaster } from '@/shared/PsiUI/utils/toaster.ts'
+import { Result } from '@/shared/PsiUI/utils/operationResults.ts'
+import PsiSkeleton from '@/shared/PsiUI/components/PsiSkeleton/PsiSkeleton.vue'
 
+const toaster = useToaster();
 const projectsStore = useProjectsStore();
 
-const selectedProject = computed<IProject | undefined>(() => projectsStore.selectedProject);
+const selectedProject = computed<IProjectBase | undefined>(() => projectsStore.selectedProjectItem);
 
+const loading = ref(false);
 const title = ref("");
 const systemPrompt = ref("");
 const glossary = ref("");
 
-onMounted(() => {
-  const project = selectedProject.value;
+watch(() => selectedProject.value, async (project) => {
+	if(!project?.id) {
+		return;
+	}
 
-  title.value = project?.title;
-  systemPrompt.value = project?.systemPrompt;
-  glossary.value = project?.glossary;
-});
+	await Result.withLoading(() => projectsStore.getProject(project.id), loading, {
+		success: p => {
+			title.value = p?.title;
+			systemPrompt.value = p?.systemPrompt;
+			glossary.value = p?.glossary;
+		},
+		failure: error => toaster.error("Произошла ошибка при получени проекта", error.message)
+	});
+}, {immediate: true})
 
 function onBackButtonClick() {
   projectsStore.projectSettingsVisible = false;

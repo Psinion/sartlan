@@ -17,12 +17,12 @@
 
       <div class="projects-list">
         <ProjectItem
-          v-for="project in projects"
+          v-for="project in projectsList"
           :key="project.title"
           :project="project"
           :selected="project.id === selectedProject?.id"
           @settings-click="onProjectSettingsClick"
-          @click="projectsStore.selectedProject = project"
+          @click="projectsStore.selectedProjectItem = project"
         />
       </div>
     </div>
@@ -45,7 +45,7 @@ import { computed, onMounted, ref } from "vue";
 import SettingsDialog from "@/shared/components/MainMenu/SettingsDialog/SettingsDialog.vue";
 import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
 import CreateProjectDialog from "@/shared/components/MainMenu/CreateProjectDialog/CreateProjectDialog.vue";
-import { type IProject } from "@/shared/types";
+import { type IProjectBase } from '@/shared/types'
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
 import ProjectItem from "@/shared/components/MainMenu/ProjectItem/ProjectItem.vue";
 import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
@@ -57,20 +57,20 @@ const projectsStore = useProjectsStore();
 const createProjectDialogVisible = ref(false);
 const settingsDialogVisible = ref(false);
 
-const projects = ref<IProject[]>([]);
+const projectsList = ref<IProjectBase[]>([]);
 
-const selectedProject = computed<IProject | undefined>(() => projectsStore.selectedProject);
+const selectedProject = computed<IProjectBase | undefined>(() => projectsStore.selectedProjectItem);
 
 onMounted(async () => {
   const result = await projectsStore.getProjects();
 
   result
     .matchObjective({
-      success: (value) => {
-        projects.value = value;
+      success: async (projects) => {
+        projectsList.value = projects;
 
-        if (projects.value.length > 0) {
-          projectsStore.selectedProject = projects.value[0];
+        if (projectsList.value.length > 0) {
+					projectsStore.selectedProjectItem = projectsList.value[0];
         }
       },
       failure: error => toaster.error(error.message)
@@ -86,13 +86,13 @@ async function onProjectCreate(title: string) {
 
   (await projectsStore.createProject(project))
     .matchObjective({
-      success: project => projects.value.push(project),
+      success: project => projectsList.value.push(project),
       failure: error => toaster.error(error.message)
     });
 }
 
-function onProjectSettingsClick(projectId: string) {
-  projectsStore.selectedProject = projects.value.find(x => x.id == projectId);
+function onProjectSettingsClick(projectId: number) {
+  projectsStore.selectedProjectItem = projectsList.value.find(x => x.id == projectId);
   projectsStore.projectSettingsVisible = true;
 }
 </script>

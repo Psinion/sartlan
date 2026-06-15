@@ -5,6 +5,7 @@ using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.Modules.Projects.Queries;
 using Sartlan.Application.Modules.Projects.Queries.Handlers;
+using Sartlan.Application.OperationResults.Enums;
 
 namespace Sartlan.View.Controllers;
 
@@ -26,6 +27,22 @@ public class ProjectsController : ControllerBase
         var handler = handlerFactory.GetHandler<IGetCompactProjectsHandler>();
         
         var response = await handler.Handle(new GetCompactProjectsQuery());
+        
+        return Ok(response.Value);
+    }
+    
+        
+    [HttpGet("{projectId}")]
+    public async Task<ActionResult<ProjectCompactDto>> GetProject(int projectId)
+    {
+        var handler = handlerFactory.GetHandler<IGetProjectHandler>();
+        
+        var response = await handler.Handle(new GetProjectQuery(projectId));
+        
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
         
         return Ok(response.Value);
     }

@@ -199,7 +199,7 @@ const untranslatedLinks = computed(() => {
   return chains.value.filter(link => !link.translate && !link.isLoading);
 });
 
-const currentProjectId = computed(() => projectsStore.selectedProject?.id);
+const currentProjectId = computed(() => projectsStore.selectedProjectItem?.id);
 
 async function createEmptyLink(orderIndex?: number): Promise<IProjectChain> {
   const projectId = currentProjectId.value;
@@ -303,8 +303,8 @@ async function translateLink(link: IProjectChain) {
   try {
     const result = await generate({
       messages: [
-        { role: "system", content: projectsStore.selectedProject?.systemPrompt },
-        { role: "system", content: projectsStore.selectedProject?.glossary },
+        { role: "system", content: projectsStore.selectedProjectItem?.systemPrompt },
+        { role: "system", content: projectsStore.selectedProjectItem?.glossary },
         { role: "user", content: link.original }
       ],
       maxContextLength: 12288,
