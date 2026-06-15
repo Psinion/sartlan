@@ -1,15 +1,13 @@
-export interface IProject {
-  id: string;
-  title: string;
+export interface IProjectBase {
+	id: number;
+	title: string;
+}
+
+export interface IProject extends IProjectBase {
   systemPrompt: string;
   glossary: string;
   createdAt: Date;
   updatedAt: Date;
-}
-
-export interface IProjectCompact {
-	id: string;
-	title: string;
 }
 
 export interface IProjectChain {

@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Sartlan.Application.Data;
 using Sartlan.Application.DTOs.Projects;
+using Sartlan.Application.Modules.Projects.Commands;
+using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.Modules.Projects.Queries;
 using Sartlan.Application.Modules.Projects.Queries.Handlers;
 
@@ -24,6 +26,16 @@ public class ProjectsController : ControllerBase
         var handler = handlerFactory.GetHandler<IGetCompactProjectsHandler>();
         
         var response = await handler.Handle(new GetCompactProjectsQuery());
+        
+        return Ok(response.Value);
+    }
+    
+    [HttpPost]
+    public async Task<ActionResult<ProjectCompactDto>> CreateProject(CreateProjectCommand request)
+    {
+        var handler = handlerFactory.GetHandler<ICreateProjectHandler>();
+        
+        var response = await handler.Handle(request);
         
         return Ok(response.Value);
     }

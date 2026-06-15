@@ -1,6 +1,6 @@
 // providers/lmstudio-provider.ts
 import type { ILLMProvider, ILLMRequest, ILLMResponse } from "@/shared/types/llm-provider.ts";
-import { useRequestor } from "../../PsiUI/utils/requests/requestor.ts";
+import { createRequestor, useRequestor } from '../../PsiUI/utils/requests/requestor.ts'
 import { useProviderSettingsStore } from "../../stores/providerSettingsStore.ts";
 import { type OperationResult, Result } from "../../PsiUI/utils/operationResults.ts";
 
@@ -41,7 +41,7 @@ interface ILMStudioChatStreamChunk {
 }
 
 export class LMStudioProvider implements ILLMProvider {
-  private requestor = useRequestor();
+  private requestor = createRequestor();
   private providerSettingsStore = useProviderSettingsStore();
 
   getName(): string {

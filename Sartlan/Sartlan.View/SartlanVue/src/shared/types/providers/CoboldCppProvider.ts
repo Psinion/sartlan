@@ -1,10 +1,10 @@
 import type { ILLMMessage, ILLMProvider, ILLMRequest, ILLMResponse } from "@/shared/types/llm-provider.ts";
-import { useRequestor } from "@/shared/PsiUI/utils/requests/requestor.ts";
+import { createRequestor } from '@/shared/PsiUI/utils/requests/requestor.ts'
 import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
 
 export class CoboldCppProvider implements ILLMProvider {
-  private requestor = useRequestor();
+  private requestor = createRequestor();
   private providerSettingsStore = useProviderSettingsStore();
 
   private systemStringPrefix = "<|turn>system\n";

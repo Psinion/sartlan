@@ -1,0 +1,17 @@
+using Sartlan.Application.DTOs.Projects;
+using Sartlan.Domain.Entities.Projects;
+
+namespace Sartlan.Application.Mappings.Projects;
+
+
+public static class ProjectsMappings
+{
+    public static ProjectDto ToDto(this Project entity)
+    {
+        return new ProjectDto()
+        {
+            Id = entity.Id,
+            Title = entity.Title,
+        };
+    }
+}

@@ -1,17 +1,28 @@
 import ServiceBase from "@/shared/services/ServiceBase.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
-import type { IProjectCompact } from '@/shared/types'
+import type { IProject, IProjectBase } from '@/shared/types'
+import type { IProjectCreateRequest } from '@/shared/services/base'
 
 class ProjectsService extends ServiceBase {
-  async getProjectsList(): Promise<OperationResult<IProjectCompact[]>> {
+  async getProjectsList(): Promise<OperationResult<IProjectBase[]>> {
     try {
-      const result = await this.requestor.get("api/projects/list") as IProjectCompact[];
+      const result = await this.requestor.get("api/projects/list") as IProjectBase[];
       return Result.success(result);
     }
     catch (error) {
       return this.handleError(error);
     }
   }
+
+	async createProject(params: IProjectCreateRequest): Promise<OperationResult<IProject>> {
+		try {
+			const result = await this.requestor.post("api/projects", params) as IProject;
+			return Result.success(result);
+		}
+		catch (error) {
+			return this.handleError(error);
+		}
+	}
 }
 
 const ProjectsServiceInstance = new ProjectsService();
