@@ -19,9 +19,8 @@ public class ChainLink : Entity<long>
         
     [Required]
     public DateTime CreatedAt { get; set; }
-        
-    [Required]
-    public DateTime UpdatedAt { get; set; }
+    
+    public DateTime? UpdatedAt { get; set; }
         
     public long? Duration { get; set; }
     

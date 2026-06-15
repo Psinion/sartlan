@@ -8,6 +8,8 @@ import { createPinia } from "pinia";
 import { tooltipDirective } from "./shared/PsiUI/directives";
 import Vue3Toastify from "vue3-toastify";
 import { toasterDefaultGlobalOptions } from "./shared/PsiUI/utils/toaster.ts";
+import { PsiRequestorPlugin } from '@/shared/PsiUI/utils/requests/requestor.ts'
+import { mainConfig } from '@/main.config.ts'
 
 const app = createApp(App);
 
@@ -23,9 +25,8 @@ app.use(i18n);
 
 app.use(Vue3Toastify, toasterDefaultGlobalOptions);
 
-app.mount("#app").$nextTick(() => {
-  // Use contextBridge
-  window.ipcRenderer.on("main-process-message", (_event, message) => {
-    console.log(message);
-  });
+app.use(PsiRequestorPlugin, {
+	baseUrl: mainConfig.appUrl,
 });
+
+app.mount("#app");

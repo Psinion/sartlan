@@ -7,6 +7,11 @@ export interface IProject {
   updatedAt: Date;
 }
 
+export interface IProjectCompact {
+	id: string;
+	title: string;
+}
+
 export interface IProjectChain {
   id: string;
   projectId: string;

@@ -45,7 +45,7 @@ import { computed, onMounted, ref } from "vue";
 import SettingsDialog from "@/shared/components/MainMenu/SettingsDialog/SettingsDialog.vue";
 import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
 import CreateProjectDialog from "@/shared/components/MainMenu/CreateProjectDialog/CreateProjectDialog.vue";
-import { IProject } from "@/shared/types";
+import { type IProject } from "@/shared/types";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
 import ProjectItem from "@/shared/components/MainMenu/ProjectItem/ProjectItem.vue";
 import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";

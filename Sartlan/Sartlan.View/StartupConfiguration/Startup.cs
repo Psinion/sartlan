@@ -6,7 +6,12 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Sartlan.Application.Data;
+using Sartlan.Application.Data.DbAccesses;
+using Sartlan.Application.Modules.Projects.Queries.Handlers;
 using Sartlan.Data.EF.Access.Contexts;
+using Sartlan.Data.EF.Access.Handlers.Projects;
+using Sartlan.View.Factories;
 
 namespace Sartlan.View.StartupConfiguration;
 
@@ -38,7 +43,9 @@ public class Startup
         var dbPath = Path.Combine(environment.ContentRootPath, "data", "app.db");
         var directory = Path.GetDirectoryName(dbPath);
         if (!Directory.Exists(directory))
+        {
             Directory.CreateDirectory(directory!);
+        }
         
         services.AddDbContext<MainDbContext>((serviceProvider, options) =>
         {
@@ -65,11 +72,9 @@ public class Startup
             }
         });
         
-        services.AddControllers();
-        
         services.AddSwaggerGen(); 
         
-        services.AddControllersWithViews()
+        services.AddControllers()
             .AddJsonOptions(options =>
             {
                 options
@@ -79,10 +84,11 @@ public class Startup
         
         services.AddProblemDetails();
 
-        //services
-        //    .AddRepositories()
-        //    .AddServices()
-        //    .AddHandlers();
+        services
+            .AddDbAccesses()
+            .AddRepositories()
+            .AddServices()
+            .AddHandlers();
     }
 
     public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
@@ -91,7 +97,11 @@ public class Startup
         {
             //app.UseDeveloperExceptionPage();
             app.UseSwagger();
-            app.UseSwaggerUI();
+            app.UseSwaggerUI(c =>
+            {
+                c.SwaggerEndpoint("/swagger/swagger.json", "Sartlan API");
+                c.RoutePrefix = "swagger";
+            });
         }
         
         using (var scope = app.ApplicationServices.CreateScope())

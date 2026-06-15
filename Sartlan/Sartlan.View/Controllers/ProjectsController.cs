@@ -1,4 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Sartlan.Application.Data;
+using Sartlan.Application.DTOs.Projects;
+using Sartlan.Application.Modules.Projects.Queries;
+using Sartlan.Application.Modules.Projects.Queries.Handlers;
 
 namespace Sartlan.View.Controllers;
 
@@ -6,14 +10,21 @@ namespace Sartlan.View.Controllers;
 [ApiController]
 public class ProjectsController : ControllerBase
 {
-    public ProjectsController()
+    private readonly IHandlerFactory handlerFactory;
+    
+    public ProjectsController(IHandlerFactory handlerFactory)
     {
+        this.handlerFactory = handlerFactory;
     }
     
     [HttpGet]
     [Route("list")]
-    public async Task<ActionResult> Authenticate()
+    public async Task<ActionResult<ProjectCompactDto>> GetCompactProjectsList()
     {
-        return Ok("Говно!");
+        var handler = handlerFactory.GetHandler<IGetCompactProjectsHandler>();
+        
+        var response = await handler.Handle(new GetCompactProjectsQuery());
+        
+        return Ok(response.Value);
     }
 }

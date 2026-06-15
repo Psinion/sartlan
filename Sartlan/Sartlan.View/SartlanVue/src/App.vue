@@ -10,7 +10,6 @@ import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.
 const store = useProviderSettingsStore();
 
 onMounted(async () => {
-  await window.filesProvider.createDatabase();
   store.initializeFromStorage();
 });
 </script>

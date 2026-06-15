@@ -13,9 +13,8 @@ public class Project : Entity<long>
         
     [Required]
     public DateTime CreatedAt { get; set; }
-        
-    [Required]
-    public DateTime UpdatedAt { get; set; }
+    
+    public DateTime? UpdatedAt { get; set; }
     
     public List<ChainLink> ChainLinks { get; set; } = new();
 }

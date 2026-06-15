@@ -35,9 +35,6 @@ public class MainDbContext : DbContext
                 entity.Property(e => e.CreatedAt)
                     .HasDefaultValueSql("CURRENT_TIMESTAMP");
                 
-                entity.Property(e => e.UpdatedAt)
-                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
-                
                 entity.HasIndex(e => e.CreatedAt);
                 
                 entity.ToTable(t => t.HasTrigger("update_projects_updated_at"));
@@ -64,9 +61,6 @@ public class MainDbContext : DbContext
                     .IsRequired();
                 
                 entity.Property(e => e.CreatedAt)
-                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
-                
-                entity.Property(e => e.UpdatedAt)
                     .HasDefaultValueSql("CURRENT_TIMESTAMP");
                 
                 // Индексы

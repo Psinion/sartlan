@@ -20,8 +20,8 @@ namespace Sartlan.Data.EF.Access.Migrations
                     Title = table.Column<string>(type: "TEXT", maxLength: 500, nullable: false),
                     SystemPrompt = table.Column<string>(type: "TEXT", nullable: true),
                     Glossary = table.Column<string>(type: "TEXT", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
-                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP")
+                    CreatedAt = table.Column<DateTime>(type: "DATETIME", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
+                    UpdatedAt = table.Column<DateTime?>(type: "DATETIME", nullable: true, defaultValueSql: "CURRENT_TIMESTAMP")
                 },
                 constraints: table =>
                 {
@@ -39,8 +39,8 @@ namespace Sartlan.Data.EF.Access.Migrations
                     Translate = table.Column<string>(type: "TEXT", nullable: true),
                     Status = table.Column<int>(type: "INTEGER", nullable: false, defaultValue: 0),
                     OrderIndex = table.Column<int>(type: "INTEGER", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
-                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
+                    CreatedAt = table.Column<DateTime>(type: "DATETIME", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
+                    UpdatedAt = table.Column<DateTime?>(type: "DATETIME", nullable: true, defaultValueSql: "CURRENT_TIMESTAMP"),
                     Duration = table.Column<long>(type: "INTEGER", nullable: true)
                 },
                 constraints: table =>
