@@ -7,3 +7,11 @@ export interface IChainLinkCreateRequest {
 	translate?: string;
 	status?: ChainLinkStatus;
 }
+
+export interface IChainLinkUpdateRequest {
+	orderIndex: number;
+	original?: string;
+	translate?: string;
+	status: ChainLinkStatus;
+	duration: number;
+}

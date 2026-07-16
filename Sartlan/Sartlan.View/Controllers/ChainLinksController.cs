@@ -44,4 +44,16 @@ public class ChainLinksController : ControllerBase
         
         return Ok(response.Value);
     }
+    
+    [HttpPut("{chainLinkId}")]
+    public async Task<ActionResult<ChainLinkDto>> UpdateChainLink(long chainLinkId, UpdateChainLinkCommand request)
+    {
+        request.Id = chainLinkId;
+        
+        var handler = handlerFactory.GetHandler<IUpdateChainLinkHandler>();
+        
+        var response = await handler.Handle(request);
+        
+        return Ok(response.Value);
+    }
 }

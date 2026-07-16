@@ -1,18 +1,30 @@
 import { type IProject, type IProjectBase, type IProjectChainLink } from '../types'
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { type OperationResult, Result } from "../PsiUI/utils/operationResults";
+import { type OperationResult } from "../PsiUI/utils/operationResults";
 import ProjectsServiceInstance from '@/shared/services/ProjectsService.ts'
 import type { IProjectCreateRequest } from '@/shared/services/base'
 import ChainLinksServiceInstance from '@/shared/services/ChainLinksService.ts'
-import type { IChainLinkCreateRequest } from '@/shared/services/base/IChainLinksTypes.ts'
+import type { IChainLinkCreateRequest, IChainLinkUpdateRequest } from '@/shared/services/base/IChainLinksTypes.ts'
 
 export const useProjectsStore = defineStore("projects", () => {
 	const projectsService = ProjectsServiceInstance;
 	const chainLinksService = ChainLinksServiceInstance;
 
-  const selectedProjectItem = ref<IProjectBase>();
+	const projectsList = ref<IProjectBase[]>([]);
+  const selectedProject = ref<IProject>();
+
   const projectSettingsVisible = ref(false);
+
+	async function selectProject(projectId?: number): Promise<void> {
+		let targetProjectId = projectId;
+
+		if (!projectId) {
+			targetProjectId = projectsList.value[0]?.id;
+		}
+
+		(await getProject(targetProjectId)).onSuccess(value => selectedProject.value = value);
+	}
 
   async function getProjects(): Promise<OperationResult<IProjectBase[]>> {
     return await projectsService.getProjectsList();
@@ -26,22 +38,12 @@ export const useProjectsStore = defineStore("projects", () => {
 		return await projectsService.createProject(params);
   }
 
-  async function updateProject(project: Partial<IProject>): Promise<OperationResult<void>> {
-    if (!project.id) {
-      return Result.failure("Нет идентификатора");
-    }
-
-    try {
-      await window.filesProvider.updateProject(JSON.parse(JSON.stringify(project)));
-      return Result.success();
-    }
-    catch (error) {
-      return Result.failure(error);
-    }
-  }
-
 	async function createChainLink(params: IChainLinkCreateRequest): Promise<OperationResult<IProjectChainLink>> {
 		return await chainLinksService.createChainLink(params);
+	}
+
+	async function updateChainLink(chainLinkId: number, params: IChainLinkUpdateRequest): Promise<OperationResult<IProjectChainLink>> {
+		return await chainLinksService.updateChainLink(chainLinkId, params);
 	}
 
 	async function getChainLinksByProjectList(projectId: number): Promise<OperationResult<IProjectChainLink[]>> {
@@ -49,14 +51,18 @@ export const useProjectsStore = defineStore("projects", () => {
 	}
 
   return {
-    selectedProjectItem,
+		projectsList,
+    selectedProject,
     projectSettingsVisible,
+
+		selectProject,
 
     getProjects,
 		getProject,
     createProject,
-    updateProject,
+
 		createChainLink,
+		updateChainLink,
 		getChainLinksByProjectList,
   };
 });

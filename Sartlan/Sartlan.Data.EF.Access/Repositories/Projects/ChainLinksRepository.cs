@@ -14,9 +14,14 @@ public class ChainLinksRepository : IChainLinksRepository
         this.context = context;
     }
     
-    public IQueryable<ChainLink> GetChainLinks()
+    public IQueryable<ChainLink> GetChainLinksReadonly()
     {
         return context.ChainLinks.AsNoTracking();
+    }
+
+    public Task<ChainLink?> GetChainLink(long id, CancellationToken cancellationToken = default)
+    {
+        return context.ChainLinks.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
     
     public virtual async Task<ChainLink> CreateAsync(ChainLink item, CancellationToken cancellationToken = default)

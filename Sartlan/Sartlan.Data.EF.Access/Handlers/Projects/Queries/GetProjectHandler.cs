@@ -19,7 +19,7 @@ public class GetProjectHandler : IGetProjectHandler
     
     public async Task<OperationResult<ProjectDto>> Handle(GetProjectQuery request, CancellationToken cancellationToken = default)
     {
-        var project = await projectsRepository.GetProjects()
+        var project = await projectsRepository.GetProjectsReadonly()
             .FirstOrDefaultAsync(x => x.Id == request.ProjectId, cancellationToken);
         
         if (project == null)

@@ -19,7 +19,7 @@ public class GetChainedLinksByProjectHandler : IGetChainedLinksByProjectHandler
     
     public async Task<OperationResult<List<ChainLinkDto>>> Handle(GetChainedLinksByProjectQuery request, CancellationToken cancellationToken = default)
     {
-        var chainLinks = await chainLinksRepository.GetChainLinks()
+        var chainLinks = await chainLinksRepository.GetChainLinksReadonly()
             .Where(x => x.ProjectId == request.ProjectId)
             .MapChainLinkToDtos()
             .ToListAsync(cancellationToken);

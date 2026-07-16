@@ -76,7 +76,7 @@ import PsiSkeleton from '@/shared/PsiUI/components/PsiSkeleton/PsiSkeleton.vue'
 const toaster = useToaster();
 const projectsStore = useProjectsStore();
 
-const selectedProject = computed<IProjectBase | undefined>(() => projectsStore.selectedProjectItem);
+const selectedProject = computed<IProjectBase | undefined>(() => projectsStore.selectedProject);
 
 const loading = ref(false);
 const title = ref("");

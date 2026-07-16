@@ -42,6 +42,7 @@ public static class ServicesExtensions
         services.AddScoped<IGetProjectHandler, GetProjectHandler>();
         services.AddScoped<ICreateProjectHandler, CreateProjectHandler>();
         services.AddScoped<ICreateChainLinkHandler, CreateChainLinkHandler>();
+        services.AddScoped<IUpdateChainLinkHandler, UpdateChainLinkHandler>();
         services.AddScoped<IGetChainedLinksByProjectHandler, GetChainedLinksByProjectHandler>();
         
         return services;

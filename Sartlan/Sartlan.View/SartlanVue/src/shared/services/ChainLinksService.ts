@@ -1,7 +1,7 @@
 import ServiceBase from "@/shared/services/ServiceBase.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
 import type { IProjectChainLink } from '@/shared/types'
-import type { IChainLinkCreateRequest } from '@/shared/services/base/IChainLinksTypes.ts'
+import type { IChainLinkCreateRequest, IChainLinkUpdateRequest } from '@/shared/services/base/IChainLinksTypes.ts'
 
 class ChainLinksService extends ServiceBase {
 	async getChainLinksByProjectList(projectId: number): Promise<OperationResult<IProjectChainLink[]>> {
@@ -17,6 +17,16 @@ class ChainLinksService extends ServiceBase {
 	async createChainLink(params: IChainLinkCreateRequest): Promise<OperationResult<IProjectChainLink>> {
 		try {
 			const result = await this.requestor.post("api/chainLinks", params) as IProjectChainLink;
+			return Result.success(result);
+		}
+		catch (error) {
+			return this.handleError(error);
+		}
+	}
+
+	async updateChainLink(chainLinkId: number, params: IChainLinkUpdateRequest): Promise<OperationResult<IProjectChainLink>> {
+		try {
+			const result = await this.requestor.put(`api/chainLinks/${chainLinkId}`, params) as IProjectChainLink;
 			return Result.success(result);
 		}
 		catch (error) {

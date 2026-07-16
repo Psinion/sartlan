@@ -22,7 +22,7 @@
           :project="project"
           :selected="project.id === selectedProject?.id"
           @settings-click="onProjectSettingsClick"
-          @click="projectsStore.selectedProjectItem = project"
+          @click="selectProject(project.id)"
         />
       </div>
     </div>
@@ -57,9 +57,9 @@ const projectsStore = useProjectsStore();
 const createProjectDialogVisible = ref(false);
 const settingsDialogVisible = ref(false);
 
-const projectsList = ref<IProjectBase[]>([]);
+const projectsList = computed(() => projectsStore.projectsList);
 
-const selectedProject = computed<IProjectBase | undefined>(() => projectsStore.selectedProjectItem);
+const selectedProject = computed<IProjectBase | undefined>(() => projectsStore.selectedProject);
 
 onMounted(async () => {
   const result = await projectsStore.getProjects();
@@ -67,11 +67,8 @@ onMounted(async () => {
   result
     .matchObjective({
       success: async (projects) => {
-        projectsList.value = projects;
-
-        if (projectsList.value.length > 0) {
-					projectsStore.selectedProjectItem = projectsList.value[0];
-        }
+				projectsStore.projectsList = projects;
+				await projectsStore.selectProject();
       },
       failure: error => toaster.error(error.message)
     });
@@ -86,14 +83,18 @@ async function onProjectCreate(title: string) {
 
   (await projectsStore.createProject(project))
     .matchObjective({
-      success: project => projectsList.value.push(project),
+      success: project => projectsStore.projectsList.push(project),
       failure: error => toaster.error(error.message)
     });
 }
 
-function onProjectSettingsClick(projectId: number) {
-  projectsStore.selectedProjectItem = projectsList.value.find(x => x.id == projectId);
+async function onProjectSettingsClick(projectId: number) {
+	await selectProject(projectId);
   projectsStore.projectSettingsVisible = true;
+}
+
+async function selectProject(projectId: number) {
+	await projectsStore.selectProject(projectId);
 }
 </script>
 

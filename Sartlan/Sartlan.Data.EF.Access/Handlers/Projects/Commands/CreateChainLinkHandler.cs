@@ -28,7 +28,7 @@ public class CreateChainLinkHandler : ICreateChainLinkHandler
 
     public async Task<OperationResult<ChainLinkDto>> Handle(CreateChainLinkCommand request, CancellationToken cancellationToken = default)
     {
-        var project = await projectsRepository.GetProjects().FirstOrDefaultAsync(p => p.Id == request.ProjectId, cancellationToken);
+        var project = await projectsRepository.GetProjectsReadonly().FirstOrDefaultAsync(p => p.Id == request.ProjectId, cancellationToken);
         if (project == null)
         {
             return OperationError.NotFound("Not found such project");

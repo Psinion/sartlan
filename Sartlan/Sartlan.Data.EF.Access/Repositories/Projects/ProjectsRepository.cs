@@ -14,7 +14,7 @@ public class ProjectsRepository : IProjectsRepository
         this.context = context;
     }
 
-    public IQueryable<Project> GetProjects()
+    public IQueryable<Project> GetProjectsReadonly()
     {
         return context.Projects.AsNoTracking();
     }

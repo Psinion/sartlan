@@ -28,7 +28,7 @@ import TranslateChain from "@/modules/main/IndexPage/TranslateChain/TranslateCha
 
 const projectsStore = useProjectsStore();
 
-const selectedProject = computed<IProject | undefined>(() => projectsStore.selectedProjectItem);
+const selectedProject = computed<IProject | undefined>(() => projectsStore.selectedProject);
 const projectSettingsVisible = computed(() => projectsStore.projectSettingsVisible);
 
 const {

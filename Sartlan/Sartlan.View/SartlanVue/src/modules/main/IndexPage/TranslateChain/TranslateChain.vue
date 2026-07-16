@@ -171,7 +171,8 @@ import { useLLMProvider } from '@/shared/composables/useLLMProvider.js'
 import { useProjectsStore } from '@/shared/stores/projectsStorage.ts'
 import { ChainLinkStatus, type IProjectChainLink } from '@/shared/types'
 import { useToaster } from '@/shared/PsiUI/utils/toaster.ts'
-import { Result } from '@/shared/PsiUI/utils/operationResults.ts'
+import { type OperationResult, Result } from '@/shared/PsiUI/utils/operationResults.ts'
+import type { IChainLinkUpdateRequest } from '@/shared/services/base/IChainLinksTypes.ts'
 
 const toaster = useToaster();
 const projectsStore = useProjectsStore();
@@ -200,32 +201,29 @@ const untranslatedLinks = computed(() => {
   return chains.value.filter(link => !link.translate && !link.isLoading);
 });
 
-const currentProjectId = computed(() => projectsStore.selectedProjectItem?.id);
+const currentProjectId = computed(() => projectsStore.selectedProject?.id);
 
-async function createEmptyLink(orderIndex?: number): Promise<IProjectChainLink> {
+async function createEmptyLink(orderIndex?: number): Promise<OperationResult<IProjectChainLink>> {
   const projectId = currentProjectId.value;
-  if (!projectId) throw new Error("No project selected");
+  if (!projectId) {
+		return Result.failure("Проект не выбран");
+	}
 
-  const createdLink = await projectsStore.createChainLink({
+  return await projectsStore.createChainLink({
 		projectId: projectId,
 		orderIndex: orderIndex ?? chains.value.length,
 	});
-
-  return {
-    ...createdLink,
-    isLoading: false
-  };
 }
 
 async function onAddLink() {
-  try {
-    const newLink = await createEmptyLink();
-    chains.value.push(newLink);
-    selectedLinkId.value = newLink.id;
-  }
-  catch (error) {
-    toaster.error("Ошибка создания звена:", error);
-  }
+	(await createEmptyLink()).matchObjective({
+		success: value => {
+			const newLink = value;
+			chains.value.push(newLink);
+			selectedLinkId.value = newLink.id;
+		},
+		failure: error => toaster.error("Ошибка создания звена:", error.message)
+	});
 }
 
 function selectLink(id: string) {
@@ -242,23 +240,23 @@ async function saveCurrentLink() {
   await updateChainLink(link.id, {
     original: link.original ?? null,
     translate: link.translate ?? null,
-    status: link.translate ? ChainLinkStatus.Completed : ChainLinkStatus.Pending
+    status: link.translate ? ChainLinkStatus.Completed : ChainLinkStatus.Pending,
+		orderIndex: link.orderIndex,
+		duration: link.duration,
   });
 }
 
-async function updateChainLink(linkId: string, updates: Partial<Omit<IProjectChainLink, "id" | "projectId" | "createdAt" | "updatedAt" | "isLoading">>) {
-  try {
-    await window.filesProvider.updateChainLink(linkId, updates);
-  }
-  catch (error) {
-    toaster.error("Ошибка обновления звена:", error);
-  }
+async function updateChainLink(linkId: number, payload: IChainLinkUpdateRequest) {
+	await Result.withLoading(() => projectsStore.updateChainLink(linkId, payload), chainsLoading, {
+		success: result => toaster.success("Звено сохранено"),
+		failure: error => toaster.error("Ошибка при изменении звена:", error.message)
+	})
 }
 
 async function loadChainsByProject() {
   if (!currentProjectId.value) return;
 
-	await Result.withLoading(() => projectsStore.getChainLinksByProjectList(currentProjectId.value), chainsLoading, {
+	await Result.withLoading(() => projectsStore.getChainLinksByProjectList(currentProjectId.value!), chainsLoading, {
 		success: dbLinks => {
 			chains.value = dbLinks;
 
@@ -281,8 +279,8 @@ async function translateLink(link: IProjectChainLink) {
   try {
     const result = await generate({
       messages: [
-        { role: "system", content: projectsStore.selectedProjectItem?.systemPrompt },
-        { role: "system", content: projectsStore.selectedProjectItem?.glossary },
+        { role: "system", content: projectsStore.selectedProject?.systemPrompt },
+        { role: "system", content: projectsStore.selectedProject?.glossary },
         { role: "user", content: link.original }
       ],
       maxContextLength: 12288,

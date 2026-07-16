@@ -19,7 +19,7 @@ public class GetCompactProjectsHandler : IGetCompactProjectsHandler
     
     public async Task<OperationResult<List<ProjectCompactDto>>> Handle(GetCompactProjectsQuery request, CancellationToken cancellationToken = default)
     {
-        var projects = await projectsRepository.GetProjects()
+        var projects = await projectsRepository.GetProjectsReadonly()
             .OrderByDescending(x => x.UpdatedAt ?? x.CreatedAt)
             .MapProjectToCompactDto()
             .ToListAsync(cancellationToken);
