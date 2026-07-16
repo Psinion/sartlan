@@ -8,7 +8,7 @@ using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
 using Sartlan.Domain.Entities.Projects;
 
-namespace Sartlan.Data.EF.Access.Handlers.ChainLinks.Commands;
+namespace Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 
 public class CreateChainLinkHandler : ICreateChainLinkHandler
 {

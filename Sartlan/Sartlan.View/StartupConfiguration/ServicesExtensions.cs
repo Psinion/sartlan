@@ -5,7 +5,6 @@ using Sartlan.Application.Data.Repositories;
 using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.Modules.Projects.Queries.Handlers;
-using Sartlan.Data.EF.Access.Handlers.ChainLinks.Commands;
 using Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 using Sartlan.Data.EF.Access.Handlers.Projects.Queries;
 using Sartlan.Data.EF.Access.Repositories;
@@ -43,6 +42,7 @@ public static class ServicesExtensions
         services.AddScoped<IGetProjectHandler, GetProjectHandler>();
         services.AddScoped<ICreateProjectHandler, CreateProjectHandler>();
         services.AddScoped<ICreateChainLinkHandler, CreateChainLinkHandler>();
+        services.AddScoped<IGetChainedLinksByProjectHandler, GetChainedLinksByProjectHandler>();
         
         return services;
     }

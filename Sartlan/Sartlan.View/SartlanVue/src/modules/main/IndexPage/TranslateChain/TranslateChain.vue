@@ -164,19 +164,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
-import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
-import PsiTextarea from "@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue";
-import { useLLMProvider } from "@/shared/composables/useLLMProvider.js";
-import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
-import { generateId } from "@/shared/utils/helpers/generators.ts";
-import { ChainLinkStatus, IProjectChainLink } from '@/shared/types'
-import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
+import { computed, onMounted, ref, watch } from 'vue'
+import PsiButton from '@/shared/PsiUI/components/PsiButton/PsiButton.vue'
+import PsiTextarea from '@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue'
+import { useLLMProvider } from '@/shared/composables/useLLMProvider.js'
+import { useProjectsStore } from '@/shared/stores/projectsStorage.ts'
+import { ChainLinkStatus, type IProjectChainLink } from '@/shared/types'
+import { useToaster } from '@/shared/PsiUI/utils/toaster.ts'
+import { Result } from '@/shared/PsiUI/utils/operationResults.ts'
 
 const toaster = useToaster();
 const projectsStore = useProjectsStore();
 const { generate } = useLLMProvider();
 
+const chainsLoading = ref(false);
 const chains = ref<IProjectChainLink[]>([]);
 const selectedLinkId = ref<string | null>(null);
 const translateAllLoading = ref(false);
@@ -241,7 +242,7 @@ async function saveCurrentLink() {
   await updateChainLink(link.id, {
     original: link.original ?? null,
     translate: link.translate ?? null,
-    status: link.translate ? "completed" : "pending"
+    status: link.translate ? ChainLinkStatus.Completed : ChainLinkStatus.Pending
   });
 }
 
@@ -254,36 +255,19 @@ async function updateChainLink(linkId: string, updates: Partial<Omit<IProjectCha
   }
 }
 
-// Загрузка цепочки из файла
-async function loadChainsFromFile() {
+async function loadChainsByProject() {
   if (!currentProjectId.value) return;
 
-  try {
-    const dbLinks = await window.filesProvider.getChainLinksByProject(currentProjectId.value);
+	await Result.withLoading(() => projectsStore.getChainLinksByProjectList(currentProjectId.value), chainsLoading, {
+		success: dbLinks => {
+			chains.value = dbLinks;
 
-    if (dbLinks && dbLinks.length > 0) {
-      console.log(dbLinks);
-      chains.value = dbLinks.map(link => ({
-        ...link,
-        isLoading: false,
-        createdAt: new Date(link.createdAt),
-        updatedAt: new Date(link.updatedAt)
-      }));
-
-      if (chains.value.length > 0 && !selectedLinkId.value) {
-        selectedLinkId.value = chains.value[0].id;
-      }
-    }
-    else if (chains.value.length === 0) {
-      // Создаем одно звено по умолчанию
-      const defaultLink = await createEmptyLink(0);
-      chains.value = [defaultLink];
-      selectedLinkId.value = defaultLink.id;
-    }
-  }
-  catch (error) {
-    toaster.error("Ошибка загрузки цепочки:", error);
-  }
+			if (chains.value.length > 0 && !selectedLinkId.value) {
+				selectedLinkId.value = chains.value[0].id;
+			}
+		},
+		failure: error => toaster.error("Ошибка загрузки цепочки:", error.message)
+	})
 }
 
 // Перевод одного звена
@@ -312,11 +296,11 @@ async function translateLink(link: IProjectChainLink) {
     const translate = result.replace(/^[\s\S]*?<channel\|>/, "");
     await updateChainLink(link.id, {
       translate: translate,
-      status: "completed",
+      status: ChainLinkStatus.Completed,
       duration: duration
     });
     link.translate = translate;
-    link.status = "completed";
+    link.status = ChainLinkStatus.Completed;
     link.duration = duration;
   }
   catch (error) {
@@ -388,13 +372,13 @@ function clearChain() {
 // Следим за изменением проекта
 watch(currentProjectId, async (newId, oldId) => {
   if (newId !== oldId) {
-    await loadChainsFromFile();
+    await loadChainsByProject();
   }
 });
 
 // Инициализация
 onMounted(async () => {
-  await loadChainsFromFile();
+  await loadChainsByProject();
 });
 </script>
 

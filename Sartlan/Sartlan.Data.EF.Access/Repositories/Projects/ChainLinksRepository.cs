@@ -1,4 +1,5 @@
-﻿using Sartlan.Application.Data.Repositories.Projects;
+﻿using Microsoft.EntityFrameworkCore;
+using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Data.EF.Access.Contexts;
 using Sartlan.Domain.Entities.Projects;
 
@@ -11,6 +12,11 @@ public class ChainLinksRepository : IChainLinksRepository
     public ChainLinksRepository(MainDbContext context) 
     {
         this.context = context;
+    }
+    
+    public IQueryable<ChainLink> GetChainLinks()
+    {
+        return context.ChainLinks.AsNoTracking();
     }
     
     public virtual async Task<ChainLink> CreateAsync(ChainLink item, CancellationToken cancellationToken = default)

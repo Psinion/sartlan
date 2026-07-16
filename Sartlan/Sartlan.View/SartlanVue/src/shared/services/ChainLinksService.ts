@@ -4,6 +4,16 @@ import type { IProjectChainLink } from '@/shared/types'
 import type { IChainLinkCreateRequest } from '@/shared/services/base/IChainLinksTypes.ts'
 
 class ChainLinksService extends ServiceBase {
+	async getChainLinksByProjectList(projectId: number): Promise<OperationResult<IProjectChainLink[]>> {
+		try {
+			const result = await this.requestor.get(`api/chainLinks/by_project/${projectId}`) as IProjectChainLink[];
+			return Result.success(result);
+		}
+		catch (error) {
+			return this.handleError(error);
+		}
+	}
+
 	async createChainLink(params: IChainLinkCreateRequest): Promise<OperationResult<IProjectChainLink>> {
 		try {
 			const result = await this.requestor.post("api/chainLinks", params) as IProjectChainLink;

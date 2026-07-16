@@ -3,6 +3,9 @@ using Sartlan.Application.Data;
 using Sartlan.Application.DTOs.Projects;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
+using Sartlan.Application.Modules.Projects.Queries;
+using Sartlan.Application.Modules.Projects.Queries.Handlers;
+using Sartlan.Application.OperationResults.Enums;
 
 namespace Sartlan.View.Controllers;
 
@@ -15,6 +18,21 @@ public class ChainLinksController : ControllerBase
     public ChainLinksController(IHandlerFactory handlerFactory)
     {
         this.handlerFactory = handlerFactory;
+    }
+    
+    [HttpGet("by_project/{projectId}")]
+    public async Task<ActionResult<List<ChainLinkDto>>> GetChainedLinkByProject(int projectId)
+    {
+        var handler = handlerFactory.GetHandler<IGetChainedLinksByProjectHandler>();
+        
+        var response = await handler.Handle(new GetChainedLinksByProjectQuery(projectId));
+        
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+        
+        return Ok(response.Value);
     }
     
     [HttpPost]

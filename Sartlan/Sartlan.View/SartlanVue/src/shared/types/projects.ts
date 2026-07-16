@@ -28,4 +28,7 @@ export interface IProjectChainLink {
   duration: number;
   createdAt: Date;
   updatedAt: Date;
+
+	// VM fields
+	isLoading: boolean;
 }

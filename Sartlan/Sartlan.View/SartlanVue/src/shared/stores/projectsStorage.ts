@@ -44,6 +44,10 @@ export const useProjectsStore = defineStore("projects", () => {
 		return await chainLinksService.createChainLink(params);
 	}
 
+	async function getChainLinksByProjectList(projectId: number): Promise<OperationResult<IProjectChainLink[]>> {
+		return await chainLinksService.getChainLinksByProjectList(projectId);
+	}
+
   return {
     selectedProjectItem,
     projectSettingsVisible,
@@ -53,5 +57,6 @@ export const useProjectsStore = defineStore("projects", () => {
     createProject,
     updateProject,
 		createChainLink,
+		getChainLinksByProjectList,
   };
 });
