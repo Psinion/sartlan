@@ -1,25 +1,25 @@
 using Microsoft.EntityFrameworkCore;
-using Sartlan.Application.Data.DbAccesses;
+using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Application.DTOs.Projects;
 using Sartlan.Application.Modules.Projects.Queries;
 using Sartlan.Application.Modules.Projects.Queries.Handlers;
 using Sartlan.Application.OperationResults;
 using Sartlan.Application.QueryObjects.Projects;
 
-namespace Sartlan.Data.EF.Access.Handlers.Projects;
+namespace Sartlan.Data.EF.Access.Handlers.Projects.Queries;
 
 public class GetCompactProjectsHandler : IGetCompactProjectsHandler
 {
-    private readonly IProjectsDbAccess projectsDbAccess;
+    private readonly IProjectsRepository projectsRepository;
     
-    public GetCompactProjectsHandler(IProjectsDbAccess projectsDbAccess)
+    public GetCompactProjectsHandler(IProjectsRepository projectsRepository)
     {
-        this.projectsDbAccess = projectsDbAccess;
+        this.projectsRepository = projectsRepository;
     }
     
     public async Task<OperationResult<List<ProjectCompactDto>>> Handle(GetCompactProjectsQuery request, CancellationToken cancellationToken = default)
     {
-        var projects = await projectsDbAccess.GetProjects()
+        var projects = await projectsRepository.GetProjects()
             .OrderByDescending(x => x.UpdatedAt ?? x.CreatedAt)
             .MapProjectToCompactDto()
             .ToListAsync(cancellationToken);

@@ -1,13 +1,28 @@
-﻿using Sartlan.Application.Data.Repositories.Projects;
+﻿using Microsoft.EntityFrameworkCore;
+using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Data.EF.Access.Contexts;
 using Sartlan.Domain.Entities.Projects;
 
 namespace Sartlan.Data.EF.Access.Repositories.Projects;
 
-public class ProjectsRepository : GenericRepository<Project, long>, IProjectsRepository
+public class ProjectsRepository : IProjectsRepository
 {
-    public ProjectsRepository(MainDbContext dbLocalContext) 
-        : base(dbLocalContext)
+    private MainDbContext context;
+    
+    public ProjectsRepository(MainDbContext context) 
     {
+        this.context = context;
+    }
+
+    public IQueryable<Project> GetProjects()
+    {
+        return context.Projects.AsNoTracking();
+    }
+    
+    public virtual async Task<Project> CreateAsync(Project item, CancellationToken cancellationToken = default)
+    {
+        await context.AddAsync(item, cancellationToken);
+
+        return item;
     }
 }

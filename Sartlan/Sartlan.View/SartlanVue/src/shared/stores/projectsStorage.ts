@@ -1,12 +1,15 @@
-import { type IProject, type IProjectBase } from '../types'
+import { type IProject, type IProjectBase, type IProjectChainLink } from '../types'
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { type OperationResult, Result } from "../PsiUI/utils/operationResults";
 import ProjectsServiceInstance from '@/shared/services/ProjectsService.ts'
 import type { IProjectCreateRequest } from '@/shared/services/base'
+import ChainLinksServiceInstance from '@/shared/services/ChainLinksService.ts'
+import type { IChainLinkCreateRequest } from '@/shared/services/base/IChainLinksTypes.ts'
 
 export const useProjectsStore = defineStore("projects", () => {
 	const projectsService = ProjectsServiceInstance;
+	const chainLinksService = ChainLinksServiceInstance;
 
   const selectedProjectItem = ref<IProjectBase>();
   const projectSettingsVisible = ref(false);
@@ -37,6 +40,10 @@ export const useProjectsStore = defineStore("projects", () => {
     }
   }
 
+	async function createChainLink(params: IChainLinkCreateRequest): Promise<OperationResult<IProjectChainLink>> {
+		return await chainLinksService.createChainLink(params);
+	}
+
   return {
     selectedProjectItem,
     projectSettingsVisible,
@@ -44,6 +51,7 @@ export const useProjectsStore = defineStore("projects", () => {
     getProjects,
 		getProject,
     createProject,
-    updateProject
+    updateProject,
+		createChainLink,
   };
 });

@@ -2,6 +2,9 @@
 
 namespace Sartlan.Application.Data.Repositories.Projects;
 
-public interface IProjectsRepository : IGenericRepository<Project, long>
+public interface IProjectsRepository
 {
+    IQueryable<Project> GetProjects();
+    
+    Task<Project> CreateAsync(Project item, CancellationToken cancellationToken = default);
 }

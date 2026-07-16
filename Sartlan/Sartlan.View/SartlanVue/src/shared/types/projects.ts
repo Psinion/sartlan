@@ -10,13 +10,21 @@ export interface IProject extends IProjectBase {
   updatedAt: Date;
 }
 
-export interface IProjectChain {
+export enum ChainLinkStatus
+{
+	Pending = 0,
+	Translating = 1,
+	Completed = 2,
+	Error = 3
+}
+
+export interface IProjectChainLink {
   id: string;
   projectId: string;
   original: string;
   translate: string;
   orderIndex: number;
-  status: "pending" | "translating" | "completed" | "error";
+  status: ChainLinkStatus;
   duration: number;
   createdAt: Date;
   updatedAt: Date;

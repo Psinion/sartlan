@@ -1,14 +1,13 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Sartlan.Application.Data;
-using Sartlan.Application.Data.DbAccesses;
 using Sartlan.Application.Data.Repositories;
 using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.Modules.Projects.Queries.Handlers;
-using Sartlan.Data.EF.Access.DbAccesses;
-using Sartlan.Data.EF.Access.Handlers.Projects;
+using Sartlan.Data.EF.Access.Handlers.ChainLinks.Commands;
+using Sartlan.Data.EF.Access.Handlers.Projects.Commands;
+using Sartlan.Data.EF.Access.Handlers.Projects.Queries;
 using Sartlan.Data.EF.Access.Repositories;
 using Sartlan.Data.EF.Access.Repositories.Projects;
 using Sartlan.View.Factories;
@@ -22,16 +21,10 @@ public static class ServicesExtensions
         return services;
     }
     
-    public static IServiceCollection AddDbAccesses(this IServiceCollection services)
-    {
-        services.AddScoped<IProjectsDbAccess, ProjectsDbAccess>();
-
-        return services;
-    }
-    
     public static IServiceCollection AddRepositories(this IServiceCollection services)
     {
         services.AddScoped<IProjectsRepository, ProjectsRepository>();
+        services.AddScoped<IChainLinksRepository, ChainLinksRepository>();
         
         return services;
     }
@@ -49,6 +42,7 @@ public static class ServicesExtensions
         services.AddScoped<IGetCompactProjectsHandler, GetCompactProjectsHandler>();
         services.AddScoped<IGetProjectHandler, GetProjectHandler>();
         services.AddScoped<ICreateProjectHandler, CreateProjectHandler>();
+        services.AddScoped<ICreateChainLinkHandler, CreateChainLinkHandler>();
         
         return services;
     }

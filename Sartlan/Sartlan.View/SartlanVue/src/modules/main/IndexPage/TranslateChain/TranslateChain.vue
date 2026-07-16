@@ -10,7 +10,7 @@
         <PsiButton
           variant="primary"
           size="small"
-          :disabled="translateAllLoading"
+          :disabled="translateAllLoading || chains.length == 0"
           @click="clearAllChains"
         >
           Очистить всё
@@ -39,7 +39,7 @@
       </div>
     </div>
 
-    <div class="chain-scroll">
+    <div v-if="chains && chains.length > 0" class="chain-scroll">
       <div class="chain-links">
         <div
           v-for="(link, index) in chains"
@@ -152,7 +152,7 @@
       v-else-if="chains.length === 0"
       class="empty-state"
     >
-      <p>Нет звеньев в цепочке</p>
+      <h3>Нет звеньев в цепочке</h3>
       <PsiButton
         variant="primary"
         @click="onAddLink"
@@ -170,14 +170,14 @@ import PsiTextarea from "@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue";
 import { useLLMProvider } from "@/shared/composables/useLLMProvider.js";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
 import { generateId } from "@/shared/utils/helpers/generators.ts";
-import { IProjectChain } from "@/shared/types";
+import { ChainLinkStatus, IProjectChainLink } from '@/shared/types'
 import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
 
 const toaster = useToaster();
 const projectsStore = useProjectsStore();
 const { generate } = useLLMProvider();
 
-const chains = ref<IProjectChain[]>([]);
+const chains = ref<IProjectChainLink[]>([]);
 const selectedLinkId = ref<string | null>(null);
 const translateAllLoading = ref(false);
 
@@ -201,20 +201,14 @@ const untranslatedLinks = computed(() => {
 
 const currentProjectId = computed(() => projectsStore.selectedProjectItem?.id);
 
-async function createEmptyLink(orderIndex?: number): Promise<IProjectChain> {
+async function createEmptyLink(orderIndex?: number): Promise<IProjectChainLink> {
   const projectId = currentProjectId.value;
   if (!projectId) throw new Error("No project selected");
 
-  const newLink: Omit<IProjectChain, "createdAt" | "updatedAt" | "isLoading"> = {
-    id: generateId(),
-    projectId: projectId,
-    original: "",
-    translate: "",
-    status: "pending",
-    orderIndex: orderIndex ?? chains.value.length
-  };
-
-  const createdLink = await window.filesProvider.createChainLink(newLink);
+  const createdLink = await projectsStore.createChainLink({
+		projectId: projectId,
+		orderIndex: orderIndex ?? chains.value.length,
+	});
 
   return {
     ...createdLink,
@@ -251,7 +245,7 @@ async function saveCurrentLink() {
   });
 }
 
-async function updateChainLink(linkId: string, updates: Partial<Omit<IProjectChain, "id" | "projectId" | "createdAt" | "updatedAt" | "isLoading">>) {
+async function updateChainLink(linkId: string, updates: Partial<Omit<IProjectChainLink, "id" | "projectId" | "createdAt" | "updatedAt" | "isLoading">>) {
   try {
     await window.filesProvider.updateChainLink(linkId, updates);
   }
@@ -293,7 +287,7 @@ async function loadChainsFromFile() {
 }
 
 // Перевод одного звена
-async function translateLink(link: IProjectChain) {
+async function translateLink(link: IProjectChainLink) {
   if (!link.original || link["isLoading"]) return;
 
   const start = Date.now();

@@ -6,12 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Sartlan.Application.Data;
-using Sartlan.Application.Data.DbAccesses;
-using Sartlan.Application.Modules.Projects.Queries.Handlers;
 using Sartlan.Data.EF.Access.Contexts;
-using Sartlan.Data.EF.Access.Handlers.Projects;
-using Sartlan.View.Factories;
 
 namespace Sartlan.View.StartupConfiguration;
 
@@ -85,7 +80,6 @@ public class Startup
         services.AddProblemDetails();
 
         services
-            .AddDbAccesses()
             .AddRepositories()
             .AddServices()
             .AddHandlers();

@@ -1,6 +1,6 @@
 import { ipcMain, app } from "electron";
 import path from "node:path";
-import { IProject, IProjectChain } from "../shared/types";
+import { IProject, IProjectChainLink } from "../shared/types";
 import Database from "better-sqlite3";
 
 const userDataFolder = "userData";
@@ -149,7 +149,7 @@ export function setupElectron() {
   });
 
   // В setupElectron функцию добавьте:
-  ipcMain.handle("create-chain-link", async (_, chainLink: Omit<IProjectChain, "createdAt" | "updatedAt">) => {
+  ipcMain.handle("create-chain-link", async (_, chainLink: Omit<IProjectChainLink, "createdAt" | "updatedAt">) => {
     try {
       const userDataPath = app.getPath(userDataFolder);
       const dbPath = path.join(userDataPath, sqliteDb);
@@ -184,7 +184,7 @@ export function setupElectron() {
     }
   });
 
-  ipcMain.handle("update-chain-link", async (_, linkId: string, updates: Partial<Omit<IProjectChain, "id" | "projectId" | "createdAt" | "updatedAt">>) => {
+  ipcMain.handle("update-chain-link", async (_, linkId: string, updates: Partial<Omit<IProjectChainLink, "id" | "projectId" | "createdAt" | "updatedAt">>) => {
     try {
       const userDataPath = app.getPath(userDataFolder);
       const dbPath = path.join(userDataPath, sqliteDb);

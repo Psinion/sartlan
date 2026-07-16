@@ -1,5 +1,5 @@
 import { Database } from "better-sqlite3";
-import { IProject, IProjectChain } from "./shared/types";
+import { IProject, IProjectChainLink } from "./shared/types";
 
 declare global {
   interface Window {
@@ -15,9 +15,9 @@ declare global {
       createProject(project: IProject): Promise<void>;
       updateProject(project: IProject): Promise<string>;
 
-      createChainLink(chainLink: IProjectChain): Promise<IProjectChain>;
-      updateChainLink(linkId: string, updates: Partial<Omit<IProjectChain, "id" | "projectId" | "createdAt" | "updatedAt">>): Promise<IProjectChain>;
-      getChainLinksByProject(projectId: string): Promise<IProjectChain[]>;
+      createChainLink(chainLink: IProjectChainLink): Promise<IProjectChainLink>;
+      updateChainLink(linkId: string, updates: Partial<Omit<IProjectChainLink, "id" | "projectId" | "createdAt" | "updatedAt">>): Promise<IProjectChainLink>;
+      getChainLinksByProject(projectId: string): Promise<IProjectChainLink[]>;
       deleteChainLink(linkId: string): Promise<void>;
       deleteChainLinksByProject(projectId: string): Promise<void>;
     };

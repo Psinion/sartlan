@@ -7,7 +7,7 @@ using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
 using Sartlan.Domain.Entities.Projects;
 
-namespace Sartlan.Data.EF.Access.Handlers.Projects;
+namespace Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 
 public class CreateProjectHandler : ICreateProjectHandler
 {
