@@ -19,6 +19,10 @@ export const useProjectsStore = defineStore("projects", () => {
 	async function selectProject(projectId?: number): Promise<void> {
 		let targetProjectId = projectId;
 
+		if(projectsList.value.length === 0) {
+			return;
+		}
+
 		if (!projectId) {
 			targetProjectId = projectsList.value[0]?.id;
 		}

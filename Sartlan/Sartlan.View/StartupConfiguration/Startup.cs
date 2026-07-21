@@ -35,7 +35,7 @@ public class Startup
         });
         
         var connectionString = configuration.GetConnectionString("DefaultConnection");
-        var dbPath = Path.Combine(environment.ContentRootPath, "data", "app.db");
+        var dbPath = Path.Combine(environment.ContentRootPath, "data", "sartlan.db");
         var directory = Path.GetDirectoryName(dbPath);
         if (!Directory.Exists(directory))
         {
@@ -93,14 +93,6 @@ public class Startup
             c.SwaggerEndpoint("/swagger/v1/swagger.json", "Sartlan API");
             c.RoutePrefix = string.Empty;
         });
-        
-        using (var scope = app.ApplicationServices.CreateScope())
-        {
-            var dbContext = scope.ServiceProvider.GetRequiredService<MainDbContext>();
-            
-            dbContext.Database.EnsureCreated();
-            dbContext.Database.Migrate();
-        }
         
         app.UseExceptionHandler();
         

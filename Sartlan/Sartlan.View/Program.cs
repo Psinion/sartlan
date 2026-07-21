@@ -1,9 +1,9 @@
 using System.Drawing;
-using System.Text;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Photino.NET;
+using Sartlan.Data.EF.Access.Contexts;
+using Sartlan.View.Extensions;
 using Sartlan.View.StartupConfiguration;
 
 namespace Sartlan.View;
@@ -22,11 +22,12 @@ class Program
         // ASP.NET
         CreateHostBuilder(args)
             .Build()
+            .MigrateDatabase<MainDbContext>()
             .StartAsync();
         
         // The appUrl is set to the local development server when in debug mode.
         // This helps with hot reloading and debugging.
-
+        
         var window = new PhotinoWindow()
             .SetTitle(ProjectTitle)
             // Resize to a percentage of the main monitor work area
@@ -49,7 +50,7 @@ class Program
 
         window
             .Load(appUrl)
-            .WaitForClose();
+            .Show();
     }
     
     public static IHostBuilder CreateHostBuilder(string[] args)
