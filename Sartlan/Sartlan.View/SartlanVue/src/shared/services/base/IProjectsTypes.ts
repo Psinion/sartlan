@@ -4,4 +4,6 @@ export interface IProjectCreateRequest {
 
 export interface IProjectUpdateRequest {
 	title: string;
+	systemPrompt: string;
+	glossary: string;
 }

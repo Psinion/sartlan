@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using Sartlan.Application.Data;
 using Sartlan.Application.DTOs.Projects;
 using Sartlan.Application.OperationResults;
@@ -10,4 +11,18 @@ public record CreateProjectCommand : ICommand<OperationResult<ProjectDto>>
     [Required]
     [StringLength(64)] 
     public string Title { get; init; } = "";
+}
+
+public record UpdateProjectCommand : ICommand<OperationResult<ProjectDto>>
+{
+    [JsonIgnore]
+    public long Id { get; set; }
+    
+    [Required]
+    [StringLength(64)] 
+    public string Title { get; init; } = "";
+    
+    public string? SystemPrompt { get; init; }
+    
+    public string? Glossary { get; init; }
 }

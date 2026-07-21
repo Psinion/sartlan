@@ -14,8 +14,6 @@ class Program
 {
     public const string ProjectTitle = "Sartlan";
     
-    public static bool IsDebugMode = true;
-
     [STAThread]
     static void Main(string[] args)
     {

@@ -25,7 +25,6 @@ public class CreateProjectHandler : ICreateProjectHandler
         var project = new Project()
         {
             Title = request.Title,
-            CreatedAt = DateTime.UtcNow
         };
 
         var newProject = await projectsRepository.CreateAsync(project, cancellationToken);

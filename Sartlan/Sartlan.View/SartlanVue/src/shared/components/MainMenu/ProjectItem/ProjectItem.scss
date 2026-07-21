@@ -9,6 +9,7 @@
 	&:hover {
 		transition: var(--fast-transition);
 		background-color: var(--secondary-down);
+		cursor: pointer;
 
 		.actions {
 			transition: var(--fast-transition);

@@ -42,8 +42,8 @@ export const useProjectsStore = defineStore("projects", () => {
 		return await projectsService.createProject(params);
   }
 
-	async function updateProject(params: IProjectCreateRequest): Promise<OperationResult<IProject>> {
-		return await projectsService.createProject(params);
+	async function updateProject(projectId: number, params: IProjectCreateRequest): Promise<OperationResult<IProject>> {
+		return await projectsService.updateProject(projectId, params);
 	}
 
 	async function createChainLink(params: IChainLinkCreateRequest): Promise<OperationResult<IProjectChainLink>> {
@@ -68,6 +68,7 @@ export const useProjectsStore = defineStore("projects", () => {
     getProjects,
 		getProject,
     createProject,
+		updateProject,
 
 		createChainLink,
 		updateChainLink,

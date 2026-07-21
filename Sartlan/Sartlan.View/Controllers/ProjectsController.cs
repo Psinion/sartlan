@@ -56,4 +56,16 @@ public class ProjectsController : ControllerBase
         
         return Ok(response.Value);
     }
+    
+    [HttpPut("{projectId}")]
+    public async Task<ActionResult<ProjectCompactDto>> UpdateProject(long projectId, UpdateProjectCommand request)
+    {
+        request.Id = projectId;
+        
+        var handler = handlerFactory.GetHandler<IUpdateProjectHandler>();
+        
+        var response = await handler.Handle(request);
+        
+        return Ok(response.Value);
+    }
 }

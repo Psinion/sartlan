@@ -1,6 +1,6 @@
 <template>
   <section class="project-settings">
-		<div v-if="loading" class="header">
+		<div v-if="settingsLoading" class="header">
 			<div class="left-part">
 				<PsiButton
 					icon="left"
@@ -11,7 +11,7 @@
 			</div>
 		</div>
 
-		<div class="skeleton" v-if="loading">
+		<div class="skeleton" v-if="settingsLoading">
 			<PsiSkeleton height="20px" width="100%"/>
 			<PsiSkeleton height="20px" width="100%"/>
 			<PsiSkeleton height="20px" width="100%"/>
@@ -78,7 +78,8 @@ const projectsStore = useProjectsStore();
 
 const selectedProject = computed<IProjectBase | undefined>(() => projectsStore.selectedProject);
 
-const loading = ref(false);
+const settingsLoading = ref(false);
+const savingLoading = ref(false);
 const title = ref("");
 const systemPrompt = ref("");
 const glossary = ref("");
@@ -88,13 +89,13 @@ watch(() => selectedProject.value, async (project) => {
 		return;
 	}
 
-	await Result.withLoading(() => projectsStore.getProject(project.id), loading, {
+	await Result.withLoading(() => projectsStore.getProject(project.id), settingsLoading, {
 		success: p => {
 			title.value = p?.title;
 			systemPrompt.value = p?.systemPrompt;
 			glossary.value = p?.glossary;
 		},
-		failure: error => toaster.error("Произошла ошибка при получени проекта", error.message)
+		failure: error => toaster.error("Произошла ошибка при получении проекта", error.message)
 	});
 }, {immediate: true})
 
@@ -108,11 +109,19 @@ async function onSaveSettings() {
     return;
   }
 
-  project.title = title.value;
-  project.systemPrompt = systemPrompt.value;
-  project.glossary = glossary.value;
-
-  await projectsStore.updateProject(selectedProject.value);
+	await Result.withLoading(() => (projectsStore.updateProject(project.id, {
+		title: title.value,
+		systemPrompt: systemPrompt.value,
+		glossary: glossary.value,
+	})), savingLoading, {
+		success: value => {
+			projectsStore.selectedProject!.title = value.title;
+			projectsStore.selectedProject!.systemPrompt = value.systemPrompt;
+			projectsStore.selectedProject!.glossary = value.glossary;
+			toaster.success("Проект сохранён", error.message);
+		},
+		failure: error => toaster.error("Произошла ошибка при сохранении проекта", error.message)
+	});
 }
 </script>
 

@@ -12,6 +12,8 @@ public static class ProjectsMappings
         {
             Id = entity.Id,
             Title = entity.Title,
+            SystemPrompt = entity.SystemPrompt,
+            Glossary = entity.Glossary,
         };
     }
 }

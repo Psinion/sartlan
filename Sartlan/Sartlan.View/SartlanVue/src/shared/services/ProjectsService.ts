@@ -34,9 +34,9 @@ class ProjectsService extends ServiceBase {
 		}
 	}
 
-	async updateProject(params: IProjectUpdateRequest): Promise<OperationResult<IProject>> {
+	async updateProject(projectId: number, params: IProjectUpdateRequest): Promise<OperationResult<IProject>> {
 		try {
-			const result = await this.requestor.put("api/projects", params) as IProject;
+			const result = await this.requestor.put(`api/projects/${projectId}`, params) as IProject;
 			return Result.success(result);
 		}
 		catch (error) {

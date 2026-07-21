@@ -19,10 +19,24 @@ public class ProjectsRepository : IProjectsRepository
         return context.Projects.AsNoTracking();
     }
     
-    public virtual async Task<Project> CreateAsync(Project item, CancellationToken cancellationToken = default)
+    public Task<Project?> GetProject(long id, CancellationToken cancellationToken = default)
     {
+        return context.Projects.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
+    
+    public async Task<Project> CreateAsync(Project item, CancellationToken cancellationToken = default)
+    {
+        item.CreatedAt = DateTime.UtcNow;
+        
         await context.AddAsync(item, cancellationToken);
 
         return item;
+    }
+    
+    public void Update(Project item)
+    {
+        item.UpdatedAt = DateTime.UtcNow;
+        
+        context.Update(item);
     }
 }
