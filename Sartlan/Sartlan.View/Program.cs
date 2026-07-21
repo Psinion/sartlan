@@ -32,12 +32,14 @@ class Program
             // Resize to a percentage of the main monitor work area
             //.Resize(50, 50, "%")
             .SetUseOsDefaultSize(false)
-            .SetSize(new Size(800, 600))
+            .SetMinSize(1280, 800)
+            .SetSize(new Size(1280, 800))
             // Center window in the middle of the screen
             .Center()
             // Users can resize windows by default.
             // Let's make this one fixed instead.
-            .SetResizable(true);
+            .SetResizable(true)
+            .SetZoom(125);
         
         #if DEBUG
             string appUrl = "http://localhost:5173";

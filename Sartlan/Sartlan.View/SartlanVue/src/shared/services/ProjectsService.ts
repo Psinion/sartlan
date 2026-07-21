@@ -1,7 +1,7 @@
 import ServiceBase from "@/shared/services/ServiceBase.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
 import type { IProject, IProjectBase } from '@/shared/types'
-import type { IProjectCreateRequest } from '@/shared/services/base'
+import type { IProjectCreateRequest, IProjectUpdateRequest } from '@/shared/services/base'
 
 class ProjectsService extends ServiceBase {
   async getProjectsList(): Promise<OperationResult<IProjectBase[]>> {
@@ -27,6 +27,16 @@ class ProjectsService extends ServiceBase {
 	async createProject(params: IProjectCreateRequest): Promise<OperationResult<IProject>> {
 		try {
 			const result = await this.requestor.post("api/projects", params) as IProject;
+			return Result.success(result);
+		}
+		catch (error) {
+			return this.handleError(error);
+		}
+	}
+
+	async updateProject(params: IProjectUpdateRequest): Promise<OperationResult<IProject>> {
+		try {
+			const result = await this.requestor.put("api/projects", params) as IProject;
 			return Result.success(result);
 		}
 		catch (error) {

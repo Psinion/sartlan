@@ -49,6 +49,7 @@ body {
 .psi-tooltip {
   padding: 6px 10px 6px 10px;
   position: absolute;
+	left: -1000px;
   opacity: 0;
   pointer-events: none;
   touch-action: none;

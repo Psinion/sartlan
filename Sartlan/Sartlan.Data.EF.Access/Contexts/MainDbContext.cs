@@ -36,8 +36,6 @@ public class MainDbContext : DbContext
                     .HasDefaultValueSql("CURRENT_TIMESTAMP");
                 
                 entity.HasIndex(e => e.CreatedAt);
-                
-                entity.ToTable(t => t.HasTrigger("update_projects_updated_at"));
             });
             
             modelBuilder.Entity<ChainLink>(entity =>
@@ -72,27 +70,6 @@ public class MainDbContext : DbContext
                     .WithMany(p => p.ChainLinks)
                     .HasForeignKey(e => e.ProjectId)
                     .OnDelete(DeleteBehavior.Cascade);
-                
-                entity.ToTable(t => t.HasTrigger("update_chain_links_updated_at"));
             });
-    }
-    
-    public void EnsureTriggersCreated()
-    {
-        Database.ExecuteSqlRaw(@"
-                CREATE TRIGGER IF NOT EXISTS update_projects_updated_at
-                AFTER UPDATE ON Projects
-                BEGIN
-                    UPDATE Projects SET UpdatedAt = CURRENT_TIMESTAMP
-                    WHERE Id = NEW.Id;
-                END;
-
-                CREATE TRIGGER IF NOT EXISTS update_chain_links_updated_at
-                AFTER UPDATE ON ChainLinks
-                BEGIN
-                    UPDATE ChainLinks SET UpdatedAt = CURRENT_TIMESTAMP
-                    WHERE Id = NEW.Id;
-                END;
-            ");
     }
 }

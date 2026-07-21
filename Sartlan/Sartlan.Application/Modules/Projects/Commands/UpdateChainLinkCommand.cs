@@ -21,5 +21,5 @@ public record UpdateChainLinkCommand : ICommand<OperationResult<ChainLinkDto>>
 
     public ChainLinkStatus Status { get; init; } = ChainLinkStatus.pending;
     
-    public long Duration { get; init; }
+    public long? Duration { get; init; }
 }

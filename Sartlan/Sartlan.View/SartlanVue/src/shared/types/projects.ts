@@ -19,7 +19,7 @@ export enum ChainLinkStatus
 }
 
 export interface IProjectChainLink {
-  id: string;
+  id: number;
   projectId: string;
   original: string;
   translate: string;

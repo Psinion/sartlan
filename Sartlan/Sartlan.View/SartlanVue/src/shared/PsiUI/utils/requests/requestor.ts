@@ -205,7 +205,7 @@ export class PsiRequestor {
     };
 
     const preparedBody = data?.body ? this.prepareBody(data.body) : undefined;
-    const preparedHeaders = data?.headers ? { ...this._headers, ...data.headers } : this._headers;
+    const preparedHeaders = data?.headers ? { ...this._headers, ...data.headers } : { ...this._headers };
     if (preparedBody?.isJson && preparedHeaders) {
       preparedHeaders["Content-Type"] = "application/json";
     }

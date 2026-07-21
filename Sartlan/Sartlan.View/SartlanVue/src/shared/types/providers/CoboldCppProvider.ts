@@ -41,7 +41,7 @@ export class CoboldCppProvider implements ILLMProvider {
     }
   }
 
-  async generate(request: ILLMRequest): Promise<ILLMResponse> {
+  async generate(request: ILLMRequest): Promise<OperationResult<ILLMResponse>> {
     const prompt = this.formatMessagesToPrompt(request.messages);
 
     const payload = {
@@ -69,9 +69,14 @@ export class CoboldCppProvider implements ILLMProvider {
       prevent_eos: false
     };
 
-    const response = await this.requestor.post(`/api/v1/generate`, payload);
+		try {
+			const response = await this.requestor.post(`/api/v1/generate`, payload);
 
-    return { text: response.results[0]?.text ?? "" };
+			return Result.success({ text: response.results[0]?.text ?? "" });
+		}
+		catch (error) {
+			return Result.failure(error instanceof Error ? err.message : "Ошибка генерации");
+		}
   }
 
   private formatMessagesToPrompt(messages: ILLMMessage[]): string {

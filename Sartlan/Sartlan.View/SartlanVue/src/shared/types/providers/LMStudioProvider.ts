@@ -1,6 +1,6 @@
 // providers/lmstudio-provider.ts
 import type { ILLMProvider, ILLMRequest, ILLMResponse } from "@/shared/types/llm-provider.ts";
-import { createRequestor, useRequestor } from '../../PsiUI/utils/requests/requestor.ts'
+import { createRequestor } from '../../PsiUI/utils/requests/requestor.ts'
 import { useProviderSettingsStore } from "../../stores/providerSettingsStore.ts";
 import { type OperationResult, Result } from "../../PsiUI/utils/operationResults.ts";
 
@@ -23,21 +23,6 @@ interface ILMStudioChatResponse {
     completion_tokens: number;
     total_tokens: number;
   };
-}
-
-interface ILMStudioChatStreamChunk {
-  id: string;
-  object: string;
-  created: number;
-  model: string;
-  choices: Array<{
-    index: number;
-    delta: {
-      role?: "system" | "user" | "assistant";
-      content?: string;
-    };
-    finish_reason: string | null;
-  }>;
 }
 
 export class LMStudioProvider implements ILLMProvider {
@@ -86,7 +71,9 @@ export class LMStudioProvider implements ILLMProvider {
     }
   }
 
-  async generate(request: ILLMRequest): Promise<ILLMResponse> {
+  async generate(request: ILLMRequest): Promise<OperationResult<ILLMResponse>> {
+		return Result.failure("kekes");
+
     const payload = {
       model: "gemma-4-26b-a4b-it-heretic", // LMStudio игнорирует это поле, но оно обязательно по спецификации
       messages: request.messages.map(msg => ({
@@ -98,92 +85,28 @@ export class LMStudioProvider implements ILLMProvider {
       stream: false
     };
 
-    const response = await this.requestor.post(
-      `/chat/completions`,
-      payload
-    );
+		try {
+			const response = await this.requestor.post(
+				`/chat/completions`,
+				payload
+			) as ILMStudioChatResponse;
 
-    const choice = response.choices?.[0];
+			const choice = response.choices?.[0];
 
-    return {
-      text: choice?.message?.content ?? "",
-      model: response.model,
-      usage: response.usage
-        ? {
-            promptTokens: response.usage.prompt_tokens,
-            completionTokens: response.usage.completion_tokens,
-            totalTokens: response.usage.total_tokens
-          }
-        : undefined
-    };
-  }
-
-  async *generateStream(request: ILLMRequest): AsyncGenerator<string> {
-    const payload = {
-      model: "gemma-4-26b-a4b-it-heretic",
-      messages: request.messages.map(msg => ({
-        role: msg.role,
-        content: msg.content
-      })),
-      temperature: request.temperature ?? 0.7,
-      max_tokens: request.maxTokens ?? 500,
-      stream: true
-    };
-
-    // LMStudio поддерживает streaming через SSE
-    const response = await fetch(
-      `${this.requestor.getBaseUrl()}/chat/completions`,
-      {
-        method: "POST",
-        headers: this.requestor.getHeaders(),
-        body: JSON.stringify(payload)
-      }
-    );
-
-    if (!response.body) {
-      throw new Error("Response body is null");
-    }
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder("utf-8");
-    let buffer = "";
-
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-
-        // Парсим SSE-события (формат: "data: {...}\n\n")
-        const lines = buffer.split("\n");
-        buffer = lines.pop() ?? ""; // Оставляем неполную строку в буфере
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (trimmed.startsWith("data: ")) {
-            const dataStr = trimmed.slice(6).trim();
-            if (dataStr === "[DONE]") {
-              return;
-            }
-
-            try {
-              const chunk: ILMStudioChatStreamChunk = JSON.parse(dataStr);
-              const content = chunk.choices?.[0]?.delta?.content;
-              if (content) {
-                yield content;
-              }
-            }
-            catch (e) {
-              // Пропускаем невалидные JSON-чанки
-              console.warn("Failed to parse stream chunk:", dataStr);
-            }
-          }
-        }
-      }
-    }
-    finally {
-      reader.releaseLock();
-    }
+			return Result.success({
+				text: choice?.message?.content ?? "",
+				model: response.model,
+				usage: response.usage
+					? {
+						promptTokens: response.usage.prompt_tokens,
+						completionTokens: response.usage.completion_tokens,
+						totalTokens: response.usage.total_tokens
+					}
+					: undefined
+			});
+		}
+		catch (error) {
+			return Result.failure(error instanceof Error ? err.message : "Ошибка генерации");
+		}
   }
 }

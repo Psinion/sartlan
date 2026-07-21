@@ -38,6 +38,10 @@ export const useProjectsStore = defineStore("projects", () => {
 		return await projectsService.createProject(params);
   }
 
+	async function updateProject(params: IProjectCreateRequest): Promise<OperationResult<IProject>> {
+		return await projectsService.createProject(params);
+	}
+
 	async function createChainLink(params: IChainLinkCreateRequest): Promise<OperationResult<IProjectChainLink>> {
 		return await chainLinksService.createChainLink(params);
 	}

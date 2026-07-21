@@ -180,7 +180,7 @@ const { generate } = useLLMProvider();
 
 const chainsLoading = ref(false);
 const chains = ref<IProjectChainLink[]>([]);
-const selectedLinkId = ref<string | null>(null);
+const selectedLinkId = ref<number | null>(null);
 const translateAllLoading = ref(false);
 
 const selectedLink = computed(() => {
@@ -226,7 +226,7 @@ async function onAddLink() {
 	});
 }
 
-function selectLink(id: string) {
+function selectLink(id: number) {
   if (chains.value.find(link => link.id === id)?.isLoading) return;
   selectedLinkId.value = id;
 }
@@ -248,7 +248,7 @@ async function saveCurrentLink() {
 
 async function updateChainLink(linkId: number, payload: IChainLinkUpdateRequest) {
 	await Result.withLoading(() => projectsStore.updateChainLink(linkId, payload), chainsLoading, {
-		success: result => toaster.success("Звено сохранено"),
+		success: () => toaster.success("Звено сохранено"),
 		failure: error => toaster.error("Ошибка при изменении звена:", error.message)
 	})
 }
@@ -270,44 +270,50 @@ async function loadChainsByProject() {
 
 // Перевод одного звена
 async function translateLink(link: IProjectChainLink) {
-  if (!link.original || link["isLoading"]) return;
+  if (!link.original || link.isLoading) {
+		return;
+	}
 
   const start = Date.now();
 
-  link["isLoading"] = true;
+  link.isLoading = true;
 
-  try {
-    const result = await generate({
-      messages: [
-        { role: "system", content: projectsStore.selectedProject?.systemPrompt },
-        { role: "system", content: projectsStore.selectedProject?.glossary },
-        { role: "user", content: link.original }
-      ],
-      maxContextLength: 12288,
-      maxTokens: 2048,
-      temperature: 0.7
-    });
+	const result = await generate({
+		messages: [
+			{ role: "system", content: projectsStore.selectedProject?.systemPrompt },
+			{ role: "system", content: projectsStore.selectedProject?.glossary },
+			{ role: "user", content: link.original }
+		],
+		maxContextLength: 12288,
+		maxTokens: 2048,
+		temperature: 0.7
+	});
 
-    const end = Date.now();
-    const duration = end - start;
+	console.log(result);
 
-    const translate = result.replace(/^[\s\S]*?<channel\|>/, "");
-    await updateChainLink(link.id, {
-      translate: translate,
-      status: ChainLinkStatus.Completed,
-      duration: duration
-    });
-    link.translate = translate;
-    link.status = ChainLinkStatus.Completed;
-    link.duration = duration;
-  }
-  catch (error) {
-    toaster.error("Ошибка перевода:", error);
-    await translateLink(link);
-  }
-  finally {
-    link["isLoading"] = false;
-  }
+	if(result.error) {
+		link.isLoading = false;
+		toaster.error("Ошибка перевода:", result.error.message);
+		await translateLink(link);
+		return;
+	}
+
+	const end = Date.now();
+	const duration = end - start;
+
+	const translate = result.value.replace(/^[\s\S]*?<channel\|>/, "");
+	await updateChainLink(link.id, {
+		orderIndex: link.orderIndex,
+		original: link.original,
+		translate: translate,
+		status: ChainLinkStatus.Completed,
+		duration: duration
+	});
+	link.translate = translate;
+	link.status = ChainLinkStatus.Completed;
+	link.duration = duration;
+
+	link.isLoading = false;
 }
 
 // Перевод выбранного звена

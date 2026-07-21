@@ -27,6 +27,5 @@ export interface ILLMProvider {
   getName(): string;
   initialise(): void;
   testConnection(): Promise<OperationResult<boolean>>;
-  generate(request: ILLMRequest): Promise<ILLMResponse>;
-  // generateStream?(request: ILLMRequest): AsyncGenerator<string>;
+  generate(request: ILLMRequest): Promise<OperationResult<ILLMResponse>>;
 }

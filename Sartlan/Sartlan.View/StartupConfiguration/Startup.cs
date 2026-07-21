@@ -100,8 +100,6 @@ public class Startup
             
             dbContext.Database.EnsureCreated();
             dbContext.Database.Migrate();
-            
-            dbContext.EnsureTriggersCreated();
         }
         
         app.UseExceptionHandler();
