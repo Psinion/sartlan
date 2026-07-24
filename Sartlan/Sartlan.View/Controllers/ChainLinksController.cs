@@ -6,6 +6,7 @@ using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.Modules.Projects.Queries;
 using Sartlan.Application.Modules.Projects.Queries.Handlers;
 using Sartlan.Application.OperationResults.Enums;
+using Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 
 namespace Sartlan.View.Controllers;
 
@@ -26,6 +27,26 @@ public class ChainLinksController : ControllerBase
         var handler = handlerFactory.GetHandler<IGetChainedLinksByProjectHandler>();
         
         var response = await handler.Handle(new GetChainedLinksByProjectQuery(projectId));
+        
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+        
+        return Ok(response.Value);
+    }
+    
+    [HttpPost("divide_text/{projectId}")]
+    public async Task<ActionResult<List<ChainLinkDto>>> DivideTextToChainLinksByProject(
+        long projectId, 
+        DivideTextToChainLinksCommand request
+        )
+    {
+        request.ProjectId = projectId;
+        
+        var handler = handlerFactory.GetHandler<IDivideTextToChainLinksHandler>();
+        
+        var response = await handler.Handle(request);
         
         if (response.Error.ErrorType == ErrorType.NotFound)
         {

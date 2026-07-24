@@ -58,6 +58,10 @@ export const useProjectsStore = defineStore("projects", () => {
 		return await chainLinksService.getChainLinksByProjectList(projectId);
 	}
 
+	async function divideTextToChainLinksList(projectId: number, text: string): Promise<OperationResult<IProjectChainLink[]>> {
+		return await chainLinksService.divideTextToChainLinksList(projectId, text);
+	}
+
   return {
 		projectsList,
     selectedProject,
@@ -73,5 +77,6 @@ export const useProjectsStore = defineStore("projects", () => {
 		createChainLink,
 		updateChainLink,
 		getChainLinksByProjectList,
+		divideTextToChainLinksList,
   };
 });

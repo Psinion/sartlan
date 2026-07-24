@@ -8,6 +8,8 @@ public interface IProjectsRepository
 
     Task<Project?> GetProject(long id, CancellationToken cancellationToken = default);
     
+    Task<Project?> GetProjectWithChainLinks(long id, CancellationToken cancellationToken = default);
+    
     Task<Project> CreateAsync(Project item, CancellationToken cancellationToken = default);
     
     void Update(Project item);

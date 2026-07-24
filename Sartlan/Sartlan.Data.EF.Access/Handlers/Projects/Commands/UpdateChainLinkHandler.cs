@@ -23,7 +23,7 @@ public class UpdateChainLinkHandler : IUpdateChainLinkHandler
 
     public async Task<OperationResult<ChainLinkDto>> Handle(UpdateChainLinkCommand request, CancellationToken cancellationToken = default)
     {
-        var chain = await chainLinksRepository.GetChainLink(request.Id, cancellationToken);
+        var chain = await chainLinksRepository.GetChainLinkAsync(request.Id, cancellationToken);
 
         if (chain == null)
         {

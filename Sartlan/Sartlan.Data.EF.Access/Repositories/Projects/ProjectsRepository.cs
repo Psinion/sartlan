@@ -23,6 +23,13 @@ public class ProjectsRepository : IProjectsRepository
     {
         return context.Projects.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
+
+    public Task<Project?> GetProjectWithChainLinks(long id, CancellationToken cancellationToken = default)
+    {
+        return context.Projects
+            .Include(x => x.ChainLinks)
+            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+    }
     
     public async Task<Project> CreateAsync(Project item, CancellationToken cancellationToken = default)
     {

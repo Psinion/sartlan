@@ -18,6 +18,16 @@
       </div>
 
       <div class="chain-actions">
+				<PsiButton
+					variant="secondary"
+					size="small"
+					:disabled="translateAllLoading"
+					icon="left"
+					@click="importTextDialog = true"
+				>
+					Импорт
+				</PsiButton>
+
         <PsiButton
           variant="secondary"
           size="small"
@@ -34,7 +44,7 @@
           :disabled="translateAllLoading || untranslatedLinks.length === 0"
           @click="onTranslateAllClick"
         >
-          Перевести все
+          Начать перевод
         </PsiButton>
       </div>
     </div>
@@ -160,6 +170,8 @@
         Создать первое звено
       </PsiButton>
     </div>
+
+		<ImportTextDialog v-model:visible="importTextDialog" @submit="chains = $event"/>
   </div>
 </template>
 
@@ -173,6 +185,7 @@ import { ChainLinkStatus, type IProjectChainLink } from '@/shared/types'
 import { useToaster } from '@/shared/PsiUI/utils/toaster.ts'
 import { type OperationResult, Result } from '@/shared/PsiUI/utils/operationResults.ts'
 import type { IChainLinkUpdateRequest } from '@/shared/services/base/IChainLinksTypes.ts'
+import ImportTextDialog from '@/modules/main/IndexPage/TranslateChain/ImportTextDialog/ImportTextDialog.vue'
 
 const toaster = useToaster();
 const projectsStore = useProjectsStore();
@@ -182,6 +195,8 @@ const chainsLoading = ref(false);
 const chains = ref<IProjectChainLink[]>([]);
 const selectedLinkId = ref<number | null>(null);
 const translateAllLoading = ref(false);
+
+const importTextDialog = ref(false);
 
 const selectedLink = computed(() => {
   if (!selectedLinkId.value) return null;

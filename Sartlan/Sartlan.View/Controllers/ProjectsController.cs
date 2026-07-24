@@ -31,7 +31,6 @@ public class ProjectsController : ControllerBase
         return Ok(response.Value);
     }
     
-        
     [HttpGet("{projectId}")]
     public async Task<ActionResult<ProjectCompactDto>> GetProject(int projectId)
     {

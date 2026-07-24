@@ -14,6 +14,16 @@ class ChainLinksService extends ServiceBase {
 		}
 	}
 
+	async divideTextToChainLinksList(projectId: number, text: string): Promise<OperationResult<IProjectChainLink[]>> {
+		try {
+			const result = await this.requestor.post(`api/chainLinks/divide_text/${projectId}`, {text: text}) as IProjectChainLink[];
+			return Result.success(result);
+		}
+		catch (error) {
+			return this.handleError(error);
+		}
+	}
+
 	async createChainLink(params: IChainLinkCreateRequest): Promise<OperationResult<IProjectChainLink>> {
 		try {
 			const result = await this.requestor.post("api/chainLinks", params) as IProjectChainLink;

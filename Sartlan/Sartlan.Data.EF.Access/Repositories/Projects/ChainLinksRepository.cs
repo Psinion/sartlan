@@ -19,15 +19,21 @@ public class ChainLinksRepository : IChainLinksRepository
         return context.ChainLinks.AsNoTracking();
     }
 
-    public Task<ChainLink?> GetChainLink(long id, CancellationToken cancellationToken = default)
+    public Task<ChainLink?> GetChainLinkAsync(long id, CancellationToken cancellationToken = default)
     {
         return context.ChainLinks.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
     
-    public virtual async Task<ChainLink> CreateAsync(ChainLink item, CancellationToken cancellationToken = default)
+    public async Task<ChainLink> CreateAsync(ChainLink item, CancellationToken cancellationToken = default)
     {
         await context.AddAsync(item, cancellationToken);
 
         return item;
+    }
+
+    public Task Delete(ChainLink item)
+    {
+        context.ChainLinks.Remove(item);
+        return Task.CompletedTask;
     }
 }

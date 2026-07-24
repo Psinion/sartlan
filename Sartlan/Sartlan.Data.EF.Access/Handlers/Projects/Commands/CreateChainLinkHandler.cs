@@ -44,9 +44,9 @@ public class CreateChainLinkHandler : ICreateChainLinkHandler
             CreatedAt = DateTime.UtcNow
         };
 
-        var newProject = await chainLinksRepository.CreateAsync(chainLink, cancellationToken);
+        var newChainLink = await chainLinksRepository.CreateAsync(chainLink, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return newProject.ToDto();
+        return newChainLink.ToDto();
     }
 }

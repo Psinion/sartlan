@@ -45,6 +45,7 @@ public static class ServicesExtensions
         services.AddScoped<ICreateChainLinkHandler, CreateChainLinkHandler>();
         services.AddScoped<IUpdateChainLinkHandler, UpdateChainLinkHandler>();
         services.AddScoped<IGetChainedLinksByProjectHandler, GetChainedLinksByProjectHandler>();
+        services.AddScoped<IDivideTextToChainLinksHandler, DivideTextToChainLinksHandler>();
         
         return services;
     }
