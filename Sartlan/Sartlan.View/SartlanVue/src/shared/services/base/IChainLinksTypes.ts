@@ -13,5 +13,5 @@ export interface IChainLinkUpdateRequest {
 	original?: string;
 	translate?: string;
 	status: ChainLinkStatus;
-	duration: number;
+	duration?: number | null;
 }

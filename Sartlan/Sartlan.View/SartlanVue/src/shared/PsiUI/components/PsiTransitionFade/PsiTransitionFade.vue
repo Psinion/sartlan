@@ -7,8 +7,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, PropType } from "vue";
-import { TPsiTransitionFadeLeaveTransition } from "@/shared/PsiUI/components/PsiTransitionFade/types.ts";
+import { computed, type PropType } from "vue";
+import type { TPsiTransitionFadeLeaveTransition } from "@/shared/PsiUI/components/PsiTransitionFade/types.ts";
 
 const props = defineProps({
   visible: {

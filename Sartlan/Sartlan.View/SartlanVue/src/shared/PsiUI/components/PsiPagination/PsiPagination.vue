@@ -19,7 +19,7 @@
         class="page-button"
         :class="{ active: page.index === currentPage }"
         flat
-        @click="setPage(page.index)"
+        @click="setPage(page.index!)"
       >
         {{ page.index }}
       </PsiButton>
@@ -42,7 +42,7 @@
 
 <script setup lang="ts">
 import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
-import { computed, ComputedRef, toRef } from "vue";
+import { computed, type ComputedRef, toRef } from "vue";
 
 const props = defineProps({
   currentPage: {

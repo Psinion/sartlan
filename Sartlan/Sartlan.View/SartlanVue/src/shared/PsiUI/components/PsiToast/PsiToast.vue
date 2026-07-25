@@ -17,8 +17,8 @@
 <script setup lang="ts">
 import type { PropType } from "vue";
 import PsiIcon from "@/shared/PsiUI/components/PsiIcon/PsiIcon.vue";
-import { TPsiIcon } from "@/shared/PsiUI/components/PsiIcon/types.ts";
-import { TPsiToasterTheme } from "@/shared/PsiUI/components/PsiToast/types.ts";
+import { type TPsiIcon } from "@/shared/PsiUI/components/PsiIcon/types.ts";
+import { type TPsiToasterTheme } from "@/shared/PsiUI/components/PsiToast/types.ts";
 
 const props = defineProps({
   header: {

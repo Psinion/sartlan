@@ -10,12 +10,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
-import { CoboldCppSettings } from "@/shared/types/providerSettings.ts";
+import { type CoboldCppSettings } from "@/shared/types/providerSettings.ts";
 import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.ts";
 
 const providerSettingsStore = useProviderSettingsStore();
 
-const coboldCppApiURL = ref("");
+const coboldCppApiURL = ref<string | undefined>("");
 
 onMounted(() => {
   const settings = providerSettingsStore.getSettings("coboldcpp");

@@ -25,7 +25,7 @@ export interface IProjectChainLink {
   translate: string;
   orderIndex: number;
   status: ChainLinkStatus;
-  duration: number;
+  duration: number | null | undefined;
   createdAt: Date;
   updatedAt: Date;
 

@@ -3,7 +3,7 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 import { type OperationResult } from "../PsiUI/utils/operationResults";
 import ProjectsServiceInstance from '@/shared/services/ProjectsService.ts'
-import type { IProjectCreateRequest } from '@/shared/services/base'
+import type { IProjectCreateRequest, IProjectUpdateRequest } from '@/shared/services/base'
 import ChainLinksServiceInstance from '@/shared/services/ChainLinksService.ts'
 import type { IChainLinkCreateRequest, IChainLinkUpdateRequest } from '@/shared/services/base/IChainLinksTypes.ts'
 
@@ -27,7 +27,7 @@ export const useProjectsStore = defineStore("projects", () => {
 			targetProjectId = projectsList.value[0]?.id;
 		}
 
-		(await getProject(targetProjectId)).onSuccess(value => selectedProject.value = value);
+		(await getProject(targetProjectId!)).onSuccess(value => selectedProject.value = value);
 	}
 
   async function getProjects(): Promise<OperationResult<IProjectBase[]>> {
@@ -42,7 +42,7 @@ export const useProjectsStore = defineStore("projects", () => {
 		return await projectsService.createProject(params);
   }
 
-	async function updateProject(projectId: number, params: IProjectCreateRequest): Promise<OperationResult<IProject>> {
+	async function updateProject(projectId: number, params: IProjectUpdateRequest): Promise<OperationResult<IProject>> {
 		return await projectsService.updateProject(projectId, params);
 	}
 

@@ -7,7 +7,7 @@
 					@click="onBackButtonClick"
 				/>
 
-				<h3>Настройки «{{ selectedProject.title }}»</h3>
+				<h3>Настройки «{{ selectedProject?.title }}»</h3>
 			</div>
 		</div>
 
@@ -25,7 +25,7 @@
 						@click="onBackButtonClick"
 					/>
 
-					<h3>Настройки «{{ selectedProject.title }}»</h3>
+					<h3>Настройки «{{ selectedProject?.title }}»</h3>
 				</div>
 
 				<PsiTransitionFade :visible="valid">
@@ -118,7 +118,7 @@ async function onSaveSettings() {
 			projectsStore.selectedProject!.title = value.title;
 			projectsStore.selectedProject!.systemPrompt = value.systemPrompt;
 			projectsStore.selectedProject!.glossary = value.glossary;
-			toaster.success("Проект сохранён", error.message);
+			toaster.success("Проект сохранён");
 		},
 		failure: error => toaster.error("Произошла ошибка при сохранении проекта", error.message)
 	});

@@ -29,12 +29,12 @@
 <script setup lang="ts">
 import PsiSelect from "@/shared/PsiUI/components/PsiSelect/PsiSelect.vue";
 import PsiDialog from "@/shared/PsiUI/components/PsiDialog/PsiDialog.vue";
-import { PsiSelectOption } from "@/shared/PsiUI/components/PsiSelect/types.ts";
+import type { PsiSelectOption } from "@/shared/PsiUI/components/PsiSelect/types.ts";
 import { computed, ref } from "vue";
 import CoboldCPPOptions from "@/shared/components/MainMenu/SettingsDialog/CoboldCPPOptions/CoboldCPPOptions.vue";
 import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.ts";
 import { storeToRefs } from "pinia";
-import { ProviderType } from "@/shared/types/providerSettings.ts";
+import type { ProviderType } from "@/shared/types/providerSettings.ts";
 import LMStudioOptions from "@/shared/components/MainMenu/SettingsDialog/LMStudioOptions/LMStudioOptions.vue";
 
 const props = defineProps({

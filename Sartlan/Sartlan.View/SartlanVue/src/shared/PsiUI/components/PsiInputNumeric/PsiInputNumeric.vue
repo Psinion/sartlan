@@ -27,11 +27,11 @@
 
 <script setup lang="ts">
 
-import { computed, inject, onMounted, PropType, watch } from "vue";
+import { computed, inject, onMounted, type PropType, watch } from "vue";
 import useValidationRules from "@/shared/PsiUI/utils/validationRules.ts";
 import {
-  PsiValidateFunction,
-  RegisterValidatorFunction,
+  type PsiValidateFunction,
+	type RegisterValidatorFunction,
   usePsiValidation
 } from "@/shared/PsiUI/validate/psiValidate.ts";
 

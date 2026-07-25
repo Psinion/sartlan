@@ -9,7 +9,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, provide, ref, watch } from "vue";
-import { PsiResetter, PsiValidator } from "@/shared/PsiUI/validate/psiValidate.ts";
+import type { PsiResetter, PsiValidator } from "@/shared/PsiUI/validate/psiValidate.ts";
 
 const props = defineProps({
   /**

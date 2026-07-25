@@ -13,8 +13,8 @@
 
 <script setup lang="ts">
 import { OhVueIcon } from "oh-vue-icons";
-import { computed, PropType } from "vue";
-import { TPsiIcon, TPsiIconFlip } from "@/shared/PsiUI/components/PsiIcon/types.ts";
+import { computed, type PropType } from "vue";
+import type { TPsiIcon, TPsiIconFlip } from "@/shared/PsiUI/components/PsiIcon/types.ts";
 
 const props = defineProps({
   icon: {

@@ -295,8 +295,8 @@ async function translateLink(link: IProjectChainLink) {
 
 	const result = await generate({
 		messages: [
-			{ role: "system", content: projectsStore.selectedProject?.systemPrompt },
-			{ role: "system", content: projectsStore.selectedProject?.glossary },
+			{ role: "system", content: projectsStore.selectedProject?.systemPrompt ?? "" },
+			{ role: "system", content: projectsStore.selectedProject?.glossary ?? "" },
 			{ role: "user", content: link.original }
 		],
 		maxContextLength: 12288,
@@ -373,7 +373,9 @@ async function clearAllChains() {
       await updateChainLink(link.id, {
         original: "",
         translate: "",
-        duration: null
+        duration: null,
+				status: ChainLinkStatus.Pending,
+				orderIndex: link.orderIndex,
       });
     }
   }

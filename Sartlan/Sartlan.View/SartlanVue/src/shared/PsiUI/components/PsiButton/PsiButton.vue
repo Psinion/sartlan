@@ -17,10 +17,10 @@
 
 <script setup lang="ts">
 
-import { computed, PropType } from "vue";
-import { TPsiButtonNativeType, TPsiButtonTag } from "@/shared/PsiUI/components/PsiButton/types.ts";
+import { computed, type PropType } from "vue";
+import type { TPsiButtonNativeType, TPsiButtonTag } from "@/shared/PsiUI/components/PsiButton/types.ts";
 import PsiIcon from "@/shared/PsiUI/components/PsiIcon/PsiIcon.vue";
-import { TPsiIcon } from "@/shared/PsiUI/components/PsiIcon/types.ts";
+import { type TPsiIcon } from "@/shared/PsiUI/components/PsiIcon/types.ts";
 
 const props = defineProps({
   icon: {

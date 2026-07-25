@@ -2,6 +2,7 @@ using System.Drawing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
 using Photino.NET;
+using Photino.NET.Server;
 using Sartlan.Data.EF.Access.Contexts;
 using Sartlan.View.Extensions;
 using Sartlan.View.StartupConfiguration;
@@ -43,7 +44,11 @@ class Program
         #if DEBUG
             string appUrl = "http://localhost:5173";
         #else
-            string appUrl = $"{baseUrl}/index.html";
+            _ = PhotinoServer
+                .CreateStaticFileServer(args, out var baseUrl)
+                .RunAsync();
+
+            string appUrl = $"{baseUrl}";
         #endif
 
         window
