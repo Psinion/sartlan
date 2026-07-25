@@ -309,7 +309,7 @@ async function translateLink(link: IProjectChainLink) {
 	if(result.error) {
 		link.isLoading = false;
 		toaster.error("Ошибка перевода:", result.error.message);
-		await translateLink(link);
+		//await translateLink(link);
 		return;
 	}
 

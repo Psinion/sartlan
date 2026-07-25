@@ -23,6 +23,7 @@ interface ILMStudioChatResponse {
     completion_tokens: number;
     total_tokens: number;
   };
+	error: string | null;
 }
 
 export class LMStudioProvider implements ILLMProvider {
@@ -72,8 +73,6 @@ export class LMStudioProvider implements ILLMProvider {
   }
 
   async generate(request: ILLMRequest): Promise<OperationResult<ILLMResponse>> {
-		return Result.failure("kekes");
-
     const payload = {
       model: "gemma-4-26b-a4b-it-heretic", // LMStudio игнорирует это поле, но оно обязательно по спецификации
       messages: request.messages.map(msg => ({
@@ -87,9 +86,13 @@ export class LMStudioProvider implements ILLMProvider {
 
 		try {
 			const response = await this.requestor.post(
-				`/chat/completions`,
+				`/v1/chat/completions`,
 				payload
 			) as ILMStudioChatResponse;
+
+			if(response.error) {
+				return Result.failure(response.error);
+			}
 
 			const choice = response.choices?.[0];
 
@@ -106,7 +109,7 @@ export class LMStudioProvider implements ILLMProvider {
 			});
 		}
 		catch (error) {
-			return Result.failure(error instanceof Error ? err.message : "Ошибка генерации");
+			return Result.failure(error instanceof Error ? error.message : "Ошибка генерации");
 		}
   }
 }

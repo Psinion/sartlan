@@ -69,14 +69,20 @@ export function useLLMProvider() {
     isLoading.value = true;
     error.value = null;
 
-		return (Result.withLoading(currentProvider.value.generate({
+		const result = await (Result.withLoading(() => currentProvider.value!.generate({
 			messages: [
 				{ role: "system", content: "You are professional translator." }
 			],
 			...options
-		}), isLoading, {
-			failure: err => error.value = err.message
-		}))
+		}), isLoading));
+
+
+		if (result.isFailure()) {
+			error.value = result.error.message;
+			return Result.failure(error.value);
+		}
+
+		return Result.success(result.value.text);
   };
 
   watch(() => providerSettingsStore.currentProvider, () => autoConnect());
