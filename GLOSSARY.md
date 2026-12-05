@@ -54,6 +54,10 @@ _Avoid_: Tone, Politeness, Style
 A mechanical test of one ChainLink's Translation against its Source Text, its Context Tail and the Project's Glossary.
 _Avoid_: Validator, Validation, Assertion, Lint
 
+**Switched-Off Check**:
+A Translation Check that a Project has turned off by its Code; its findings stop being written, and the Verdicts already stored keep whatever they found.
+_Avoid_: Disabled validator, Suppressed error, Ignored warning
+
 **Verdict**:
 What the Translation Checks found on one ChainLink; empty when they found nothing.
 _Avoid_: Status, Error, Score, Warning

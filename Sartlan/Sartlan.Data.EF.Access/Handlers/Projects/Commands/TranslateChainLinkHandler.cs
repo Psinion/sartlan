@@ -84,6 +84,9 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
             chainLink.OrderIndex,
             cancellationToken);
 
+        // What this Project does not want checked; read once and used for both Answers.
+        var switchedOff = SwitchedOffChecks.Read(project.SwitchedOffChecks);
+
         // Persisted before the request: a link left in Translating tells the UI that a
         // translation was interrupted rather than never started.
         MarkAs(chainLink, ChainLinkStatus.Translating);
@@ -113,7 +116,8 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
         var translation = CleanTranslation(completion.Value!.Text);
 
         var verdict = TranslationChecks.Verify(
-            Subject(project, sourceText, translation, predecessor, completion.Value!.FinishReason));
+            Subject(project, sourceText, translation, predecessor, completion.Value!.FinishReason),
+            switchedOff);
 
         // One Repair Pass: the checks say in words what is wrong, and the model gets one more try at
         // it. A finding the model cannot fix by answering again — a cut-off answer — is not repeated.
@@ -136,7 +140,8 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
                 translation = CleanTranslation(repair.Value!.Text);
 
                 verdict = TranslationChecks.Verify(
-                    Subject(project, sourceText, translation, predecessor, repair.Value!.FinishReason));
+                    Subject(project, sourceText, translation, predecessor, repair.Value!.FinishReason),
+                    switchedOff);
             }
         }
 

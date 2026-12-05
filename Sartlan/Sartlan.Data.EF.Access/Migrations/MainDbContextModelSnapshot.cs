@@ -84,6 +84,9 @@ namespace Sartlan.Data.EF.Access.Migrations
                     b.Property<string>("Glossary")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("SwitchedOffChecks")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SystemPrompt")
                         .HasColumnType("TEXT");
 

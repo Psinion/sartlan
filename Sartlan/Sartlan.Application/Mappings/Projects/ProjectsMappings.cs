@@ -1,4 +1,5 @@
 using Sartlan.Application.DTOs.Projects;
+using Sartlan.Application.Validation;
 using Sartlan.Domain.Entities.Projects;
 
 namespace Sartlan.Application.Mappings.Projects;
@@ -14,6 +15,7 @@ public static class ProjectsMappings
             Title = entity.Title,
             SystemPrompt = entity.SystemPrompt,
             Glossary = entity.Glossary,
+            SwitchedOffChecks = SwitchedOffChecks.Read(entity.SwitchedOffChecks).ToList(),
         };
     }
 }

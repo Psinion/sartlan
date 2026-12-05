@@ -25,4 +25,7 @@ public record UpdateProjectCommand : ICommand<OperationResult<ProjectDto>>
     public string? SystemPrompt { get; init; }
     
     public string? Glossary { get; init; }
+
+    // The Translation Checks this Project switches off, by their code.
+    public List<string> SwitchedOffChecks { get; init; } = [];
 }

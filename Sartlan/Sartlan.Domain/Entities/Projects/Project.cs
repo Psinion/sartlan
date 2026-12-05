@@ -10,6 +10,9 @@ public class Project : Entity<long>
     public string? SystemPrompt { get; set; }
         
     public string? Glossary { get; set; }
+
+    // The Translation Checks this Project switches off, kept as a JSON array of check codes.
+    public string? SwitchedOffChecks { get; set; }
         
     [Required]
     public DateTime CreatedAt { get; set; }

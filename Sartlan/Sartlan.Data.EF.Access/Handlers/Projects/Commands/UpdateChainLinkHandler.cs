@@ -74,12 +74,14 @@ public class UpdateChainLinkHandler : IUpdateChainLinkHandler
 
         var project = await projectsRepository.GetProject(chain.ProjectId, cancellationToken);
 
-        var verdict = TranslationChecks.Verify(new TranslationSubject(
-            chain.Original ?? string.Empty,
-            chain.Translate,
-            predecessor?.Translate,
-            null,
-            GlossaryText.Read(project?.Glossary)));
+        var verdict = TranslationChecks.Verify(
+            new TranslationSubject(
+                chain.Original ?? string.Empty,
+                chain.Translate,
+                predecessor?.Translate,
+                null,
+                GlossaryText.Read(project?.Glossary)),
+            SwitchedOffChecks.Read(project?.SwitchedOffChecks));
 
         return verdict.IsEmpty ? null : verdict.ToJson();
     }

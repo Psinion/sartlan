@@ -6,4 +6,7 @@ public partial class ProjectDto
     public string Title { get; set; } = "";
     public string? SystemPrompt { get; set; }
     public string? Glossary { get; set; }
+
+    // The Translation Checks this Project switches off, by their code.
+    public List<string> SwitchedOffChecks { get; set; } = [];
 }

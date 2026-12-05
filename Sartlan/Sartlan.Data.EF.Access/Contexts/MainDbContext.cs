@@ -34,6 +34,9 @@ public class MainDbContext : DbContext
                 entity.Property(e => e.Glossary)
                     .HasColumnType("TEXT");
                 
+                entity.Property(e => e.SwitchedOffChecks)
+                    .HasColumnType("TEXT");
+                
                 entity.Property(e => e.CreatedAt)
                     .HasDefaultValueSql("CURRENT_TIMESTAMP");
                 

@@ -5,6 +5,7 @@ using Sartlan.Application.Mappings.Projects;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
+using Sartlan.Application.Validation;
 
 namespace Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 
@@ -30,6 +31,7 @@ public class UpdateProjectHandler : IUpdateProjectHandler
         project.Title = request.Title;
         project.SystemPrompt = request.SystemPrompt;
         project.Glossary = request.Glossary;
+        project.SwitchedOffChecks = SwitchedOffChecks.Write(request.SwitchedOffChecks);
         
         projectsRepository.Update(project);
         await unitOfWork.SaveChangesAsync(cancellationToken);

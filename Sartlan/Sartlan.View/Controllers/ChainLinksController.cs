@@ -90,6 +90,39 @@ public class ChainLinksController : ControllerBase
         return Ok(response.Value);
     }
     
+    // A person has read the Verdict and accepts the Translation: the link leaves Review, its text and
+    // its findings untouched. Deleting the dismissal sends the link back into Review.
+    [HttpPost("{chainLinkId}/dismiss")]
+    public Task<ActionResult<ChainLinkDto>> DismissVerdict(long chainLinkId)
+        => ReviewVerdict(chainLinkId, true);
+
+    [HttpDelete("{chainLinkId}/dismiss")]
+    public Task<ActionResult<ChainLinkDto>> RestoreVerdict(long chainLinkId)
+        => ReviewVerdict(chainLinkId, false);
+
+    private async Task<ActionResult<ChainLinkDto>> ReviewVerdict(long chainLinkId, bool dismissed)
+    {
+        var handler = handlerFactory.GetHandler<IDismissVerdictHandler>();
+
+        var response = await handler.Handle(new DismissVerdictCommand
+        {
+            ChainLinkId = chainLinkId,
+            Dismissed = dismissed
+        });
+
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+
+        if (!response.IsSuccess)
+        {
+            return BadRequest(response.Error);
+        }
+
+        return Ok(response.Value);
+    }
+
     [HttpPut("{chainLinkId}")]
     public async Task<ActionResult<ChainLinkDto>> UpdateChainLink(long chainLinkId, UpdateChainLinkCommand request)
     {
