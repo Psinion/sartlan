@@ -6,7 +6,7 @@
           type="checkbox"
           :checked="modelValue"
           @change="onChange(($event.target as HTMLInputElement).checked)"
-        >
+        />
         <span class="toggle-switch" />
       </div>
       <span

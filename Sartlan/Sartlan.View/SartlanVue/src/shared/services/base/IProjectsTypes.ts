@@ -1,9 +1,9 @@
 export interface IProjectCreateRequest {
-	title: string;
+  title: string;
 }
 
 export interface IProjectUpdateRequest {
-	title: string;
-	systemPrompt: string;
-	glossary: string;
+  title: string;
+  systemPrompt: string;
+  glossary: string;
 }

@@ -1,6 +1,6 @@
 export interface IProjectBase {
-	id: number;
-	title: string;
+  id: number;
+  title: string;
 }
 
 export interface IProject extends IProjectBase {
@@ -12,10 +12,10 @@ export interface IProject extends IProjectBase {
 
 export enum ChainLinkStatus
 {
-	Pending = 0,
-	Translating = 1,
-	Completed = 2,
-	Error = 3
+  Pending = 0,
+  Translating = 1,
+  Completed = 2,
+  Error = 3
 }
 
 export interface IProjectChainLink {
@@ -29,6 +29,6 @@ export interface IProjectChainLink {
   createdAt: Date;
   updatedAt: Date;
 
-	// VM fields
-	isLoading: boolean;
+  // VM fields
+  isLoading: boolean;
 }

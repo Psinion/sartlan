@@ -26,7 +26,7 @@ import PsiDialog from "@/shared/PsiUI/components/PsiDialog/PsiDialog.vue";
 import { ref } from "vue";
 import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
 
-const props = defineProps({
+defineProps({
   visible: {
     type: Boolean,
     default: false

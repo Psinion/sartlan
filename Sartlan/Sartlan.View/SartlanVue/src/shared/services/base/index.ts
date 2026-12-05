@@ -1,1 +1,1 @@
-export * from './IProjectsTypes.ts';
+export * from "./IProjectsTypes.ts";

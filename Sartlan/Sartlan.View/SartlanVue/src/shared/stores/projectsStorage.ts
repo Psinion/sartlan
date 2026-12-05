@@ -1,82 +1,82 @@
-import { type IProject, type IProjectBase, type IProjectChainLink } from '../types'
+import { type IProject, type IProjectBase, type IProjectChainLink } from "../types";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { type OperationResult } from "../PsiUI/utils/operationResults";
-import ProjectsServiceInstance from '@/shared/services/ProjectsService.ts'
-import type { IProjectCreateRequest, IProjectUpdateRequest } from '@/shared/services/base'
-import ChainLinksServiceInstance from '@/shared/services/ChainLinksService.ts'
-import type { IChainLinkCreateRequest, IChainLinkUpdateRequest } from '@/shared/services/base/IChainLinksTypes.ts'
+import ProjectsServiceInstance from "@/shared/services/ProjectsService.ts";
+import type { IProjectCreateRequest, IProjectUpdateRequest } from "@/shared/services/base";
+import ChainLinksServiceInstance from "@/shared/services/ChainLinksService.ts";
+import type { IChainLinkCreateRequest, IChainLinkUpdateRequest } from "@/shared/services/base/IChainLinksTypes.ts";
 
 export const useProjectsStore = defineStore("projects", () => {
-	const projectsService = ProjectsServiceInstance;
-	const chainLinksService = ChainLinksServiceInstance;
+  const projectsService = ProjectsServiceInstance;
+  const chainLinksService = ChainLinksServiceInstance;
 
-	const projectsList = ref<IProjectBase[]>([]);
+  const projectsList = ref<IProjectBase[]>([]);
   const selectedProject = ref<IProject>();
 
   const projectSettingsVisible = ref(false);
 
-	async function selectProject(projectId?: number): Promise<void> {
-		let targetProjectId = projectId;
+  async function selectProject(projectId?: number): Promise<void> {
+    let targetProjectId = projectId;
 
-		if(projectsList.value.length === 0) {
-			return;
-		}
+    if (projectsList.value.length === 0) {
+      return;
+    }
 
-		if (!projectId) {
-			targetProjectId = projectsList.value[0]?.id;
-		}
+    if (!projectId) {
+      targetProjectId = projectsList.value[0]?.id;
+    }
 
-		(await getProject(targetProjectId!)).onSuccess(value => selectedProject.value = value);
-	}
+    (await getProject(targetProjectId!)).onSuccess(value => selectedProject.value = value);
+  }
 
   async function getProjects(): Promise<OperationResult<IProjectBase[]>> {
     return await projectsService.getProjectsList();
   }
 
-	async function getProject(projectId: number): Promise<OperationResult<IProject>> {
-		return await projectsService.getProject(projectId);
-	}
-
-  async function createProject(params: IProjectCreateRequest): Promise<OperationResult<IProject>> {
-		return await projectsService.createProject(params);
+  async function getProject(projectId: number): Promise<OperationResult<IProject>> {
+    return await projectsService.getProject(projectId);
   }
 
-	async function updateProject(projectId: number, params: IProjectUpdateRequest): Promise<OperationResult<IProject>> {
-		return await projectsService.updateProject(projectId, params);
-	}
+  async function createProject(params: IProjectCreateRequest): Promise<OperationResult<IProject>> {
+    return await projectsService.createProject(params);
+  }
 
-	async function createChainLink(params: IChainLinkCreateRequest): Promise<OperationResult<IProjectChainLink>> {
-		return await chainLinksService.createChainLink(params);
-	}
+  async function updateProject(projectId: number, params: IProjectUpdateRequest): Promise<OperationResult<IProject>> {
+    return await projectsService.updateProject(projectId, params);
+  }
 
-	async function updateChainLink(chainLinkId: number, params: IChainLinkUpdateRequest): Promise<OperationResult<IProjectChainLink>> {
-		return await chainLinksService.updateChainLink(chainLinkId, params);
-	}
+  async function createChainLink(params: IChainLinkCreateRequest): Promise<OperationResult<IProjectChainLink>> {
+    return await chainLinksService.createChainLink(params);
+  }
 
-	async function getChainLinksByProjectList(projectId: number): Promise<OperationResult<IProjectChainLink[]>> {
-		return await chainLinksService.getChainLinksByProjectList(projectId);
-	}
+  async function updateChainLink(chainLinkId: number, params: IChainLinkUpdateRequest): Promise<OperationResult<IProjectChainLink>> {
+    return await chainLinksService.updateChainLink(chainLinkId, params);
+  }
 
-	async function divideTextToChainLinksList(projectId: number, text: string): Promise<OperationResult<IProjectChainLink[]>> {
-		return await chainLinksService.divideTextToChainLinksList(projectId, text);
-	}
+  async function getChainLinksByProjectList(projectId: number): Promise<OperationResult<IProjectChainLink[]>> {
+    return await chainLinksService.getChainLinksByProjectList(projectId);
+  }
+
+  async function divideTextToChainLinksList(projectId: number, text: string): Promise<OperationResult<IProjectChainLink[]>> {
+    return await chainLinksService.divideTextToChainLinksList(projectId, text);
+  }
 
   return {
-		projectsList,
+    projectsList,
     selectedProject,
     projectSettingsVisible,
 
-		selectProject,
+    selectProject,
 
     getProjects,
-		getProject,
+    getProject,
     createProject,
-		updateProject,
+    updateProject,
 
-		createChainLink,
-		updateChainLink,
-		getChainLinksByProjectList,
-		divideTextToChainLinksList,
+    createChainLink,
+    updateChainLink,
+    getChainLinksByProjectList,
+    divideTextToChainLinksList
   };
 });

@@ -33,19 +33,18 @@ import type { PsiSelectOption } from "@/shared/PsiUI/components/PsiSelect/types.
 import { computed, ref } from "vue";
 import CoboldCPPOptions from "@/shared/components/MainMenu/SettingsDialog/CoboldCPPOptions/CoboldCPPOptions.vue";
 import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.ts";
-import { storeToRefs } from "pinia";
 import type { ProviderType } from "@/shared/types/providerSettings.ts";
 import LMStudioOptions from "@/shared/components/MainMenu/SettingsDialog/LMStudioOptions/LMStudioOptions.vue";
 import LlamaCppOptions from "@/shared/components/MainMenu/SettingsDialog/LlamaCppOptions/LlamaCppOptions.vue";
 
-const props = defineProps({
+defineProps({
   visible: {
     type: Boolean,
     default: false
   }
 });
 
-const emit = defineEmits({
+defineEmits({
   "update:visible": (value: boolean) => true
 });
 
@@ -53,21 +52,16 @@ const providerSettingsStore = useProviderSettingsStore();
 
 const providerSettingsRef = ref();
 
-const { isCurrentProviderConfigured } = storeToRefs(providerSettingsStore);
-
 const apiProviders: PsiSelectOption<ProviderType>[] = [{
   id: "coboldcpp",
   label: "CoboldCPP"
-},
-{
+}, {
   id: "lmstudio",
   label: "LM Studio"
-},
-{
+}, {
   id: "llamacpp",
   label: "llama.cpp"
-}
-];
+}];
 
 const currentProvider = ref<ProviderType>();
 

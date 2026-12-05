@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Result, TResultErrorType } from '@/shared/PsiUI/utils/operationResults.ts'
+import { Result, TResultErrorType } from "@/shared/PsiUI/utils/operationResults.ts";
 
 describe("OperationResults", () => {
   describe("Success", () => {

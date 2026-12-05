@@ -14,7 +14,7 @@
         @focus="onFocus"
         @blur="onBlur"
         @input="onInput($event.target as HTMLInputElement)"
-      >
+      />
     </label>
   </section>
 </template>

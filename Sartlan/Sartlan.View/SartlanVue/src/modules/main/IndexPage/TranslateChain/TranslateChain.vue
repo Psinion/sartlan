@@ -18,15 +18,15 @@
       </div>
 
       <div class="chain-actions">
-				<PsiButton
-					variant="secondary"
-					size="small"
-					:disabled="translateAllLoading"
-					icon="left"
-					@click="importTextDialog = true"
-				>
-					Импорт
-				</PsiButton>
+        <PsiButton
+          variant="secondary"
+          size="small"
+          :disabled="translateAllLoading"
+          icon="left"
+          @click="importTextDialog = true"
+        >
+          Импорт
+        </PsiButton>
 
         <PsiButton
           variant="secondary"
@@ -49,7 +49,10 @@
       </div>
     </div>
 
-    <div v-if="chains && chains.length > 0" class="chain-scroll">
+    <div
+      v-if="chains && chains.length > 0"
+      class="chain-scroll"
+    >
       <div class="chain-links">
         <div
           v-for="(link, index) in chains"
@@ -171,21 +174,24 @@
       </PsiButton>
     </div>
 
-		<ImportTextDialog v-model:visible="importTextDialog" @submit="chains = $event"/>
+    <ImportTextDialog
+      v-model:visible="importTextDialog"
+      @submit="chains = $event"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import PsiButton from '@/shared/PsiUI/components/PsiButton/PsiButton.vue'
-import PsiTextarea from '@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue'
-import { useLLMProvider } from '@/shared/composables/useLLMProvider.js'
-import { useProjectsStore } from '@/shared/stores/projectsStorage.ts'
-import { ChainLinkStatus, type IProjectChainLink } from '@/shared/types'
-import { useToaster } from '@/shared/PsiUI/utils/toaster.ts'
-import { type OperationResult, Result } from '@/shared/PsiUI/utils/operationResults.ts'
-import type { IChainLinkUpdateRequest } from '@/shared/services/base/IChainLinksTypes.ts'
-import ImportTextDialog from '@/modules/main/IndexPage/TranslateChain/ImportTextDialog/ImportTextDialog.vue'
+import { computed, onMounted, ref, watch } from "vue";
+import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
+import PsiTextarea from "@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue";
+import { useLLMProvider } from "@/shared/composables/useLLMProvider.js";
+import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
+import { ChainLinkStatus, type IProjectChainLink } from "@/shared/types";
+import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
+import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
+import type { IChainLinkUpdateRequest } from "@/shared/services/base/IChainLinksTypes.ts";
+import ImportTextDialog from "@/modules/main/IndexPage/TranslateChain/ImportTextDialog/ImportTextDialog.vue";
 
 const toaster = useToaster();
 const projectsStore = useProjectsStore();
@@ -221,24 +227,24 @@ const currentProjectId = computed(() => projectsStore.selectedProject?.id);
 async function createEmptyLink(orderIndex?: number): Promise<OperationResult<IProjectChainLink>> {
   const projectId = currentProjectId.value;
   if (!projectId) {
-		return Result.failure("Проект не выбран");
-	}
+    return Result.failure("Проект не выбран");
+  }
 
   return await projectsStore.createChainLink({
-		projectId: projectId,
-		orderIndex: orderIndex ?? chains.value.length,
-	});
+    projectId: projectId,
+    orderIndex: orderIndex ?? chains.value.length
+  });
 }
 
 async function onAddLink() {
-	(await createEmptyLink()).matchObjective({
-		success: value => {
-			const newLink = value;
-			chains.value.push(newLink);
-			selectedLinkId.value = newLink.id;
-		},
-		failure: error => toaster.error("Ошибка создания звена:", error.message)
-	});
+  (await createEmptyLink()).matchObjective({
+    success: (value) => {
+      const newLink = value;
+      chains.value.push(newLink);
+      selectedLinkId.value = newLink.id;
+    },
+    failure: error => toaster.error("Ошибка создания звена:", error.message)
+  });
 }
 
 function selectLink(id: number) {
@@ -256,79 +262,79 @@ async function saveCurrentLink() {
     original: link.original ?? null,
     translate: link.translate ?? null,
     status: link.translate ? ChainLinkStatus.Completed : ChainLinkStatus.Pending,
-		orderIndex: link.orderIndex,
-		duration: link.duration,
+    orderIndex: link.orderIndex,
+    duration: link.duration
   });
 }
 
 async function updateChainLink(linkId: number, payload: IChainLinkUpdateRequest) {
-	await Result.withLoading(() => projectsStore.updateChainLink(linkId, payload), chainsLoading, {
-		success: () => toaster.success("Звено сохранено"),
-		failure: error => toaster.error("Ошибка при изменении звена:", error.message)
-	})
+  await Result.withLoading(() => projectsStore.updateChainLink(linkId, payload), chainsLoading, {
+    success: () => toaster.success("Звено сохранено"),
+    failure: error => toaster.error("Ошибка при изменении звена:", error.message)
+  });
 }
 
 async function loadChainsByProject() {
   if (!currentProjectId.value) return;
 
-	await Result.withLoading(() => projectsStore.getChainLinksByProjectList(currentProjectId.value!), chainsLoading, {
-		success: dbLinks => {
-			chains.value = dbLinks;
+  await Result.withLoading(() => projectsStore.getChainLinksByProjectList(currentProjectId.value!), chainsLoading, {
+    success: (dbLinks) => {
+      chains.value = dbLinks;
 
-			if (chains.value.length > 0 && !selectedLinkId.value) {
-				selectedLinkId.value = chains.value[0].id;
-			}
-		},
-		failure: error => toaster.error("Ошибка загрузки цепочки:", error.message)
-	})
+      if (chains.value.length > 0 && !selectedLinkId.value) {
+        selectedLinkId.value = chains.value[0].id;
+      }
+    },
+    failure: error => toaster.error("Ошибка загрузки цепочки:", error.message)
+  });
 }
 
 // Перевод одного звена
 async function translateLink(link: IProjectChainLink) {
   if (!link.original || link.isLoading) {
-		return;
-	}
+    return;
+  }
 
   const start = Date.now();
 
   link.isLoading = true;
 
-	const result = await generate({
-		messages: [
-			{ role: "system", content: projectsStore.selectedProject?.systemPrompt ?? "" },
-			{ role: "system", content: projectsStore.selectedProject?.glossary ?? "" },
-			{ role: "user", content: link.original }
-		],
-		maxContextLength: 12288,
-		maxTokens: 32000,
-		temperature: 0.7
-	});
+  const result = await generate({
+    messages: [
+      { role: "system", content: projectsStore.selectedProject?.systemPrompt ?? "" },
+      { role: "system", content: projectsStore.selectedProject?.glossary ?? "" },
+      { role: "user", content: link.original }
+    ],
+    maxContextLength: 12288,
+    maxTokens: 32000,
+    temperature: 0.7
+  });
 
-	console.log(result);
+  console.log(result);
 
-	if(result.error) {
-		link.isLoading = false;
-		toaster.error("Ошибка перевода:", result.error.message);
-		await translateLink(link);
-		return;
-	}
+  if (result.error) {
+    link.isLoading = false;
+    toaster.error("Ошибка перевода:", result.error.message);
+    await translateLink(link);
+    return;
+  }
 
-	const end = Date.now();
-	const duration = end - start;
+  const end = Date.now();
+  const duration = end - start;
 
-	const translate = result.value.replace(/^[\s\S]*?<channel\|>/, "");
-	await updateChainLink(link.id, {
-		orderIndex: link.orderIndex,
-		original: link.original,
-		translate: translate,
-		status: ChainLinkStatus.Completed,
-		duration: duration
-	});
-	link.translate = translate;
-	link.status = ChainLinkStatus.Completed;
-	link.duration = duration;
+  const translate = result.value.replace(/^[\s\S]*?<channel\|>/, "");
+  await updateChainLink(link.id, {
+    orderIndex: link.orderIndex,
+    original: link.original,
+    translate: translate,
+    status: ChainLinkStatus.Completed,
+    duration: duration
+  });
+  link.translate = translate;
+  link.status = ChainLinkStatus.Completed;
+  link.duration = duration;
 
-	link.isLoading = false;
+  link.isLoading = false;
 }
 
 // Перевод выбранного звена
@@ -374,8 +380,8 @@ async function clearAllChains() {
         original: "",
         translate: "",
         duration: null,
-				status: ChainLinkStatus.Pending,
-				orderIndex: link.orderIndex,
+        status: ChainLinkStatus.Pending,
+        orderIndex: link.orderIndex
       });
     }
   }

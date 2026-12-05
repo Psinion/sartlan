@@ -1,7 +1,7 @@
 import { CoboldCppProvider } from "./CoboldCppProvider.ts";
 import { LlamaCppProvider } from "./LlamaCppProvider.ts";
 import { LMStudioProvider } from "./LMStudioProvider.ts";
-import type { ProviderType, ILLMProvider } from '@/shared/types'
+import type { ProviderType, ILLMProvider } from "@/shared/types";
 
 export class ProviderFactory {
   private static providers = new Map<ProviderType, () => ILLMProvider>([

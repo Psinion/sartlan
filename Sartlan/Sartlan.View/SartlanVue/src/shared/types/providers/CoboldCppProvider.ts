@@ -1,5 +1,5 @@
 import type { ILLMMessage, ILLMProvider, ILLMRequest, ILLMResponse } from "@/shared/types/llm-provider.ts";
-import { createRequestor } from '@/shared/PsiUI/utils/requests/requestor.ts'
+import { createRequestor } from "@/shared/PsiUI/utils/requests/requestor.ts";
 import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
 import { trimTrailingSlash } from "./baseUrl.ts";
@@ -74,14 +74,14 @@ export class CoboldCppProvider implements ILLMProvider {
       prevent_eos: false
     };
 
-		try {
-			const response = await this.requestor.post(`/api/v1/generate`, payload) as ICoboldGenerateResponse;
+    try {
+      const response = await this.requestor.post(`/api/v1/generate`, payload) as ICoboldGenerateResponse;
 
-			return Result.success({ text: response?.results?.[0]?.text ?? "" });
-		}
-		catch (error) {
-			return Result.failure(`Ошибка генерации (CoboldCpp): ${error instanceof Error ? error.message : "сервер недоступен"}`);
-		}
+      return Result.success({ text: response?.results?.[0]?.text ?? "" });
+    }
+    catch (error) {
+      return Result.failure(`Ошибка генерации (CoboldCpp): ${error instanceof Error ? error.message : "сервер недоступен"}`);
+    }
   }
 
   private formatMessagesToPrompt(messages: ILLMMessage[]): string {

@@ -86,7 +86,7 @@ export const tooltipDirective: Directive = {
       el.removeEventListener("click", hideTooltip);
 
       if (el.psiTooltip.showTimeout) {
-        el.psiTooltip.showTimeout;
+        clearTimeout(el.psiTooltip.showTimeout);
       }
       el.psiTooltip.element.remove();
       delete el.psiTooltip;

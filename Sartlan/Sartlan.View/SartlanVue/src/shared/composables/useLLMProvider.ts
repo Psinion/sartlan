@@ -1,8 +1,8 @@
-import type { ILLMProvider, ILLMRequest, ProviderType } from '@/shared/types';
+import type { ILLMProvider, ILLMRequest, ProviderType } from "@/shared/types";
 import { ProviderFactory } from "../types/providers/ProviderFactory.ts";
 import { computed, onMounted, ref, watch } from "vue";
 import { useProviderSettingsStore } from "../stores/providerSettingsStore.ts";
-import { type OperationResult, Result } from '@/shared/PsiUI/utils/operationResults.ts'
+import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
 
 export function useLLMProvider() {
   const providerSettingsStore = useProviderSettingsStore();
@@ -59,44 +59,27 @@ export function useLLMProvider() {
     return true;
   };
 
-	const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
-	const getRandomFloat = (min: number, max: number): number => {
-		return Math.random() * (max - min) + min;
-	};
-
-
-	const generate = async (options: Partial<ILLMRequest>): Promise<OperationResult<string>> => {
-		/*await delay(5000);
-
-		if(getRandomFloat(0, 10) > 5) {
-			return Result.failure("Ойойой");
-		}
-		else {
-			return Result.success("Заебумба!");
-		}*/
-
-		if (!currentProvider.value) {
+  const generate = async (options: Partial<ILLMRequest>): Promise<OperationResult<string>> => {
+    if (!currentProvider.value) {
       return Result.failure("Провайдер не инициализирован");
     }
 
     isLoading.value = true;
     error.value = null;
 
-		const result = await (Result.withLoading(() => currentProvider.value!.generate({
-			messages: [
-				{ role: "system", content: "You are professional translator." }
-			],
-			...options
-		}), isLoading));
+    const result = await (Result.withLoading(() => currentProvider.value!.generate({
+      messages: [
+        { role: "system", content: "You are professional translator." }
+      ],
+      ...options
+    }), isLoading));
 
+    if (result.isFailure()) {
+      error.value = result.error.message;
+      return Result.failure(error.value);
+    }
 
-		if (result.isFailure()) {
-			error.value = result.error.message;
-			return Result.failure(error.value);
-		}
-
-		return Result.success(result.value.text);
+    return Result.success(result.value.text);
   };
 
   watch(() => providerSettingsStore.currentProvider, () => autoConnect());

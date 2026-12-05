@@ -28,8 +28,8 @@
 import { computed, inject, onMounted, type PropType, watch } from "vue";
 import useValidationRules from "@/shared/PsiUI/utils/validationRules.ts";
 import {
-	type PsiValidateFunction,
-	type RegisterValidatorFunction,
+  type PsiValidateFunction,
+  type RegisterValidatorFunction,
   usePsiValidation
 } from "@/shared/PsiUI/validate/psiValidate.ts";
 

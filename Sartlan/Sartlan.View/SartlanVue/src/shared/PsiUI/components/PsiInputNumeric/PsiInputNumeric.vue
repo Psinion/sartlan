@@ -14,7 +14,7 @@
         @focus="onFocus"
         @blur="onBlur"
         @input="onInput($event.target as HTMLInputElement)"
-      >
+      />
     </label>
     <div
       v-if="errorMessage"
@@ -31,7 +31,7 @@ import { computed, inject, onMounted, type PropType, watch } from "vue";
 import useValidationRules from "@/shared/PsiUI/utils/validationRules.ts";
 import {
   type PsiValidateFunction,
-	type RegisterValidatorFunction,
+  type RegisterValidatorFunction,
   usePsiValidation
 } from "@/shared/PsiUI/validate/psiValidate.ts";
 

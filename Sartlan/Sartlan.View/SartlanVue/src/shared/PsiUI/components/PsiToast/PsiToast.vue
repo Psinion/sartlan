@@ -20,7 +20,7 @@ import PsiIcon from "@/shared/PsiUI/components/PsiIcon/PsiIcon.vue";
 import { type TPsiIcon } from "@/shared/PsiUI/components/PsiIcon/types.ts";
 import { type TPsiToasterTheme } from "@/shared/PsiUI/components/PsiToast/types.ts";
 
-const props = defineProps({
+defineProps({
   header: {
     type: String,
     default: null

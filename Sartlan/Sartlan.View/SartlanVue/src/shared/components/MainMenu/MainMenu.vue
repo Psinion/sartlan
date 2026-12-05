@@ -45,7 +45,7 @@ import { computed, onMounted, ref } from "vue";
 import SettingsDialog from "@/shared/components/MainMenu/SettingsDialog/SettingsDialog.vue";
 import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
 import CreateProjectDialog from "@/shared/components/MainMenu/CreateProjectDialog/CreateProjectDialog.vue";
-import { type IProjectBase } from '@/shared/types'
+import { type IProjectBase } from "@/shared/types";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
 import ProjectItem from "@/shared/components/MainMenu/ProjectItem/ProjectItem.vue";
 import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
@@ -67,8 +67,8 @@ onMounted(async () => {
   result
     .matchObjective({
       success: async (projects) => {
-				projectsStore.projectsList = projects;
-				await projectsStore.selectProject();
+        projectsStore.projectsList = projects;
+        await projectsStore.selectProject();
       },
       failure: error => toaster.error(error.message)
     });
@@ -89,12 +89,12 @@ async function onProjectCreate(title: string) {
 }
 
 async function onProjectSettingsClick(projectId: number) {
-	await selectProject(projectId);
+  await selectProject(projectId);
   projectsStore.projectSettingsVisible = true;
 }
 
 async function selectProject(projectId: number) {
-	await projectsStore.selectProject(projectId);
+  await projectsStore.selectProject(projectId);
 }
 </script>
 

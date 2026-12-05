@@ -20,10 +20,10 @@
 
 <script setup lang="ts">
 import { type PropType } from "vue";
-import { type IProjectBase } from '@/shared/types'
+import { type IProjectBase } from "@/shared/types";
 import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
 
-const props = defineProps({
+defineProps({
   project: {
     type: Object as PropType<IProjectBase>,
     required: true
@@ -34,7 +34,7 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits({
+defineEmits({
   settingsClick: (id: number) => true
 });
 </script>

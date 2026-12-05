@@ -3,8 +3,11 @@ import { type PsiDictionary } from "@/shared/PsiUI/types/base";
 
 type TMethodType = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
 
-type TRequestQuery = PsiDictionary<string | number | boolean | null | Array<any>>;
-type TRequestBody = PsiDictionary<any> | Array<any> | string | Blob | FormData | null;
+type TRequestQuery = PsiDictionary<string | number | boolean | null | unknown[]>;
+
+// A request body is any object (a request model or a field map), an array, or a raw
+// payload. Response bodies are cast to the expected shape by the caller.
+type TRequestBody = object | string | Blob | FormData | null;
 
 export type TMiddlewareRequest = (request: IPreparedRequest) => Promise<IPreparedRequest>;
 export type TMiddlewareResponse = (response: IResponseData) => Promise<IResponseData>;
@@ -87,113 +90,47 @@ export class PsiRequestor {
     path: string,
     query?: TRequestQuery
   ): Promise<TRequestBody> {
-    try {
-      return await this.request(
-        "GET",
-        path, {
-          query
-        }
-      );
-    }
-    catch (error) {
-      throw error;
-    }
+    return this.request("GET", path, { query });
   }
 
   public async head(
     path: string,
     query?: TRequestQuery
   ): Promise<TRequestBody> {
-    try {
-      return await this.request(
-        "HEAD",
-        path, {
-          query
-        }
-      );
-    }
-    catch (error) {
-      throw error;
-    }
+    return this.request("HEAD", path, { query });
   }
 
   public async post(
     path: string,
     body: TRequestBody
   ): Promise<TRequestBody> {
-    try {
-      return await this.request(
-        "POST",
-        path, {
-          body
-        }
-      );
-    }
-    catch (error) {
-      throw error;
-    }
+    return this.request("POST", path, { body });
   }
 
   public async put(
     path: string,
     body?: TRequestBody
   ): Promise<TRequestBody> {
-    try {
-      return await this.request(
-        "PUT",
-        path, {
-          body
-        }
-      );
-    }
-    catch (error) {
-      throw error;
-    }
+    return this.request("PUT", path, { body });
   }
 
   public async delete(
     path: string,
     query?: TRequestQuery
   ): Promise<TRequestBody> {
-    try {
-      return await this.request(
-        "DELETE",
-        path, {
-          query
-        }
-      );
-    }
-    catch (error) {
-      throw error;
-    }
+    return this.request("DELETE", path, { query });
   }
 
   public async patch(
     path: string,
     body?: TRequestBody
   ): Promise<TRequestBody> {
-    try {
-      return await this.request(
-        "PATCH",
-        path, {
-          body
-        }
-      );
-    }
-    catch (error) {
-      throw error;
-    }
+    return this.request("PATCH", path, { body });
   }
 
   private async request(method: TMethodType, path: string, data?: IRequestData): Promise<TRequestBody> {
-    try {
-      const request = this.prepareRequest(method, path, data);
-      const response = await this.sendRequest(request);
-      return response;
-    }
-    catch (error) {
-      throw error;
-    }
+    const request = this.prepareRequest(method, path, data);
+    return this.sendRequest(request);
   }
 
   private prepareRequest(method: TMethodType, path: string, data?: IRequestData) {
@@ -288,7 +225,7 @@ export class PsiRequestor {
 
     const params = new URLSearchParams();
 
-    function checkAndSetParam(key: string, value: any): void {
+    function checkAndSetParam(key: string, value: unknown): void {
       if (typeof value === "number" || typeof value === "boolean") {
         params.set(key, value.toString());
       }
@@ -304,7 +241,7 @@ export class PsiRequestor {
       const item = query[key];
       if (Array.isArray(query)) {
         const arrayKey = `${key}[]`;
-        (<Array<any>>item).forEach(item => checkAndSetParam(arrayKey, item));
+        (item as unknown[]).forEach(item => checkAndSetParam(arrayKey, item));
       }
       else {
         checkAndSetParam(key, item);
@@ -314,7 +251,7 @@ export class PsiRequestor {
     return params.toString();
   }
 
-  private sendRequest(request: IPreparedRequest): Promise<TRequestBody | Response> {
+  private sendRequest(request: IPreparedRequest): Promise<TRequestBody> {
     const promise: Promise<TRequestBody> = new Promise((resolve, reject) => {
       fetch(request.url, request.options)
         .then((rawResponse) => {

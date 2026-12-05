@@ -120,7 +120,7 @@ export abstract class Result {
     return new SuccessResult(value as T);
   }
 
-  public static fromError(error: IOperationError): FailureResult<any> {
+  public static fromError<T = never>(error: IOperationError): FailureResult<T> {
     return new FailureResult({
       errorType: error.errorType,
       errorCode: error.errorCode,
@@ -129,7 +129,7 @@ export abstract class Result {
     });
   }
 
-  public static failure(message: string, errorCode?: number | string): FailureResult<any> {
+  public static failure<T = never>(message: string, errorCode?: number | string): FailureResult<T> {
     return new FailureResult({
       errorType: TResultErrorType.Failure,
       errorCode: errorCode,
@@ -137,7 +137,7 @@ export abstract class Result {
     });
   }
 
-  public static timeout(message: string, errorCode?: number | string): FailureResult<any> {
+  public static timeout<T = never>(message: string, errorCode?: number | string): FailureResult<T> {
     return new FailureResult({
       errorType: TResultErrorType.Timeout,
       errorCode: errorCode,
@@ -145,7 +145,7 @@ export abstract class Result {
     });
   }
 
-  public static forbidden(message: string, errorCode?: number | string): FailureResult<any> {
+  public static forbidden<T = never>(message: string, errorCode?: number | string): FailureResult<T> {
     return new FailureResult({
       errorType: TResultErrorType.Forbidden,
       errorCode: errorCode,
@@ -153,7 +153,7 @@ export abstract class Result {
     });
   }
 
-  public static notFound(message: string, errorCode?: number | string): FailureResult<any> {
+  public static notFound<T = never>(message: string, errorCode?: number | string): FailureResult<T> {
     return new FailureResult({
       errorType: TResultErrorType.NotFound,
       errorCode: errorCode,
@@ -161,7 +161,7 @@ export abstract class Result {
     });
   }
 
-  public static aborted(message: string, errorCode?: number | string): FailureResult<any> {
+  public static aborted<T = never>(message: string, errorCode?: number | string): FailureResult<T> {
     return new FailureResult({
       errorType: TResultErrorType.Aborted,
       errorCode: errorCode,
@@ -188,7 +188,7 @@ export abstract class Result {
 
       return result;
     }
-    catch (e: any) {
+    catch (e) {
       const error = Result.unexpectedError(e);
       handlers?.failure?.(error);
       return new FailureResult(error);
@@ -201,11 +201,11 @@ export abstract class Result {
   public static async withTimeout<T>(
     promise: Promise<OperationResult<T>>,
     timeoutMs: number,
-		timeoutMessage: string = "Operation timeout"
+    timeoutMessage: string = "Operation timeout"
   ): Promise<OperationResult<T>> {
     const abortController = new AbortController();
 
-    const timeoutPromise = new Promise<OperationResult<any>>((resolve) => {
+    const timeoutPromise = new Promise<OperationResult<T>>((resolve) => {
       const timeoutId = setTimeout(() => {
         abortController.abort();
         resolve(Result.timeout(timeoutMessage));
@@ -223,7 +223,7 @@ export abstract class Result {
     }
   }
 
-  public static async all<T extends any[]>(
+  public static async all<T extends unknown[]>(
     promises: [...{ [K in keyof T]: Promise<OperationResult<T[K]>> }]
   ): Promise<OperationResult<T>> {
     try {
@@ -242,7 +242,7 @@ export abstract class Result {
         }) as OperationResult<T>;
       }
 
-      const values = results.map(r => (r as SuccessResult<any>).value) as T;
+      const values = results.map(r => (r as SuccessResult<unknown>).value) as T;
 
       return Result.success(values) as OperationResult<T>;
     }
