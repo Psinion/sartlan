@@ -16,6 +16,11 @@ public class Project : Entity<long>
         
     [Required]
     public DateTime CreatedAt { get; set; }
+
+    // Whether every finished Translation of this Project gets an Editing Pass: a second, blind request
+    // that rereads the Russian. Off by default — it doubles the cost of a link.
+    [Required]
+    public bool UsesEditingPass { get; set; }
     
     public DateTime? UpdatedAt { get; set; }
     

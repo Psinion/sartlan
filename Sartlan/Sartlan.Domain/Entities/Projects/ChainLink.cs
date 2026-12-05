@@ -31,6 +31,11 @@ public class ChainLink : Entity<long>
     // Review while its Translation stays as it is.
     [Required]
     public bool IsReviewed { get; set; }
+
+    // The Translation came out of a Repair Pass, so the link belongs in Review even with an empty
+    // Verdict. Repeating a request that never reached the server does not set this.
+    [Required]
+    public bool Reattempted { get; set; }
     
     public Project Project { get; set; } = null!;
 }

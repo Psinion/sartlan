@@ -16,6 +16,7 @@ public static class ProjectsMappings
             SystemPrompt = entity.SystemPrompt,
             Glossary = entity.Glossary,
             SwitchedOffChecks = SwitchedOffChecks.Read(entity.SwitchedOffChecks).ToList(),
+            UsesEditingPass = entity.UsesEditingPass,
         };
     }
 }

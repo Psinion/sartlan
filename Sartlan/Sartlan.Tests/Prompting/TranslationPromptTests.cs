@@ -32,13 +32,38 @@ public class TranslationPromptTests
         var messages = TranslationPrompt.Build(
             NewProject("Переводи вольно.", "сигма = сигма"),
             null,
-            "Текст.",
+            "Сигма прошла.",
             4000);
 
         var system = ContentOf(messages, "system");
 
         Assert.StartsWith("Переводи вольно.", system);
         Assert.Contains("<glossary>\nсигма = сигма\n</glossary>", system);
+    }
+
+    [Fact]
+    public void Carries_only_the_terms_this_link_mentions()
+    {
+        var system = ContentOf(
+            TranslationPrompt.Build(
+                NewProject(null, "сигма = сигма\nкварк = кварк"),
+                null,
+                "Только сигма, ничего больше.",
+                4000),
+            "system");
+
+        Assert.Contains("сигма = сигма", system);
+        Assert.DoesNotContain("кварк", system);
+    }
+
+    [Fact]
+    public void Leaves_the_glossary_out_when_this_link_needs_none_of_it()
+    {
+        var system = ContentOf(
+            TranslationPrompt.Build(NewProject("Переводи вольно.", "сигма = сигма"), null, "Текст.", 4000),
+            "system");
+
+        Assert.DoesNotContain("<glossary>", system);
     }
 
     [Fact]

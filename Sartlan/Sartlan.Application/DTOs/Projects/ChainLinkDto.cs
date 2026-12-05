@@ -19,6 +19,9 @@ public partial class ChainLinkDto
     public List<TranslationFindingDto> Verdict { get; set; } = [];
 
     public bool IsReviewed { get; set; }
+
+    // The Translation came out of a Repair Pass, so the link belongs in Review.
+    public bool Reattempted { get; set; }
     
     public DateTime CreatedAt { get; set; }
     

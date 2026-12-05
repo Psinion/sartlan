@@ -28,4 +28,7 @@ public record UpdateProjectCommand : ICommand<OperationResult<ProjectDto>>
 
     // The Translation Checks this Project switches off, by their code.
     public List<string> SwitchedOffChecks { get; init; } = [];
+
+    // Whether every finished Translation of this Project gets an Editing Pass.
+    public bool UsesEditingPass { get; init; }
 }

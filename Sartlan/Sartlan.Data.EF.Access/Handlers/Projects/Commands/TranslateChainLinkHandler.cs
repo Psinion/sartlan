@@ -138,6 +138,10 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
 
         // One Repair Pass: the checks say in words what is wrong, and the model gets one more try at
         // it. A finding the model cannot fix by answering again — a cut-off answer — is not repeated.
+        // A link whose Translation came out of this second pass is marked, because an answer the model
+        // had to be told about twice belongs in Review even when the checks find nothing in it.
+        var reattempted = false;
+
         if (verdict.NeedsRepair && !cancellationToken.IsCancellationRequested)
         {
             var repair = await client.Value!.CompleteAsync(
@@ -154,11 +158,46 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
             // A failed Repair Pass keeps the first Translation rather than losing both.
             if (repair.IsSuccess)
             {
+                reattempted = true;
+
                 translation = CleanTranslation(repair.Value!.Text);
 
                 verdict = TranslationChecks.Verify(
                     Subject(project, sourceText, translation, predecessor, repair.Value!.FinishReason),
                     switchedOff);
+            }
+        }
+
+        // The Editing Pass: one blind request that rereads the Russian. A Project opts in, because it
+        // costs a second request per link.
+        if (project.UsesEditingPass && !cancellationToken.IsCancellationRequested)
+        {
+            var edit = await client.Value!.CompleteAsync(
+                new LlmCompletionRequest(
+                    provider.Type,
+                    provider.ApiUrl,
+                    provider.Model,
+                    EditingPrompt.Build(translation, PreviousTranslation(predecessor), EditorGlossary(project, translation)),
+                    // Never Thinking: an editor that explains itself is not an editor.
+                    provider.Parameters with { Thinking = false }),
+                cancellationToken);
+
+            if (edit.IsSuccess)
+            {
+                var edited = CleanTranslation(edit.Value!.Text);
+
+                var verdictOfEdit = TranslationChecks.Verify(
+                    Subject(project, sourceText, edited, predecessor, edit.Value!.FinishReason),
+                    switchedOff);
+
+                // An edit the checks call wrong is thrown away, findings and all: the link keeps the
+                // Translation it had and the Verdict that describes that Translation, because a
+                // rewrite that broke a term must not be written into Review as if the model had.
+                if (!verdictOfEdit.HasViolation)
+                {
+                    translation = edited;
+                    verdict = verdictOfEdit;
+                }
             }
         }
 
@@ -171,6 +210,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
         chainLink.Translate = translation;
         chainLink.Verdict = verdict.IsEmpty ? null : verdict.ToJson();
         chainLink.IsReviewed = false;
+        chainLink.Reattempted = reattempted;
         chainLink.Status = ChainLinkStatus.Completed;
         chainLink.Duration = (long)(DateTime.UtcNow - startedAt).TotalMilliseconds;
         chainLink.UpdatedAt = DateTime.UtcNow;
@@ -205,6 +245,15 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
             predecessor?.Translate,
             finishReason,
             GlossaryText.Read(project.Glossary));
+
+    // The Editing Pass never sees the Source Text, so the terms it must not break are recognized by
+    // their agreed renderings — the only form of them available in the text it is handed.
+    private static string? EditorGlossary(Project project, string translation)
+        => GlossaryText.Render(
+            GlossaryFilter.ForTranslation(GlossaryText.Read(project.Glossary), translation));
+
+    private static string? PreviousTranslation(ChainLink? predecessor)
+        => string.IsNullOrWhiteSpace(predecessor?.Translate) ? null : predecessor!.Translate!.Trim();
 
     // The Repair Pass asks for the same Source Text again and says what was wrong with the answer.
     private static IReadOnlyList<LlmMessage> RepairMessages(

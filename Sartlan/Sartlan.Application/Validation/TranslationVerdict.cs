@@ -10,6 +10,11 @@ public sealed record TranslationVerdict(IReadOnlyList<TranslationFinding> Findin
 
     public bool IsEmpty => Findings.Count == 0;
 
+    // Something the checks call wrong, not merely odd. An Editing Pass is thrown away when its own
+    // answer has one of these: a rewrite that breaks a term is worse than the text it replaced.
+    public bool HasViolation
+        => Findings.Any(finding => finding.Severity == TranslationCheckSeverity.Violation);
+
     // Something the model can still fix by answering once more.
     public bool NeedsRepair
         => Findings.Any(finding => finding.Severity == TranslationCheckSeverity.Violation && finding.Repairable);

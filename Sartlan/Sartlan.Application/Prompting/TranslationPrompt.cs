@@ -25,7 +25,7 @@ public static class TranslationPrompt
     {
         var contextTail = ContextTail.Render(predecessor, contextTailBudgetChars);
 
-        var instructions = BuildInstructions(project, hasContextTail: contextTail is not null);
+        var instructions = BuildInstructions(project, sourceText, hasContextTail: contextTail is not null);
 
         var body = new List<string>();
 
@@ -48,7 +48,9 @@ public static class TranslationPrompt
         return messages;
     }
 
-    private static string? BuildInstructions(Project project, bool hasContextTail)
+    // Only the terms this Source Text mentions reach the model, so a Glossary of three hundred rows
+    // never turns into three hundred instructions about words nobody is translating.
+    private static string? BuildInstructions(Project project, string sourceText, bool hasContextTail)
     {
         var parts = new List<string>();
 
@@ -57,7 +59,7 @@ public static class TranslationPrompt
             parts.Add(project.SystemPrompt.Trim());
         }
 
-        var glossary = GlossaryText.Render(GlossaryText.Read(project.Glossary));
+        var glossary = GlossaryText.Render(GlossaryFilter.ForSource(GlossaryText.Read(project.Glossary), sourceText));
 
         if (glossary is not null)
         {

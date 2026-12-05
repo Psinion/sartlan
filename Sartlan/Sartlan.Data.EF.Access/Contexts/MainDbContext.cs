@@ -37,6 +37,10 @@ public class MainDbContext : DbContext
                 entity.Property(e => e.SwitchedOffChecks)
                     .HasColumnType("TEXT");
                 
+                entity.Property(e => e.UsesEditingPass)
+                    .IsRequired()
+                    .HasDefaultValue(false);
+                
                 entity.Property(e => e.CreatedAt)
                     .HasDefaultValueSql("CURRENT_TIMESTAMP");
                 
@@ -67,6 +71,10 @@ public class MainDbContext : DbContext
                     .HasColumnType("TEXT");
                 
                 entity.Property(e => e.IsReviewed)
+                    .IsRequired()
+                    .HasDefaultValue(false);
+                
+                entity.Property(e => e.Reattempted)
                     .IsRequired()
                     .HasDefaultValue(false);
                 

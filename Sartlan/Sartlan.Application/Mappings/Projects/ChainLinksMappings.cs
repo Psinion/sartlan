@@ -28,6 +28,7 @@ public static class ChainLinksMappings
                 })
                 .ToList(),
             IsReviewed = entity.IsReviewed,
+            Reattempted = entity.Reattempted,
             CreatedAt = entity.CreatedAt,
             UpdatedAt = entity.UpdatedAt,
         };
