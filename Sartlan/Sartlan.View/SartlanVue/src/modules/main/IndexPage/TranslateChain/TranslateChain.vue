@@ -204,6 +204,9 @@ const translateAllLoading = ref(false);
 
 const importTextDialog = ref(false);
 
+// Столько попыток перевести одно звено, дальше цепочка останавливается
+const translateAttempts = 2;
+
 const selectedLink = computed(() => {
   if (!selectedLinkId.value) return null;
   return chains.value.find(link => link.id === selectedLinkId.value);
@@ -289,52 +292,72 @@ async function loadChainsByProject() {
   });
 }
 
-// Перевод одного звена
-async function translateLink(link: IProjectChainLink) {
+// Перевод одного звена: две попытки, после них звено остаётся с ошибкой
+async function translateLink(link: IProjectChainLink): Promise<boolean> {
   if (!link.original || link.isLoading) {
-    return;
+    return false;
   }
-
-  const start = Date.now();
 
   link.isLoading = true;
 
-  const result = await generate({
-    messages: [
-      { role: "system", content: projectsStore.selectedProject?.systemPrompt ?? "" },
-      { role: "system", content: projectsStore.selectedProject?.glossary ?? "" },
-      { role: "user", content: link.original }
-    ],
-    maxContextLength: 12288,
-    maxTokens: 32000,
-    temperature: 0.7
-  });
+  for (let attempt = 1; attempt <= translateAttempts; attempt++) {
+    const startedAt = Date.now();
 
-  console.log(result);
+    await saveStatus(link, ChainLinkStatus.Translating);
 
-  if (result.error) {
-    link.isLoading = false;
-    toaster.error("Ошибка перевода:", result.error.message);
-    await translateLink(link);
-    return;
+    const result = await generate({
+      messages: [
+        { role: "system", content: projectsStore.selectedProject?.systemPrompt ?? "" },
+        { role: "system", content: projectsStore.selectedProject?.glossary ?? "" },
+        { role: "user", content: link.original }
+      ],
+      maxContextLength: 12288,
+      maxTokens: 32000,
+      temperature: 0.7
+    });
+
+    if (!result.error) {
+      const duration = Date.now() - startedAt;
+      const translate = result.value.replace(/^[sS]*?<channel|>/, "");
+
+      await updateChainLink(link.id, {
+        orderIndex: link.orderIndex,
+        original: link.original,
+        translate: translate,
+        status: ChainLinkStatus.Completed,
+        duration: duration
+      });
+
+      link.translate = translate;
+      link.status = ChainLinkStatus.Completed;
+      link.duration = duration;
+      link.isLoading = false;
+
+      return true;
+    }
+
+    toaster.error(`Ошибка перевода (попытка ${attempt} из ${translateAttempts}):`, result.error.message);
   }
 
-  const end = Date.now();
-  const duration = end - start;
+  await saveStatus(link, ChainLinkStatus.Error);
 
-  const translate = result.value.replace(/^[\s\S]*?<channel\|>/, "");
-  await updateChainLink(link.id, {
-    orderIndex: link.orderIndex,
-    original: link.original,
-    translate: translate,
-    status: ChainLinkStatus.Completed,
-    duration: duration
-  });
-  link.translate = translate;
-  link.status = ChainLinkStatus.Completed;
-  link.duration = duration;
-
+  link.status = ChainLinkStatus.Error;
   link.isLoading = false;
+
+  return false;
+}
+
+// Статусы перевода пишутся без тостов и без спинонера списка
+async function saveStatus(link: IProjectChainLink, status: ChainLinkStatus) {
+  link.status = status;
+
+  await projectsStore.updateChainLink(link.id, {
+    orderIndex: link.orderIndex,
+    original: link.original ?? null,
+    translate: link.translate ?? null,
+    status: status,
+    duration: link.duration
+  });
 }
 
 // Перевод выбранного звена
@@ -351,8 +374,9 @@ async function onTranslateAllClick() {
   const linksToTranslate = [...untranslatedLinks.value];
 
   for (const link of linksToTranslate) {
-    if (!link.translate && !link.isLoading) {
-      await translateLink(link);
+    if (!link.translate && !link.isLoading && !(await translateLink(link))) {
+      toaster.error("Перевод цепочки остановлен.");
+      break;
     }
   }
 
