@@ -39,8 +39,12 @@ Where a ChainLink stands: Pending, Translating, Completed, Error.
 _Avoid_: Status (as a bare noun — say Translation State)
 
 **Provider**:
-A locally reachable model server the app can translate with (LM Studio, llama.cpp, CoboldCpp).
-_Avoid_: Backend, Client
+A model server the app can translate with (llama.cpp, LM Studio, CoboldCpp), together with the address and Model the app has stored for it.
+_Avoid_: Backend, Client, Integration
+
+**Current Provider**:
+The single Provider translations go through; setting one makes the others idle, not disabled.
+_Avoid_: Active profile, Default server
 
 **Model**:
 The weights a Provider serves. A Provider may offer several and one of them is picked per Provider; an unpicked Model means "whatever the server currently has loaded".

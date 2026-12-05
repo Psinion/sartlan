@@ -10,32 +10,35 @@ Backend: .NET 10, C#, ASP.NET Core (controllers), PhotinoX (desktop shell), EF C
 Sartlan is a desktop app for translating long texts with a local LLM.
 A Project carries the source material plus translation instructions (`SystemPrompt`,
 `Glossary`). Its text is split into an ordered **chain** of ChainLinks (~2000 chars
-each); each link is sent to a local LLM provider (LM Studio, CoboldCpp) and the
-translation is written back through the API.
+each); translating one link is one request to the backend, which talks to the model
+server of the **current Provider** (llama.cpp, LM Studio, CoboldCpp).
 
-The .NET side owns data, commands and validation. The LLM call itself happens in the
-frontend — the backend never talks to a model.
+The .NET side owns data, commands, validation **and** the model-server clients: the
+frontend never opens a connection to a model server (see `docs/adr/0001`).
 
 ## Layout
 
 - `AGENTS.md`, `ReadMe.md`, `GLOSSARY.md` — entry docs (note: `ReadMe.md`, capital M).
-- `Sartlan/` — the .NET solution root (`Sartlan.sln`; solution folders: **Core** = Domain + Application, **Infrastructure** = Data.EF.Access, **Presentation** = View).
+- `docs/adr/` — architecture decisions.
+- `Sartlan/` — the .NET solution root (`Sartlan.sln`; solution folders: **Core** = Domain + Application, **Infrastructure** = Data.EF.Access + Llm.Access, **Presentation** = View).
   - `Sartlan.Domain/` — entities and enums, no dependencies.
-    - `Entities/Projects/` — `Project`, `ChainLink`
-    - `Enums/` — `ChainLinkStatus`
+    - `Entities/Projects/` — `Project`, `ChainLink`; `Entities/Providers/` — `Provider`
+    - `Enums/` — `ChainLinkStatus`, `LlmProviderType`
   - `Sartlan.Application/` — contracts and application model, depends on Domain only.
-    - `Data/` — `ICommand`, `IQuery`, handler interfaces, `IHandlerFactory`, `IUnitOfWork`, repository interfaces
-    - `Modules/Projects/` — `Commands/`, `Queries/` and their `Handlers/` interfaces
+    - `Data/` — `ICommand`, `IQuery`, handler interfaces, `IHandlerFactory`, `IUnitOfWork`, repository interfaces; `Data/Providers/` — `ILLMClient`, `ILLMClientFactory`, `LlmCompletionRequest`
+    - `Modules/Projects/` and `Modules/Providers/` — `Commands/`, `Queries/` and their `Handlers/` interfaces
     - `DTOs/`, `Mappings/` (hand-written), `QueryObjects/`, `OperationResults/`
-  - `Sartlan.Data.EF.Access/` — EF Core implementation: `Contexts/MainDbContext`, `Migrations/`, `Repositories/`, and **all** command/query handlers under `Handlers/Projects/`.
+  - `Sartlan.Data.EF.Access/` — EF Core implementation: `Contexts/MainDbContext`, `Migrations/`, `Repositories/`, and **all** command/query handlers under `Handlers/Projects/` and `Handlers/Providers/`.
+  - `Sartlan.Llm.Access/` — HTTP clients for the model servers: `OpenAiCompatibleClient` (llama.cpp, LM Studio), `CoboldCppClient`, `LlmClientFactory`, `ServerRoot`.
+  - `Sartlan.Tests/` — xunit v3 tests (model-server clients, factory).
   - `Sartlan.View/` — the executable: PhotinoX window + ASP.NET Core API; composition root.
-    - `Controllers/` — `ProjectsController`, `ChainLinksController`
+    - `Controllers/` — `ProjectsController`, `ChainLinksController`, `ProvidersController`
     - `StartupConfiguration/` — `Startup.cs`, `ServicesExtensions.cs` (all DI lives here)
     - `Factories/HandlerFactory.cs`, `Extensions/Migration.cs`
     - `Resources/` (embedded into the assembly) and `wwwroot/` — built UI for release
     - `data/sartlan.db` — SQLite database
     - `SartlanVue/` — the Vue 3 SPA (`src/modules/main`, `src/shared`, `src/layouts`, `src/locales`)
-- No test project for the backend yet; frontend tests are Vitest inside `SartlanVue`.
+- Frontend tests are colocated Vitest specs; backend tests live in `Sartlan.Tests`.
 
 ## Architecture
 
@@ -43,13 +46,15 @@ frontend — the backend never talks to a model.
 - **Hand-rolled CQRS**: controller → `IHandlerFactory.GetHandler<THandler>()` → `Handle(command or query)`. Application declares the handler interface, `Sartlan.Data.EF.Access` implements it.
 - **Handlers return `OperationResult<T>`**; controllers translate `ErrorType` into an HTTP status code.
 - **DTO ↔ entity mapping is manual** (`Application/Mappings`), no AutoMapper.
-- **One feature so far: Projects.** ChainLink endpoints live in `ChainLinksController`, Project endpoints in `ProjectsController`.
+- **Two features: Projects and Providers.** ChainLink endpoints live in `ChainLinksController`, Project endpoints in `ProjectsController`, provider settings in `ProvidersController`.
 - **Text splitting** is `LangChain`'s `RecursiveCharacterTextSplitter` (chunk 2000, overlap 0) inside `DivideTextToChainLinksHandler`; re-dividing deletes the project's existing links.
-- **LLM providers are frontend-only**: `SartlanVue/src/shared/types/providers/` — `ProviderFactory` maps a `ProviderType` to a class implementing `ILLMProvider`. `LMStudioProvider` and `LlamaCppProvider` extend `OpenAiCompatibleProvider` (chat completions + `/v1/models` model listing); `CoboldCppProvider` speaks CoboldCpp's native `/api/v1/generate` and formats the prompt itself.
-- **Provider settings hold the server root** (`http://localhost:8080`), never a path: `PsiRequestor` concatenates `baseUrl + path` verbatim, so providers append `/v1/...` or `/api/v1/...` themselves (`providers/baseUrl.ts` tolerates saved values with a trailing slash or a legacy `/v1` suffix).
-- **The chosen model is a per-provider setting** (`LMStudioSettings.model`, `LlamaCppSettings.model`); an empty value means "whatever the server has loaded", resolved from `/v1/models` at call time. `SettingsDialog/ModelPicker` fetches the list through `ILLMProvider.listModels(apiUrl)`, passing the URL typed in the dialog, which may not be saved yet.
+- **Model servers are backend-only** (`Sartlan.Llm.Access`, wired by `ServicesExtensions.AddLlmClients()`): `ILLMClient` is declared in Application, `OpenAiCompatibleClient` (llama.cpp, LM Studio: `/v1/chat/completions`, `/v1/models`) and `CoboldCppClient` (`/api/v1/generate`, prompt template built in code) implement it, and `LlmClientFactory` picks one by `LlmProviderType`.
+- **Provider settings live in the database** (`Provider` row per `LlmProviderType`, exactly one flagged `IsCurrent`). Endpoints: `GET api/providers`, `PUT api/providers/{type}`, `PUT api/providers/{type}/current`, `GET api/providers/{type}/models?apiUrl=`. The frontend holds no model-server code at all.
+- **A saved `ApiUrl` is the server root** (`http://localhost:8080`), never a path; `ServerRoot.ToRoot` trims a trailing slash and a legacy `/v1` suffix, the clients append `/v1/...` or `/api/v1/...` themselves.
+- **The chosen model is a per-provider setting** (`Provider.Model`); empty means "whatever the server has loaded", resolved from `/v1/models` at call time. `SettingsDialog/ModelPicker` asks the backend for the list and passes a URL that has not been saved yet.
+- **Translating one link is one command**: `POST api/chainLinks/{chainLinkId}/translate` → `TranslateChainLinkHandler` marks the link `Translating`, calls the client, then stores `Completed` (with `CleanTranslation` and `Duration`) or `Error`. The frontend never writes translation status or duration.
 - **Migrations run on startup** via `MigrateDatabase<MainDbContext>()` in `Program.cs`.
-- **Enums cross the wire as ints** (no `JsonStringEnumConverter`): the C# enum and its TypeScript mirror in `SartlanVue/src/shared/types/projects.ts` must keep the same order and values.
+- **Enums cross the wire as ints** (no `JsonStringEnumConverter`): the C# enum and its TypeScript mirror must keep the same order and values — `ChainLinkStatus` ↔ `SartlanVue/src/shared/types/projects.ts`, `LlmProviderType` ↔ `providers.ts`.
 - **Dev vs release wiring**: in DEBUG the Photino window loads the Vite server on `:5173`; the API always listens on `:5000`; in release the UI is served from embedded `Resources` by `PhotinoServer`.
 
 ### Conventions
@@ -59,14 +64,14 @@ frontend — the backend never talks to a model.
 - Enum members are PascalCase (`ChainLinkStatus.Pending`); add the matching member to the TS mirror when adding a status.
 - A new feature means mirroring the same feature name across layers: `Modules/<Feature>/…` in Application, `Handlers/<Feature>/…` in Data.EF.Access, `<Feature>Repository` + interface, one controller in View, and a registration in `ServicesExtensions.AddHandlers()`.
 - Frontend aliases: `@` → `SartlanVue/src`, `@scss-mixins` → `SartlanVue/src/assets/styles/mixins`.
-- A new provider means: settings interface + entry in `ProviderSettingsMap` (that key is the `ProviderType`), a class in `types/providers/`, a registration in `ProviderFactory`, an `isProviderConfigured` case in `providerSettingsStore`, and a `<Name>Options.vue` (+ `.scss`) wired into `SettingsDialog.vue`. Components sit next to a same-named `.scss` and are imported with `<style scoped lang="scss" src="./Name.scss">`.
+- A new provider means: a member of `LlmProviderType` (+ the TS mirror in `SartlanVue/src/shared/types/providers.ts`), a client class in `Sartlan.Llm.Access` registered in `LlmClientFactory`, and a `<Name>Options.vue` (+ `.scss`) wired into `SettingsDialog.vue`. Components sit next to a same-named `.scss` and are imported with `<style scoped lang="scss" src="./Name.scss">`. Nothing on the frontend talks to the model server.
 - Frontend tests are colocated Vitest specs (`Something.spec.ts` next to `Something.ts`).
 
 ## Commands
 
 | Command                          | Description                                      |
 | -------------------------------- | ------------------------------------------------ |
-| `npm install`                    | Install frontend dependencies (in `Sartlan/Sartlan.View/SartlanVue`) |
+| `npm install`                    | Install frontend dependencies (in `Sartlan/Sartlan.View/SartlanVue`) — needs `--legacy-peer-deps` (@vitejs/plugin-vue peer vs Vite 8) |
 | `npm run dev`                    | Start Vite dev server on `:5173` (frontend)      |
 | `npm run build`                  | Type-check + build frontend into `dist/`         |
 | `npm run preview`                | Preview production build locally                 |
@@ -74,8 +79,9 @@ frontend — the backend never talks to a model.
 | `npm run type-check`             | `vue-tsc` type check only                        |
 | `npm run test:unit`              | Run Vitest test suite (frontend)                 |
 | `dotnet build`                   | Build the backend solution (run in `Sartlan/`)   |
+| `dotnet test`                    | Run `Sartlan.Tests` (xunit v3; `Sartlan/global.json` selects Microsoft.Testing.Platform) |
 | `dotnet run --project Sartlan.View` | Run the desktop app (API `:5000`; expects Vite on `:5173` in DEBUG) |
-| `dotnet ef migrations add <Name>` | Add an EF migration — needs the global `dotnet-ef` tool, it is not a package reference |
+| `dotnet ef migrations add <Name> --project Sartlan.Data.EF.Access --startup-project Sartlan.View` | Add an EF migration — needs the global `dotnet-ef` tool, it is not a package reference |
 | `dotnet ef database update`      | Apply migrations manually (startup does it automatically) |
 
 ## File search

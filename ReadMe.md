@@ -2,7 +2,8 @@
 
 Desktop app for translating long texts with a local LLM. It splits a text into an
 ordered chain of links, translates each link through a local model server
-(llama.cpp, LM Studio, CoboldCpp), and keeps everything in a local SQLite database.
+(llama.cpp, LM Studio, CoboldCpp), and keeps everything — including the provider
+settings — in a local SQLite database.
 
 The UI runs in a PhotinoX window: a Vue 3 SPA on top of a local ASP.NET Core API.
 
@@ -11,7 +12,7 @@ The UI runs in a PhotinoX window: a Vue 3 SPA on top of a local ASP.NET Core API
 Frontend (Vite dev server, `:5173`) — run from `Sartlan/Sartlan.View/SartlanVue`:
 
 ```bash
-npm install
+npm install --legacy-peer-deps
 npm run dev
 ```
 
@@ -27,6 +28,13 @@ to be running; the API itself listens on `http://localhost:5000` and is browsabl
 `http://localhost:5000/swagger`. The database is created and migrated on startup at
 `Sartlan/Sartlan.View/data/sartlan.db`.
 
+Tests:
+
+```bash
+dotnet test          # in Sartlan/ — Sartlan.Tests (xunit v3)
+npm run test:unit    # in Sartlan/Sartlan.View/SartlanVue — Vitest
+```
+
 ## Model server
 
 Translation runs against a model server you start yourself. Pick it in
@@ -39,18 +47,15 @@ no trailing slash:
 | LM Studio   | built-in local server                      | `http://localhost:1234` |
 | CoboldCPP   | built-in API                               | `http://localhost:8000` |
 
-The UI calls these servers from the browser side, so the server has to allow the
-Vite origin. For llama.cpp:
-
-```bash
-llama-server -m model.gguf --port 8080 --cors
-```
-
-In LM Studio turn CORS on in the local-server settings.
+Start the server yourself; Sartlan reaches it from the API process, so nothing on the
+model server has to allow the browser origin — no CORS setup.
 
 llama.cpp and LM Studio also report the models they serve, and *Settings* offers them
 in a **Model** list ("Update models" re-reads it). Leaving *Server default model*
 selected sends whatever the server currently has loaded.
+
+A translation can run for a long time: the API waits up to `Llm:RequestTimeout` in
+`Sartlan/Sartlan.View/appsettings.json` (default `00:10:00`).
 
 ## Production build
 
@@ -67,3 +72,4 @@ In release the UI is served by `PhotinoServer` from the embedded `Resources` fol
 
 - [AGENTS.md](./AGENTS.md) — stack, layout, architecture, conventions, commands.
 - [GLOSSARY.md](./GLOSSARY.md) — the domain language: Project, Chain, ChainLink, Provider, Model.
+- [docs/adr/0001](./docs/adr/0001-model-servers-are-called-from-the-backend.md) — why the backend, not the browser, talks to the model server.
