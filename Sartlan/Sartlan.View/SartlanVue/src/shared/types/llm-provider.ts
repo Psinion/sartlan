@@ -28,4 +28,8 @@ export interface ILLMProvider {
   initialise(): void;
   testConnection(): Promise<OperationResult<boolean>>;
   generate(request: ILLMRequest): Promise<OperationResult<ILLMResponse>>;
+
+  // Only providers whose server can serve several models offer this. The settings
+  // dialog passes the URL the user has typed, which is not saved yet.
+  listModels?(apiUrl?: string): Promise<OperationResult<string[]>>;
 }

@@ -1,7 +1,7 @@
 // stores/providerSettingsStore.ts
 import { ref, computed } from "vue";
 import { defineStore } from "pinia";
-import type { CoboldCppSettings, LMStudioSettings, ProviderSettingsMap, ProviderType } from "../types/providerSettings";
+import type { CoboldCppSettings, LlamaCppSettings, LMStudioSettings, ProviderSettingsMap, ProviderType } from "../types/providerSettings";
 import { LocalStorageHandler } from "../utils/helpers/localStorageHandler";
 
 export const useProviderSettingsStore = defineStore("providerSettings", () => {
@@ -26,6 +26,9 @@ export const useProviderSettingsStore = defineStore("providerSettings", () => {
         return !!(providerSettings as CoboldCppSettings)?.apiUrl;
       case "lmstudio":
         return !!(providerSettings as LMStudioSettings)?.apiUrl;
+      case "llamacpp":
+        // The model is optional: an empty choice means the server's own loaded model.
+        return !!(providerSettings as LlamaCppSettings)?.apiUrl;
       default:
         return false;
     }

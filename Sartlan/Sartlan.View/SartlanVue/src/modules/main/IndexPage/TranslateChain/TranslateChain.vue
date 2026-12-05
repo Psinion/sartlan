@@ -300,7 +300,7 @@ async function translateLink(link: IProjectChainLink) {
 			{ role: "user", content: link.original }
 		],
 		maxContextLength: 12288,
-		maxTokens: 2048,
+		maxTokens: 32000,
 		temperature: 0.7
 	});
 

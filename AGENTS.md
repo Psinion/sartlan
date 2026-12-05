@@ -45,7 +45,9 @@ frontend — the backend never talks to a model.
 - **DTO ↔ entity mapping is manual** (`Application/Mappings`), no AutoMapper.
 - **One feature so far: Projects.** ChainLink endpoints live in `ChainLinksController`, Project endpoints in `ProjectsController`.
 - **Text splitting** is `LangChain`'s `RecursiveCharacterTextSplitter` (chunk 2000, overlap 0) inside `DivideTextToChainLinksHandler`; re-dividing deletes the project's existing links.
-- **LLM providers are frontend-only**: `SartlanVue/src/shared/types/providers/` (`LMStudioProvider`, `CoboldCppProvider`, `ProviderFactory`).
+- **LLM providers are frontend-only**: `SartlanVue/src/shared/types/providers/` — `ProviderFactory` maps a `ProviderType` to a class implementing `ILLMProvider`. `LMStudioProvider` and `LlamaCppProvider` extend `OpenAiCompatibleProvider` (chat completions + `/v1/models` model listing); `CoboldCppProvider` speaks CoboldCpp's native `/api/v1/generate` and formats the prompt itself.
+- **Provider settings hold the server root** (`http://localhost:8080`), never a path: `PsiRequestor` concatenates `baseUrl + path` verbatim, so providers append `/v1/...` or `/api/v1/...` themselves (`providers/baseUrl.ts` tolerates saved values with a trailing slash or a legacy `/v1` suffix).
+- **The chosen model is a per-provider setting** (`LMStudioSettings.model`, `LlamaCppSettings.model`); an empty value means "whatever the server has loaded", resolved from `/v1/models` at call time. `SettingsDialog/ModelPicker` fetches the list through `ILLMProvider.listModels(apiUrl)`, passing the URL typed in the dialog, which may not be saved yet.
 - **Migrations run on startup** via `MigrateDatabase<MainDbContext>()` in `Program.cs`.
 - **Enums cross the wire as ints** (no `JsonStringEnumConverter`): the C# enum and its TypeScript mirror in `SartlanVue/src/shared/types/projects.ts` must keep the same order and values.
 - **Dev vs release wiring**: in DEBUG the Photino window loads the Vite server on `:5173`; the API always listens on `:5000`; in release the UI is served from embedded `Resources` by `PhotinoServer`.
@@ -57,6 +59,8 @@ frontend — the backend never talks to a model.
 - Enum members are PascalCase (`ChainLinkStatus.Pending`); add the matching member to the TS mirror when adding a status.
 - A new feature means mirroring the same feature name across layers: `Modules/<Feature>/…` in Application, `Handlers/<Feature>/…` in Data.EF.Access, `<Feature>Repository` + interface, one controller in View, and a registration in `ServicesExtensions.AddHandlers()`.
 - Frontend aliases: `@` → `SartlanVue/src`, `@scss-mixins` → `SartlanVue/src/assets/styles/mixins`.
+- A new provider means: settings interface + entry in `ProviderSettingsMap` (that key is the `ProviderType`), a class in `types/providers/`, a registration in `ProviderFactory`, an `isProviderConfigured` case in `providerSettingsStore`, and a `<Name>Options.vue` (+ `.scss`) wired into `SettingsDialog.vue`. Components sit next to a same-named `.scss` and are imported with `<style scoped lang="scss" src="./Name.scss">`.
+- Frontend tests are colocated Vitest specs (`Something.spec.ts` next to `Something.ts`).
 
 ## Commands
 

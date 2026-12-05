@@ -1,116 +1,24 @@
-// providers/lmstudio-provider.ts
-import type { ILLMProvider, ILLMRequest, ILLMResponse } from "@/shared/types/llm-provider.ts";
-import { createRequestor } from '../../PsiUI/utils/requests/requestor.ts'
-import { useProviderSettingsStore } from "../../stores/providerSettingsStore.ts";
-import { type OperationResult, Result } from "../../PsiUI/utils/operationResults.ts";
+import { OpenAiCompatibleProvider } from "./OpenAiCompatibleProvider.ts";
 
-// Типы для ответа LMStudio (OpenAI-compatible)
-interface ILMStudioChatResponse {
-  id: string;
-  object: string;
-  created: number;
-  model: string;
-  choices: Array<{
-    index: number;
-    message: {
-      role: "system" | "user" | "assistant";
-      content: string;
-    };
-    finish_reason: string | null;
-  }>;
-  usage?: {
-    prompt_tokens: number;
-    completion_tokens: number;
-    total_tokens: number;
-  };
-	error: string | null;
-}
+export class LMStudioProvider extends OpenAiCompatibleProvider {
+  constructor() {
+    super("lmstudio");
+  }
 
-export class LMStudioProvider implements ILLMProvider {
-  private requestor = createRequestor();
-  private providerSettingsStore = useProviderSettingsStore();
-
-  getName(): string {
+  public getName(): string {
     return "LMStudio";
   }
 
-  initialise() {
-    const settings = this.providerSettingsStore.getSettings("lmstudio");
-
-    if (!settings) {
-      return;
-    }
-
-    // LMStudio по умолчанию работает на http://localhost:1234/v1
-    // API полностью совместим с OpenAI
-    this.requestor.setOptions({
-      baseUrl: settings?.apiUrl ?? "http://localhost:1234/v1"
-      /* headers: {
-        "Authorization": `Bearer ${settings?.apiKey ?? "lm-studio"}`, // LMStudio принимает любой non-empty токен
-        "Content-Type": "application/json"
-      } */
-    });
+  protected getDefaultApiUrl(): string {
+    // LM Studio's built-in server listens on :1234
+    return "http://localhost:1234";
   }
 
-  async testConnection(): Promise<OperationResult<boolean>> {
-    try {
-      // Проверяем доступность моделей — стандартный эндпоинт OpenAI API
-      const response = await this.requestor.get(`/models`);
-
-      if (response?.data && Array.isArray(response.data)) {
-        return Result.success(true);
-      }
-
-      // Если ответ в другом формате, пробуем просто сделать запрос
-      return Result.success(true);
-    }
-    catch (error) {
-      if (error instanceof Error) {
-        return Result.failure("Не удалось подключиться к LMStudio", error.message);
-      }
-      return Result.failure("Не удалось подключиться к LMStudio");
-    }
-  }
-
-  async generate(request: ILLMRequest): Promise<OperationResult<ILLMResponse>> {
-    const payload = {
-      model: "gemma-4-26b-a4b-it-heretic", // LMStudio игнорирует это поле, но оно обязательно по спецификации
-      messages: request.messages.map(msg => ({
-        role: msg.role,
-        content: msg.content
-      })),
-      temperature: request.temperature ?? 0.7,
-      // max_tokens: request.maxTokens ?? 500,
-      stream: false,
-			enable_thinking: true
+  protected buildRequestParameters(): Record<string, unknown> {
+    return {
+      // LM Studio extension for reasoning models.
+      enable_thinking: true
+      // max_tokens is deliberately not sent: LM Studio truncates translations with it.
     };
-
-		try {
-			const response = await this.requestor.post(
-				`/v1/chat/completions`,
-				payload
-			) as ILMStudioChatResponse;
-
-			if(response.error) {
-				return Result.failure(response.error);
-			}
-
-			const choice = response.choices?.[0];
-
-			return Result.success({
-				text: choice?.message?.content ?? "",
-				model: response.model,
-				usage: response.usage
-					? {
-						promptTokens: response.usage.prompt_tokens,
-						completionTokens: response.usage.completion_tokens,
-						totalTokens: response.usage.total_tokens
-					}
-					: undefined
-			});
-		}
-		catch (error) {
-			return Result.failure(error instanceof Error ? error.message : "Ошибка генерации");
-		}
   }
 }

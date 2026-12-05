@@ -2,6 +2,7 @@ import type { ILLMMessage, ILLMProvider, ILLMRequest, ILLMResponse } from "@/sha
 import { createRequestor } from '@/shared/PsiUI/utils/requests/requestor.ts'
 import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
+import { trimTrailingSlash } from "./baseUrl.ts";
 
 export class CoboldCppProvider implements ILLMProvider {
   private requestor = createRequestor();
@@ -24,7 +25,7 @@ export class CoboldCppProvider implements ILLMProvider {
     }
 
     this.requestor.setOptions({
-      baseUrl: settings?.apiUrl
+      baseUrl: trimTrailingSlash(settings?.apiUrl ?? "")
     });
   }
 
@@ -75,7 +76,7 @@ export class CoboldCppProvider implements ILLMProvider {
 			return Result.success({ text: response.results[0]?.text ?? "" });
 		}
 		catch (error) {
-			return Result.failure(error instanceof Error ? err.message : "Ошибка генерации");
+			return Result.failure(`Ошибка генерации (CoboldCpp): ${error instanceof Error ? error.message : "сервер недоступен"}`);
 		}
   }
 

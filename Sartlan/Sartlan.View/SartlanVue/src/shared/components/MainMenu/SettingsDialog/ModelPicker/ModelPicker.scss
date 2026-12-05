@@ -1,0 +1,15 @@
+.model-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  .model-picker__footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .model-picker__hint {
+    color: var(--text-muted);
+  }
+}

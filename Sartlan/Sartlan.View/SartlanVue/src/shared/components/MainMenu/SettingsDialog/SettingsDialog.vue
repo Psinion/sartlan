@@ -36,6 +36,7 @@ import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.
 import { storeToRefs } from "pinia";
 import type { ProviderType } from "@/shared/types/providerSettings.ts";
 import LMStudioOptions from "@/shared/components/MainMenu/SettingsDialog/LMStudioOptions/LMStudioOptions.vue";
+import LlamaCppOptions from "@/shared/components/MainMenu/SettingsDialog/LlamaCppOptions/LlamaCppOptions.vue";
 
 const props = defineProps({
   visible: {
@@ -61,6 +62,10 @@ const apiProviders: PsiSelectOption<ProviderType>[] = [{
 {
   id: "lmstudio",
   label: "LM Studio"
+},
+{
+  id: "llamacpp",
+  label: "llama.cpp"
 }
 ];
 
@@ -70,6 +75,7 @@ const currentOptionsComponent = computed(() => {
   switch (currentProvider.value) {
     case "coboldcpp": return CoboldCPPOptions;
     case "lmstudio": return LMStudioOptions;
+    case "llamacpp": return LlamaCppOptions;
     default: return null;
   }
 });

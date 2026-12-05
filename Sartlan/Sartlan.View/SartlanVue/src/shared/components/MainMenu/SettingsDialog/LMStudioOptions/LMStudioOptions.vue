@@ -1,8 +1,16 @@
 <template>
-  <section>
+  <section class="provider-options">
     <PsiInput
-      v-model="lmStudioApiURL"
+      v-model="apiUrl"
       label="LMStudio API URL"
+    />
+
+    <span class="hint-regular">Корень сервера, например http://localhost:1234</span>
+
+    <ModelPicker
+      v-model="model"
+      provider="lmstudio"
+      :api-url="apiUrl"
     />
   </section>
 </template>
@@ -10,22 +18,26 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
-import type { CoboldCppSettings } from "@/shared/types/providerSettings.ts";
+import ModelPicker from "@/shared/components/MainMenu/SettingsDialog/ModelPicker/ModelPicker.vue";
+import { type LMStudioSettings } from "@/shared/types/providerSettings.ts";
 import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.ts";
 
 const providerSettingsStore = useProviderSettingsStore();
 
-const lmStudioApiURL = ref<string | undefined>("");
+const apiUrl = ref<string>("http://localhost:1234");
+const model = ref<string | undefined>("");
 
 onMounted(() => {
   const settings = providerSettingsStore.getSettings("lmstudio");
 
-  lmStudioApiURL.value = settings?.apiUrl;
+  apiUrl.value = settings?.apiUrl ?? "http://localhost:1234";
+  model.value = settings?.model;
 });
 
-function getData(): CoboldCppSettings {
+function getData(): LMStudioSettings {
   return {
-    apiUrl: lmStudioApiURL.value
+    apiUrl: apiUrl.value,
+    model: model.value
   };
 }
 
