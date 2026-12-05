@@ -57,12 +57,31 @@ counted under *На проверке* in the chain header — open the link to r
 the text or press *Снять с проверки* to accept it as it stands. Dismissing keeps the findings on the
 link; it only says a person has read them.
 
+A finding that can name a place quotes it. The «…» line under a finding is a stretch of your own
+translation, and clicking it puts the caret on that place in the *Перевод* field — you read the
+complaint where it is, not somewhere in a two-thousand-character link. Some findings have no place to
+point at: a term `glossary_coverage` complains about is missing from the translation, so it stays in
+the message. A quote stops working as soon as you edit over it.
+
 ### Only the terms a link needs
 
 A request is not shown your whole Glossary: it carries the entries its own link actually mentions, at
 most 30 of them, the most mentioned first. A term counts there even when it stands at the beginning of
 a longer word, so an inflected form still brings its entry along. The `glossary_coverage` check stays
 exact, so it never flags a term the text merely resembles.
+
+### What a term cannot say in a rendering
+
+A pair `термин = вариант` cannot say that a name is masculine, that it refuses to decline, or that an
+abbreviation is spelled out once and kept as letters after that. So a Glossary line can carry a note
+after the renderings:
+
+```
+Странник = Странник | Скиталец # он, персонаж мужского пола, не склоняется
+```
+
+The note travels with the term into every request that shows the Glossary. It is advice to the model
+and nothing more: no check reads it, so a note can never make a violation appear or disappear.
 
 ### Proposed terms
 
@@ -84,6 +103,20 @@ same Translation Checks then read the edit: if they find a violation in it, the 
 the link keeps the translation it had. It is off by default, because it doubles what a link costs. A
 link whose translation came out of a Repair Pass is marked *переведено не с первой попытки* and goes
 into Review even when the checks find nothing left in it.
+
+### Rewriting one selected stretch
+
+When you already know which sentence is wrong, select it in the *Перевод* field and press *Переделать*.
+Nothing is rewritten on its own: a dialog opens, the model answers with one **variant** of that stretch,
+and *Ещё* asks for another (the dialog keeps three and tells the model what it already produced). The
+model sees the whole link — the source, the translation around your selection and the previous link —
+and rewrites only what you selected, so the new words still fit the sentence grammatically. Optionally
+tell it in which direction to fix it.
+
+Under every variant the checks show what they would say about the link *with that variant in it*, before
+you accept it. *Применить* replaces the selected stretch and saves the link as an ordinary hand edit:
+the checks recompute the findings themselves. Closing the dialog throws the variants away — nothing is
+stored until you apply one, and the link keeps the translation it had.
 
 ## Model server
 
