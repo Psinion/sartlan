@@ -22,6 +22,10 @@ _Avoid_: Dictionary, Terms list
 One term of a Glossary together with the renderings that term is allowed to take; an approved entry binds the model and the Translation Checks, a Proposed Entry binds nobody.
 _Avoid_: Term pair, Dictionary line, Rule
 
+**Glossary Note**:
+One line of free text attached to a Glossary Entry, saying what the renderings cannot say; it binds the Model and no Translation Check.
+_Avoid_: Comment, Hint, Explanation
+
 **Proposed Entry**:
 A Glossary Entry a model suggested and no person has approved yet; it is stored and shown, but reaches neither the prompt nor the Translation Checks.
 _Avoid_: Draft term, Suggestion, Auto term
@@ -70,6 +74,10 @@ _Avoid_: Disabled validator, Suppressed error, Ignored warning
 What the Translation Checks found on one ChainLink; empty when they found nothing.
 _Avoid_: Status, Error, Score, Warning
 
+**Excerpt**:
+A stretch of Translation quoted verbatim by a Verdict finding, so a reader knows where to look; it points only at the Translation and dies with it.
+_Avoid_: Snippet (used for a Candidate Term's surroundings), Quote, Location, Offset
+
 **Review**:
 The human pass over the ChainLinks whose Verdict is not empty or which are Reattempted.
 _Avoid_: Proofreading, Manual fix, Copy-editing
@@ -88,14 +96,22 @@ _Avoid_: Retry, Regeneration, Recheck
 
 **Editing Pass**:
 The second request over one ChainLink: it rereads the Translation as Russian and takes the translationese out of it without ever seeing the Source Text; its result replaces the Translation unless the Translation Checks reject it.
-_Avoid_: Rewrite, Polishing, Post-editing, Proofreader
+_Avoid_: Polishing, Post-editing, Proofreader, Rewrite on its own (say Selection Rewrite)
+
+**Selection Rewrite**:
+A request to rewrite one selected stretch of a Translation, the whole ChainLink staying visible to the Model as context; it is asked for by a person, never by the pipeline.
+_Avoid_: Editing Pass, Local translation, Patch
+
+**Variant**:
+What a Selection Rewrite answers with: a candidate replacement for the selected stretch, kept only while the person is choosing and becoming a Translation only when they apply it.
+_Avoid_: Candidate (that is a Glossary term), Draft, Suggestion, Diff
 
 **Reattempted**:
 A ChainLink whose Translation was produced by a Repair Pass; it belongs in Review even when its Verdict is empty. Repeating a request that never reached the server does not make a ChainLink Reattempted.
 _Avoid_: Retried, Flaky, Problem link
 
 **Duration**:
-How long translating one ChainLink took, counting every Attempt including an Editing Pass; it exists only while that ChainLink has a Translation.
+How long translating one ChainLink took, counting every Attempt including an Editing Pass and excluding any Selection Rewrite; it exists only while that ChainLink has a Translation.
 _Avoid_: Latency, Speed, Time spent
 
 **Provider**:
