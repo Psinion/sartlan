@@ -1,4 +1,5 @@
 using Sartlan.Application.Data.Providers;
+using Sartlan.Application.Glossary;
 using Sartlan.Domain.Entities.Projects;
 
 namespace Sartlan.Application.Prompting;
@@ -56,9 +57,11 @@ public static class TranslationPrompt
             parts.Add(project.SystemPrompt.Trim());
         }
 
-        if (!string.IsNullOrWhiteSpace(project.Glossary))
+        var glossary = GlossaryText.Render(GlossaryText.Read(project.Glossary));
+
+        if (glossary is not null)
         {
-            parts.Add("<glossary>\n" + project.Glossary.Trim() + "\n</glossary>\n\n" + GlossaryRule);
+            parts.Add("<glossary>\n" + glossary + "\n</glossary>\n\n" + GlossaryRule);
         }
 
         if (hasContextTail)

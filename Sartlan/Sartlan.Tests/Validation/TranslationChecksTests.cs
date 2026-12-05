@@ -1,3 +1,4 @@
+using Sartlan.Application.Glossary;
 using Sartlan.Application.Validation;
 using Sartlan.Application.Validation.Checks;
 
@@ -13,8 +14,9 @@ public class TranslationChecksTests
         string translation,
         string source = Source,
         string? tail = null,
-        string? finishReason = null)
-        => new(source, translation, tail, finishReason);
+        string? finishReason = null,
+        IReadOnlyList<GlossaryEntry>? glossary = null)
+        => new(source, translation, tail, finishReason, glossary);
 
     private static TranslationFinding? Run(ITranslationCheck check, TranslationSubject subject)
         => check.Check(subject);
@@ -142,5 +144,57 @@ public class TranslationChecksTests
         Assert.Equal(verdict.Findings, restored.Findings);
         Assert.True(TranslationVerdict.Read("не json").IsEmpty);
         Assert.True(TranslationVerdict.Read(null).IsEmpty);
+    }
+
+    [Fact]
+    public void Reports_a_glossary_term_that_came_back_as_something_else()
+    {
+        var glossary = new GlossaryEntry[] { new("Wanderer", ["Странник", "Скиталец"]) };
+
+        var finding = Run(
+            new GlossaryCoverageCheck(),
+            Subject("Бродяга пошёл дальше.", source: "The Wanderer walked on.", glossary: glossary));
+
+        Assert.NotNull(finding);
+        Assert.Equal(TranslationCheckSeverity.Violation, finding!.Severity);
+        Assert.Contains("Wanderer", finding.Message);
+    }
+
+    [Fact]
+    public void Accepts_any_of_the_allowed_renderings()
+    {
+        var glossary = new GlossaryEntry[] { new("Wanderer", ["Странник", "Скиталец"]) };
+
+        Assert.Null(Run(
+            new GlossaryCoverageCheck(),
+            Subject("Скиталец пошёл дальше.", source: "The Wanderer walked on.", glossary: glossary)));
+    }
+
+    [Fact]
+    public void Enforces_a_term_only_where_the_link_uses_it()
+    {
+        var glossary = new GlossaryEntry[] { new("Wanderer", ["Странник"]) };
+
+        Assert.Null(Run(new GlossaryCoverageCheck(), Subject("Дорога была длинной.", glossary: glossary)));
+    }
+
+    [Fact]
+    public void Does_not_let_a_longer_word_stand_in_for_the_term()
+    {
+        var glossary = new GlossaryEntry[] { new("mushroom", ["гриб"]) };
+
+        Assert.NotNull(Run(
+            new GlossaryCoverageCheck(),
+            Subject("Грибочек вырос.", source: "A mushroom grew.", glossary: glossary)));
+    }
+
+    [Fact]
+    public void Binds_nobody_with_a_term_that_waits_for_approval()
+    {
+        var glossary = new GlossaryEntry[] { new("Wanderer", ["Странник"], Approved: false) };
+
+        Assert.Null(Run(
+            new GlossaryCoverageCheck(),
+            Subject("Бродяга пошёл дальше.", source: "The Wanderer walked on.", glossary: glossary)));
     }
 }

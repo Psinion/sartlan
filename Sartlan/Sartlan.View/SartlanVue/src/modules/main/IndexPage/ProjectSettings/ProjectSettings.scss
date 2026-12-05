@@ -33,6 +33,28 @@
 		.prompts {
 			display: flex;
 			gap: 8px;
+			align-items: flex-start;
+
+			& > * {
+				flex: 1 1 0;
+				min-width: 0;
+			}
+
+			.glossary-field {
+				display: flex;
+				flex-direction: column;
+				gap: 4px;
+			}
+
+			.glossary-hint {
+				color: var(--font-color);
+				opacity: 0.6;
+
+				&.error {
+					color: var(--critical);
+					opacity: 1;
+				}
+			}
 		}
 	}
 }

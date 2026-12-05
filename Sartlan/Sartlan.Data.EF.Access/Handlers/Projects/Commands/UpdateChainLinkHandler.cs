@@ -1,6 +1,7 @@
 using Sartlan.Application.Data.Repositories;
 using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Application.DTOs.Projects;
+using Sartlan.Application.Glossary;
 using Sartlan.Application.Mappings.Projects;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
@@ -14,13 +15,16 @@ public class UpdateChainLinkHandler : IUpdateChainLinkHandler
 {
     private readonly IUnitOfWork unitOfWork;
     private readonly IChainLinksRepository chainLinksRepository;
+    private readonly IProjectsRepository projectsRepository;
     
     public UpdateChainLinkHandler(
         IUnitOfWork unitOfWork, 
-        IChainLinksRepository chainLinksRepository)
+        IChainLinksRepository chainLinksRepository,
+        IProjectsRepository projectsRepository)
     {
         this.unitOfWork = unitOfWork;
         this.chainLinksRepository = chainLinksRepository;
+        this.projectsRepository = projectsRepository;
     }
 
     public async Task<OperationResult<ChainLinkDto>> Handle(UpdateChainLinkCommand request, CancellationToken cancellationToken = default)
@@ -68,11 +72,14 @@ public class UpdateChainLinkHandler : IUpdateChainLinkHandler
             chain.OrderIndex,
             cancellationToken);
 
+        var project = await projectsRepository.GetProject(chain.ProjectId, cancellationToken);
+
         var verdict = TranslationChecks.Verify(new TranslationSubject(
             chain.Original ?? string.Empty,
             chain.Translate,
             predecessor?.Translate,
-            null));
+            null,
+            GlossaryText.Read(project?.Glossary)));
 
         return verdict.IsEmpty ? null : verdict.ToJson();
     }

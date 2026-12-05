@@ -35,6 +35,21 @@ dotnet test          # in Sartlan/ — Sartlan.Tests (xunit v3)
 npm run test:unit    # in Sartlan/Sartlan.View/SartlanVue — Vitest
 ```
 
+## Project settings
+
+A Project carries its own *Промпт* and *Глоссарий*. The Glossary is one term per line — `термин =
+вариант`, and several allowed renderings separated by `|`:
+
+```text
+Wanderer = Странник | Скиталец
+```
+
+The lines are parsed as you edit them and the ones that do not read as a term are shown in red; they
+are not saved. A term you save this way is enforced: a link that mentions it has to bring it back as
+one of the allowed renderings, otherwise the `glossary_coverage` check flags the link and it gets one
+Repair Pass. Matching is exact and by whole word, so an inflected form of a term is not recognized —
+give the term in the form it appears in the text.
+
 ## Model server
 
 Translation runs against a model server you start yourself. Pick it in
@@ -111,3 +126,4 @@ In release the UI is served by `PhotinoServer` from the embedded `Resources` fol
 - [docs/adr/0002](./docs/adr/0002-a-chain-link-never-stays-in-an-error-state.md) — why a failed ChainLink returns to Pending.
 - [docs/adr/0003](./docs/adr/0003-the-context-of-a-translation-is-the-previous-chainlink.md) — why the Context Tail is one link, not a window.
 - [docs/adr/0004](./docs/adr/0004-two-model-server-dialects-and-the-provider-owns-the-model-parameters.md) — why there are two dialects and the Provider owns the model parameters.
+- [docs/adr/0005](./docs/adr/0005-the-glossary-is-entries-not-a-paragraph-of-advice.md) — why the Glossary is entries with allowed renderings, not advice.

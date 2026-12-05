@@ -3,6 +3,7 @@ using Sartlan.Application.Data.Repositories;
 using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Application.Data.Repositories.Providers;
 using Sartlan.Application.DTOs.Projects;
+using Sartlan.Application.Glossary;
 using Sartlan.Application.Mappings.Projects;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
@@ -111,7 +112,8 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
 
         var translation = CleanTranslation(completion.Value!.Text);
 
-        var verdict = TranslationChecks.Verify(Subject(sourceText, translation, predecessor, completion.Value!.FinishReason));
+        var verdict = TranslationChecks.Verify(
+            Subject(project, sourceText, translation, predecessor, completion.Value!.FinishReason));
 
         // One Repair Pass: the checks say in words what is wrong, and the model gets one more try at
         // it. A finding the model cannot fix by answering again — a cut-off answer — is not repeated.
@@ -134,7 +136,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
                 translation = CleanTranslation(repair.Value!.Text);
 
                 verdict = TranslationChecks.Verify(
-                    Subject(sourceText, translation, predecessor, repair.Value!.FinishReason));
+                    Subject(project, sourceText, translation, predecessor, repair.Value!.FinishReason));
             }
         }
 
@@ -151,11 +153,17 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
     }
 
     private static TranslationSubject Subject(
+        Project project,
         string sourceText,
         string translation,
         ChainLink? predecessor,
         string? finishReason)
-        => new(sourceText, translation, predecessor?.Translate, finishReason);
+        => new(
+            sourceText,
+            translation,
+            predecessor?.Translate,
+            finishReason,
+            GlossaryText.Read(project.Glossary));
 
     // The Repair Pass asks for the same Source Text again and says what was wrong with the answer.
     private static IReadOnlyList<LlmMessage> RepairMessages(

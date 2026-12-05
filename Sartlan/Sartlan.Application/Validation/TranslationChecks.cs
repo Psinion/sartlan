@@ -1,3 +1,5 @@
+using Sartlan.Application.Glossary;
+
 namespace Sartlan.Application.Validation;
 
 // How much a Translation Check cares: a Violation earns the ChainLink one Repair Pass, a Warning
@@ -22,7 +24,9 @@ public sealed record TranslationSubject(
     string SourceText,
     string Translation,
     string? ContextTailTranslation,
-    string? FinishReason);
+    string? FinishReason,
+    // The Project's Glossary; a link translated for a Project without one carries none.
+    IReadOnlyList<GlossaryEntry>? Glossary = null);
 
 // A mechanical test of a Translation against its Source Text, its Context Tail and the Project's
 // Glossary. It never changes anything, it only reports.
@@ -42,6 +46,7 @@ public static class TranslationChecks
         new Checks.TruncatedCheck(),
         new Checks.ContextEchoCheck(),
         new Checks.NotTranslatedCheck(),
+        new Checks.GlossaryCoverageCheck(),
         new Checks.RegisterJumpCheck(),
         new Checks.LengthRatioCheck(),
         new Checks.SentenceCountCheck()

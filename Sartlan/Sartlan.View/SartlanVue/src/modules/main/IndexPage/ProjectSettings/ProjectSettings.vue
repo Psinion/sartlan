@@ -71,10 +71,24 @@
             v-model="systemPrompt"
             label="Промпт"
           />
-          <PsiTextarea
-            v-model="glossary"
-            label="Глоссарий"
-          />
+          <div class="glossary-field">
+            <PsiTextarea
+              v-model="glossary"
+              label="Глоссарий"
+            />
+            <p
+              v-if="glossaryParsing.unparsable.length"
+              class="glossary-hint error hint-regular"
+            >
+              Не распознаны строки: {{ glossaryParsing.unparsable.join(", ") }}
+            </p>
+            <p
+              v-else
+              class="glossary-hint hint-regular"
+            >
+              Терминов: {{ glossaryParsing.entries.length }} — термин = вариант | вариант
+            </p>
+          </div>
         </div>
       </div>
     </PsiForm>
@@ -85,6 +99,7 @@
 import { computed, ref, watch } from "vue";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
 import { type IProjectBase } from "@/shared/types";
+import { glossaryToJson, glossaryToText, parseGlossary } from "@/shared/utils/glossary.ts";
 import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
 import PsiTextarea from "@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue";
 import PsiForm from "@/shared/PsiUI/components/PsiForm/PsiForm.vue";
@@ -105,6 +120,10 @@ const title = ref("");
 const systemPrompt = ref("");
 const glossary = ref("");
 
+// The textarea holds lines; the column holds entries. Parsing runs on every keystroke so a person
+// sees which lines were not read as terms before pressing Сохранить.
+const glossaryParsing = computed(() => parseGlossary(glossary.value));
+
 watch(() => selectedProject.value, async (project) => {
   if (!project?.id) {
     return;
@@ -114,7 +133,7 @@ watch(() => selectedProject.value, async (project) => {
     success: (p) => {
       title.value = p?.title;
       systemPrompt.value = p?.systemPrompt;
-      glossary.value = p?.glossary;
+      glossary.value = glossaryToText(p?.glossary);
     },
     failure: error => toaster.error("Произошла ошибка при получении проекта", error.message)
   });
@@ -130,15 +149,21 @@ async function onSaveSettings() {
     return;
   }
 
+  if (glossaryParsing.value.unparsable.length > 0) {
+    toaster.error("Глоссарий: строки не распознаны", glossaryParsing.value.unparsable.join("; "));
+    return;
+  }
+
   await Result.withLoading(() => (projectsStore.updateProject(project.id, {
     title: title.value,
     systemPrompt: systemPrompt.value,
-    glossary: glossary.value
+    glossary: glossaryToJson(glossaryParsing.value.entries)
   })), savingLoading, {
     success: (value) => {
       projectsStore.selectedProject!.title = value.title;
       projectsStore.selectedProject!.systemPrompt = value.systemPrompt;
       projectsStore.selectedProject!.glossary = value.glossary;
+      glossary.value = glossaryToText(value.glossary);
       toaster.success("Проект сохранён");
     },
     failure: error => toaster.error("Произошла ошибка при сохранении проекта", error.message)
