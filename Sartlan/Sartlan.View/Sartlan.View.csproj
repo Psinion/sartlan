@@ -38,6 +38,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\Sartlan.Data.EF.Access\Sartlan.Data.EF.Access.csproj" />
+      <ProjectReference Include="..\Sartlan.Llm.Access\Sartlan.Llm.Access.csproj" />
     </ItemGroup>
 
 </Project>

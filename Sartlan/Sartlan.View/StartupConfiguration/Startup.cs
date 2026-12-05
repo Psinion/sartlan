@@ -82,7 +82,8 @@ public class Startup
         services
             .AddRepositories()
             .AddServices()
-            .AddHandlers();
+            .AddHandlers()
+            .AddLlmClients(configuration);
     }
 
     public void Configure(IApplicationBuilder app, IWebHostEnvironment env)

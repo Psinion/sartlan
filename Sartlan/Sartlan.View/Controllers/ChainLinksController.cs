@@ -66,6 +66,30 @@ public class ChainLinksController : ControllerBase
         return Ok(response.Value);
     }
     
+    // Translating one link: the model server is called by the backend, which also writes
+    // the translation, its status and how long generation took.
+    [HttpPost("{chainLinkId}/translate")]
+    public async Task<ActionResult<ChainLinkDto>> TranslateChainLink(long chainLinkId)
+    {
+        var handler = handlerFactory.GetHandler<ITranslateChainLinkHandler>();
+        
+        var response = await handler.Handle(
+            new TranslateChainLinkCommand { ChainLinkId = chainLinkId },
+            HttpContext.RequestAborted);
+        
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+        
+        if (!response.IsSuccess)
+        {
+            return BadRequest(response.Error);
+        }
+        
+        return Ok(response.Value);
+    }
+    
     [HttpPut("{chainLinkId}")]
     public async Task<ActionResult<ChainLinkDto>> UpdateChainLink(long chainLinkId, UpdateChainLinkCommand request)
     {

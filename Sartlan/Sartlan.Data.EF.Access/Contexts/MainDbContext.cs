@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sartlan.Domain.Entities.Projects;
+using Sartlan.Domain.Entities.Providers;
 using Sartlan.Domain.Enums;
 
 namespace Sartlan.Data.EF.Access.Contexts;
@@ -8,6 +9,7 @@ public class MainDbContext : DbContext
 {
     public DbSet<Project> Projects { get; set; }
     public DbSet<ChainLink> ChainLinks { get; set; }
+    public DbSet<Provider> Providers { get; set; }
     
     public MainDbContext(DbContextOptions<MainDbContext> options)
         : base(options)
@@ -70,6 +72,32 @@ public class MainDbContext : DbContext
                     .WithMany(p => p.ChainLinks)
                     .HasForeignKey(e => e.ProjectId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+            
+            modelBuilder.Entity<Provider>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                
+                entity.Property(e => e.Type)
+                    .IsRequired();
+                
+                entity.Property(e => e.ApiUrl)
+                    .IsRequired()
+                    .HasMaxLength(500);
+                
+                entity.Property(e => e.Model)
+                    .HasColumnType("TEXT");
+                
+                entity.Property(e => e.IsCurrent)
+                    .IsRequired()
+                    .HasDefaultValue(false);
+                
+                entity.Property(e => e.CreatedAt)
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
+                
+                // One row per provider kind, one of them marked as current.
+                entity.HasIndex(e => e.Type)
+                    .IsUnique();
             });
     }
 }

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Sartlan.Application\Sartlan.Application.csproj" />
+      <ProjectReference Include="..\Sartlan.Domain\Sartlan.Domain.csproj" />
+    </ItemGroup>
+
+</Project>

@@ -1,0 +1,168 @@
+using System.Text.Json;
+using Sartlan.Application.Data.Providers;
+using Sartlan.Application.OperationResults;
+using Sartlan.Domain.Enums;
+
+namespace Sartlan.Llm.Access;
+
+// llama-server and LM Studio both answer on the OpenAI HTTP API ("/v1/models",
+// "/v1/chat/completions"); the chat template of the model is applied by the server.
+public class OpenAiCompatibleClient : ModelServerClient, ILLMClient
+{
+    // Only used when the server neither was given a model nor reports one of its own.
+    private const string PlaceholderModelId = "default";
+
+    public OpenAiCompatibleClient(HttpClient httpClient, LlmClientOptions options)
+        : base(httpClient, options)
+    {
+    }
+
+    public bool Supports(LlmProviderType type)
+        => type is LlmProviderType.LlamaCpp or LlmProviderType.LmStudio;
+
+    public async Task<OperationResult<LlmCompletion>> CompleteAsync(
+        LlmCompletionRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var root = ServerRoot.ToRoot(request.ApiUrl, string.Empty);
+
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            return OperationError.Failure("empty_url", "У провайдера не указан адрес сервера");
+        }
+
+        var payload = new Dictionary<string, object?>
+        {
+            ["model"] = await ResolveModelIdAsync(request, root, cancellationToken),
+            ["messages"] = request.Messages
+                .Select(message => new Dictionary<string, string>
+                {
+                    ["role"] = message.Role,
+                    ["content"] = message.Content
+                })
+                .ToList(),
+            ["temperature"] = request.Temperature,
+            ["stream"] = false
+        };
+
+        if (request.Provider == LlmProviderType.LlamaCpp)
+        {
+            // llama-server takes these sampler fields on its OpenAI endpoint; the values
+            // are the ones the app used before, translations loop without them.
+            payload["max_tokens"] = request.MaxTokens ?? 500;
+            payload["repeat_penalty"] = 1.1;
+            payload["top_k"] = 100;
+            payload["top_p"] = 0.95;
+        }
+        else
+        {
+            // LM Studio extension for reasoning models. max_tokens stays away: LM Studio
+            // truncates translations when it is set.
+            payload["enable_thinking"] = true;
+        }
+
+        var answer = await SendAsync(HttpMethod.Post, $"{root}/v1/chat/completions", payload, cancellationToken);
+
+        if (!answer.IsSuccess)
+        {
+            return new OperationResult<LlmCompletion>(answer.Error);
+        }
+
+        return ReadCompletion(answer.Value);
+    }
+
+    public async Task<OperationResult<IReadOnlyList<string>>> ListModelsAsync(
+        LlmModelsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var root = ServerRoot.ToRoot(request.ApiUrl, string.Empty);
+
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            return OperationError.Failure("empty_url", "У провайдера не указан адрес сервера");
+        }
+
+        var answer = await SendAsync(HttpMethod.Get, $"{root}/v1/models", null, cancellationToken);
+
+        if (!answer.IsSuccess)
+        {
+            return new OperationResult<IReadOnlyList<string>>(answer.Error);
+        }
+
+        IReadOnlyList<string> modelIds = ReadModelIds(answer.Value);
+
+        return new OperationResult<IReadOnlyList<string>>(modelIds);
+    }
+
+    private OperationResult<LlmCompletion> ReadCompletion(JsonElement answer)
+    {
+        if (answer.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.String)
+        {
+            return OperationError.Failure("model_server_error", error.GetString() ?? "Модельный сервер отказал");
+        }
+
+        if (!answer.TryGetProperty("choices", out var choices) || choices.GetArrayLength() == 0)
+        {
+            return OperationError.Failure("empty_completion", "Модельный сервер не вернул вариантов ответа");
+        }
+
+        var text = choices[0]
+                   .TryGetProperty("message", out var message)
+                   && message.TryGetProperty("content", out var content)
+            ? content.GetString()
+            : null;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return OperationError.Failure("empty_completion", "Модельный сервер вернул пустой перевод");
+        }
+
+        var model = answer.TryGetProperty("model", out var modelElement) ? modelElement.GetString() : null;
+
+        return new LlmCompletion(text, model);
+    }
+
+    private static IReadOnlyList<string> ReadModelIds(JsonElement answer)
+    {
+        var modelIds = new List<string>();
+
+        if (!answer.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+        {
+            return modelIds;
+        }
+
+        foreach (var entry in data.EnumerateArray())
+        {
+            if (entry.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String)
+            {
+                var value = id.GetString();
+
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    modelIds.Add(value);
+                }
+            }
+        }
+
+        return modelIds;
+    }
+
+    // An empty model setting means "whichever model the server has loaded", so the id is
+    // taken from the server itself.
+    private async Task<string> ResolveModelIdAsync(
+        LlmCompletionRequest request,
+        string root,
+        CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrWhiteSpace(request.Model))
+        {
+            return request.Model;
+        }
+
+        var models = await ListModelsAsync(new LlmModelsRequest(request.Provider, root), cancellationToken);
+
+        return models.IsSuccess && models.Value is { Count: > 0 }
+            ? models.Value[0]
+            : PlaceholderModelId;
+    }
+}

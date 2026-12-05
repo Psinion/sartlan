@@ -48,8 +48,8 @@ namespace Sartlan.Data.EF.Access.Migrations
                     b.Property<string>("Translate")
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .ValueGeneratedOnAdd();
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -59,10 +59,7 @@ namespace Sartlan.Data.EF.Access.Migrations
 
                     b.HasIndex("ProjectId", "OrderIndex");
 
-                    b.ToTable("ChainLinks", t =>
-                        {
-                            t.HasTrigger("update_chain_links_updated_at");
-                        });
+                    b.ToTable("ChainLinks");
                 });
 
             modelBuilder.Entity("Sartlan.Domain.Entities.Projects.Project", b =>
@@ -73,7 +70,7 @@ namespace Sartlan.Data.EF.Access.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("DATETIME")
+                        .HasColumnType("TEXT")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<string>("Glossary")
@@ -87,17 +84,52 @@ namespace Sartlan.Data.EF.Access.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .ValueGeneratedOnAdd();
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt");
 
-                    b.ToTable("Projects", t =>
-                        {
-                            t.HasTrigger("update_projects_updated_at");
-                        });
+                    b.ToTable("Projects");
+                });
+
+            modelBuilder.Entity("Sartlan.Domain.Entities.Providers.Provider", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ApiUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<bool>("IsCurrent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Model")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Type")
+                        .IsUnique();
+
+                    b.ToTable("Providers");
                 });
 
             modelBuilder.Entity("Sartlan.Domain.Entities.Projects.ChainLink", b =>
