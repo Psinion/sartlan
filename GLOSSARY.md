@@ -19,8 +19,16 @@ A Project's list of terms and their fixed renderings; it constrains how terms ma
 _Avoid_: Dictionary, Terms list
 
 **Glossary Entry**:
-One term of a Glossary together with the renderings that term is allowed to take.
+One term of a Glossary together with the renderings that term is allowed to take; an approved entry binds the model and the Translation Checks, a Proposed Entry binds nobody.
 _Avoid_: Term pair, Dictionary line, Rule
+
+**Proposed Entry**:
+A Glossary Entry a model suggested and no person has approved yet; it is stored and shown, but reaches neither the prompt nor the Translation Checks.
+_Avoid_: Draft term, Suggestion, Auto term
+
+**Candidate Term**:
+A stretch of Source Text that code found worth locking — repeated, capitalised or quoted — before a model is asked how to render it.
+_Avoid_: Keyword, Phrase, Extracted term
 
 **Chain**:
 The whole ordered sequence of ChainLinks of one Project — the text as it is being translated.
@@ -63,8 +71,8 @@ What the Translation Checks found on one ChainLink; empty when they found nothin
 _Avoid_: Status, Error, Score, Warning
 
 **Review**:
-The human pass over the ChainLinks whose Verdict is not empty.
-_Avoid_: Proofreading, Editing, Manual fix
+The human pass over the ChainLinks whose Verdict is not empty or which are Reattempted.
+_Avoid_: Proofreading, Manual fix, Copy-editing
 
 **Dismissed Verdict**:
 A Verdict someone has looked at and accepted, so the ChainLink leaves Review while its Translation stays unchanged.
@@ -78,8 +86,16 @@ _Avoid_: Retry (as a thing stored on a link), Try
 The single Attempt that follows a failed Translation Check: it carries a complaint about what was wrong and may run with different model parameters.
 _Avoid_: Retry, Regeneration, Recheck
 
+**Editing Pass**:
+The second request over one ChainLink: it rereads the Translation as Russian and takes the translationese out of it without ever seeing the Source Text; its result replaces the Translation unless the Translation Checks reject it.
+_Avoid_: Rewrite, Polishing, Post-editing, Proofreader
+
+**Reattempted**:
+A ChainLink whose Translation was produced by a Repair Pass; it belongs in Review even when its Verdict is empty. Repeating a request that never reached the server does not make a ChainLink Reattempted.
+_Avoid_: Retried, Flaky, Problem link
+
 **Duration**:
-How long translating one ChainLink took, counting every Attempt; it exists only while that ChainLink has a Translation.
+How long translating one ChainLink took, counting every Attempt including an Editing Pass; it exists only while that ChainLink has a Translation.
 _Avoid_: Latency, Speed, Time spent
 
 **Provider**:
