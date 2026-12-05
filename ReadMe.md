@@ -106,6 +106,10 @@ is no error state to clean up, and the run stops with a toast saying why. **Ос
 the request in flight is aborted and the link returns to *Pending* — and starting the app again clears
 any link left *Translating*.
 
+The chain header shows how long the whole Chain took and the average per link; a link's *Duration*
+counts every Attempt that produced its translation, so a repeated or repaired link costs more than a
+lucky one.
+
 ### Launching llama.cpp
 
 The app cannot raise the ceiling the server was started with, so start `llama-server` with

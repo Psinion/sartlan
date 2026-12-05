@@ -7,6 +7,10 @@
           {{ translatedCount }}/{{ chains.length }} переведено
         </span>
 
+        <span class="chain-stats hint-regular">
+          {{ formatDuration(totalDuration) }} всего · {{ formatDuration(averageDuration) }} на звено
+        </span>
+
         <PsiToggle
           v-model="reviewOnly"
           :active-label="`На проверке: ${needsReviewCount}`"
@@ -86,7 +90,7 @@
                 v-if="link.duration"
                 class="duration hint-regular"
               >
-                {{ link.duration / 1000 }}с
+                {{ formatDuration(link.duration) }}
               </div>
 
               <div
@@ -232,6 +236,7 @@ import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
 import { ChainLinkStatus, TranslationCheckSeverity, type IProjectChainLink } from "@/shared/types";
 import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
+import { formatDuration } from "@/shared/utils/duration.ts";
 import type { IChainLinkUpdateRequest } from "@/shared/services/base/IChainLinksTypes.ts";
 import ImportTextDialog from "@/modules/main/IndexPage/TranslateChain/ImportTextDialog/ImportTextDialog.vue";
 
@@ -296,6 +301,18 @@ const selectedLinkIndex = computed(() => {
 
 const translatedCount = computed(() => {
   return chains.value.filter(link => link.translate && !link.isLoading).length;
+});
+
+// Длительность считается по всей цепочке: бэкенд уже сложил в Duration все попытки звена,
+// и есть она только у звена с переводом.
+const linksWithDuration = computed(() => chains.value.filter(link => link.translate));
+
+const totalDuration = computed(() => {
+  return linksWithDuration.value.reduce((sum, link) => sum + (link.duration ?? 0), 0);
+});
+
+const averageDuration = computed(() => {
+  return linksWithDuration.value.length === 0 ? 0 : totalDuration.value / linksWithDuration.value.length;
 });
 
 const untranslatedLinks = computed(() => {
