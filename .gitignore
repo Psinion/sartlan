@@ -1,0 +1,6 @@
+# Secrets
+.env
+
+# Local agent/tool configuration
+.pi/
+.proxyai/

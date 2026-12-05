@@ -53,7 +53,7 @@ public class MainDbContext : DbContext
                 
                 entity.Property(e => e.Status)
                     .IsRequired()
-                    .HasDefaultValue(ChainLinkStatus.pending);
+                    .HasDefaultValue(ChainLinkStatus.Pending);
                 
                 entity.Property(e => e.OrderIndex)
                     .IsRequired();

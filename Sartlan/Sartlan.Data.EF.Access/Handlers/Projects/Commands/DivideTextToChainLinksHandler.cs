@@ -53,7 +53,7 @@ public class DivideTextToChainLinksHandler : IDivideTextToChainLinksHandler
                 OrderIndex = i,
                 Original = chunks[i],
                 Translate = null,
-                Status = ChainLinkStatus.pending,
+                Status = ChainLinkStatus.Pending,
                 CreatedAt = DateTime.UtcNow
             };
             chainLinks.Add(chainLink);

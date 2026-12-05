@@ -18,5 +18,5 @@ public record CreateChainLinkCommand : ICommand<OperationResult<ChainLinkDto>>
     
     public string? Translate { get; init; }
 
-    public ChainLinkStatus Status { get; init; } = ChainLinkStatus.pending;
+    public ChainLinkStatus Status { get; init; } = ChainLinkStatus.Pending;
 }

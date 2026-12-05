@@ -12,7 +12,7 @@ public class ChainLink : Entity<long>
         
     public string? Translate { get; set; }
 
-    [Required] public ChainLinkStatus Status { get; set; } = ChainLinkStatus.pending;
+    [Required] public ChainLinkStatus Status { get; set; } = ChainLinkStatus.Pending;
         
     [Required]
     public int OrderIndex { get; set; }

@@ -81,7 +81,8 @@ export class LMStudioProvider implements ILLMProvider {
       })),
       temperature: request.temperature ?? 0.7,
       // max_tokens: request.maxTokens ?? 500,
-      stream: false
+      stream: false,
+			enable_thinking: true
     };
 
 		try {

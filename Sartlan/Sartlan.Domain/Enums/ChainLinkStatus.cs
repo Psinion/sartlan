@@ -2,8 +2,8 @@
 
 public enum ChainLinkStatus
 {
-    pending,
-    translating,
-    completed,
-    error
+    Pending,
+    Translating,
+    Completed,
+    Error
 }
