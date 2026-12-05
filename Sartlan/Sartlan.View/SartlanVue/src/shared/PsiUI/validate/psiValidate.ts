@@ -1,4 +1,4 @@
-import { inject, ref, watch } from "vue";
+import { inject, ref, watch, type Ref } from "vue";
 
 export type MaybeArray<T> = T | T[];
 export type MaybePromise<T> = T | Promise<T>;
@@ -14,7 +14,8 @@ type PsiValidationSettings<TValue> = {
 };
 
 export function usePsiValidation<TValue>(rules: TRuleExpression<TValue>, settings: PsiValidationSettings<TValue>) {
-  const value = ref(settings.initialValue);
+  // Components clear their field with undefined, while rules are written for TValue.
+  const value = ref(settings.initialValue) as Ref<TValue | undefined>;
   const touched = ref(false);
   const errorMessage = ref("");
 
@@ -32,7 +33,7 @@ export function usePsiValidation<TValue>(rules: TRuleExpression<TValue>, setting
 
     if (Array.isArray(rules)) {
       for (const rule of rules) {
-        const result = rule(value.value);
+        const result = rule(value.value as TValue);
 
         if (typeof result === "string") {
           errorMessage.value = result;
@@ -42,7 +43,7 @@ export function usePsiValidation<TValue>(rules: TRuleExpression<TValue>, setting
       }
     }
     else {
-      const result = rules(value.value);
+      const result = rules(value.value as TValue);
 
       if (typeof result === "string") {
         errorMessage.value = result;

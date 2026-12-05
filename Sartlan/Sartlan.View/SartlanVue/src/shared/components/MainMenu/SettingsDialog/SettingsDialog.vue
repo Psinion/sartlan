@@ -81,10 +81,14 @@ const currentOptionsComponent = computed(() => {
 });
 
 function onOpen() {
-  currentProvider.value = providerSettingsStore.currentProvider;
+  currentProvider.value = providerSettingsStore.currentProvider ?? undefined;
 }
 
 const onConfirm = () => {
+  if (!currentProvider.value || !providerSettingsRef.value) {
+    return;
+  }
+
   providerSettingsStore.setSettings(currentProvider.value, providerSettingsRef.value.getData());
 };
 </script>

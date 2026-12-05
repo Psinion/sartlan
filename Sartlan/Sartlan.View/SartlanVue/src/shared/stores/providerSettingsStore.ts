@@ -73,10 +73,9 @@ export const useProviderSettingsStore = defineStore("providerSettings", () => {
 
   const updateSettings = <T extends ProviderType>(provider: T, partialSettings: Partial<ProviderSettingsMap[T]>) => {
     const currentSettings = settings.value[provider] || {} as ProviderSettingsMap[T];
-    setSettings(provider, {
-      ...currentSettings,
-      ...partialSettings
-    });
+
+    // Spreading a generic keyed type widens it, so the merge is asserted back.
+    setSettings(provider, { ...currentSettings, ...partialSettings } as ProviderSettingsMap[T]);
   };
 
   const setCurrentProvider = (provider: ProviderType) => {

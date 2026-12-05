@@ -46,7 +46,7 @@ const props = defineProps({
     default: undefined
   },
   options: {
-    type: Array as PropType<PsiSelectOption[]>,
+    type: Array as PropType<PsiSelectOption<PsiSelectIdentifier>[]>,
     default: null
   },
   label: {
@@ -70,7 +70,7 @@ const emit = defineEmits({
 });
 
 const validateRules = computed(() => {
-  const validateFunctions: PsiValidateFunction<string | undefined>[] = [];
+  const validateFunctions: PsiValidateFunction<PsiSelectIdentifier | undefined>[] = [];
 
   const rules = useValidationRules({});
 

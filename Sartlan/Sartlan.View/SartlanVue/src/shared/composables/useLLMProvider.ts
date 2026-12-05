@@ -20,14 +20,15 @@ export function useLLMProvider() {
       const newProvider = ProviderFactory.create(type);
       newProvider.initialise();
 
-      const isConnected = await newProvider.testConnection();
-      if (isConnected) {
+      const connection = await newProvider.testConnection();
+
+      if (connection.isSuccess()) {
         currentProvider.value = newProvider;
         error.value = null;
         return true;
       }
       else {
-        error.value = `Не удалось подключиться к ${newProvider.getName()}`;
+        error.value = `Не удалось подключиться к ${newProvider.getName()}: ${connection.error.message}`;
         return false;
       }
     }
@@ -39,10 +40,23 @@ export function useLLMProvider() {
 
   const testConnection = async (type?: ProviderType): Promise<boolean> => {
     const providerType = type ?? providerSettingsStore.currentProvider;
+
+    if (!providerType) {
+      error.value = "Провайдер не выбран";
+      return false;
+    }
+
     const provider = ProviderFactory.create(providerType);
     provider.initialise();
 
-    return await provider.testConnection();
+    const connection = await provider.testConnection();
+
+    if (connection.isFailure()) {
+      error.value = connection.error.message;
+      return false;
+    }
+
+    return true;
   };
 
 	const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -88,6 +102,11 @@ export function useLLMProvider() {
   watch(() => providerSettingsStore.currentProvider, () => autoConnect());
 
   const autoConnect = async () => {
+    if (!providerSettingsStore.currentProvider) {
+      currentProvider.value = null;
+      return;
+    }
+
     await switchProvider(providerSettingsStore.currentProvider);
   };
 

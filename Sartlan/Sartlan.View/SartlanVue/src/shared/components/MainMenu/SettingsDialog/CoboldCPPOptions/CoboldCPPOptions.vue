@@ -15,12 +15,12 @@ import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.
 
 const providerSettingsStore = useProviderSettingsStore();
 
-const coboldCppApiURL = ref<string | undefined>("");
+const coboldCppApiURL = ref<string>("");
 
 onMounted(() => {
   const settings = providerSettingsStore.getSettings("coboldcpp");
 
-  coboldCppApiURL.value = settings?.apiUrl;
+  coboldCppApiURL.value = settings?.apiUrl ?? "";
 });
 
 function getData(): CoboldCppSettings {

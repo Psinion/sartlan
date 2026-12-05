@@ -4,6 +4,10 @@ import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
 import { trimTrailingSlash } from "./baseUrl.ts";
 
+interface ICoboldGenerateResponse {
+  results?: Array<{ text?: string }>;
+}
+
 export class CoboldCppProvider implements ILLMProvider {
   private requestor = createRequestor();
   private providerSettingsStore = useProviderSettingsStore();
@@ -71,9 +75,9 @@ export class CoboldCppProvider implements ILLMProvider {
     };
 
 		try {
-			const response = await this.requestor.post(`/api/v1/generate`, payload);
+			const response = await this.requestor.post(`/api/v1/generate`, payload) as ICoboldGenerateResponse;
 
-			return Result.success({ text: response.results[0]?.text ?? "" });
+			return Result.success({ text: response?.results?.[0]?.text ?? "" });
 		}
 		catch (error) {
 			return Result.failure(`Ошибка генерации (CoboldCpp): ${error instanceof Error ? error.message : "сервер недоступен"}`);

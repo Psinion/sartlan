@@ -229,7 +229,10 @@ export abstract class Result {
     try {
       const results = await Promise.all(promises);
 
-      const errors = results.filter(r => !r.success).map(r => r.error);
+      const errors = results
+        .filter(r => !r.success)
+        .map(r => r.error)
+        .filter((error): error is IOperationError => error !== undefined);
 
       if (errors.length > 0) {
         return new FailureResult({
@@ -244,7 +247,7 @@ export abstract class Result {
       return Result.success(values) as OperationResult<T>;
     }
     catch (e) {
-      return Result.failure(e instanceof Error ? e.message : e);
+      return Result.failure(e instanceof Error ? e.message : String(e));
     }
   }
 

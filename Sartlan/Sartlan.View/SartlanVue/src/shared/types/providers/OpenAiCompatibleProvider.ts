@@ -52,10 +52,7 @@ export abstract class OpenAiCompatibleProvider implements ILLMProvider {
   protected abstract getDefaultApiUrl(): string;
 
   // Provider specific request fields: sampling knobs and vendor extensions.
-  // The base class ignores the request and sends nothing extra.
-  protected buildRequestParameters(request: ILLMRequest): Record<string, unknown> {
-    return {};
-  }
+  protected abstract buildRequestParameters(request: ILLMRequest): Record<string, unknown>;
 
   public initialise(): void {
     this.configuredApiUrl = this.readSettings()?.apiUrl ?? "";
@@ -135,10 +132,10 @@ export abstract class OpenAiCompatibleProvider implements ILLMProvider {
         model: response?.model,
         usage: response?.usage
           ? {
-            promptTokens: response.usage.prompt_tokens ?? 0,
-            completionTokens: response.usage.completion_tokens ?? 0,
-            totalTokens: response.usage.total_tokens ?? 0
-          }
+              promptTokens: response.usage.prompt_tokens ?? 0,
+              completionTokens: response.usage.completion_tokens ?? 0,
+              totalTokens: response.usage.total_tokens ?? 0
+            }
           : undefined
       });
     }
