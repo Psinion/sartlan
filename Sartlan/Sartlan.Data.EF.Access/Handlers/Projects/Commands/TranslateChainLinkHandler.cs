@@ -130,7 +130,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
             }
         }
 
-        var translation = CleanTranslation(answer.Value!.Text);
+        var translation = ModelAnswer.Clean(answer.Value!.Text);
 
         var verdict = TranslationChecks.Verify(
             Subject(project, sourceText, translation, predecessor, answer.Value!.FinishReason),
@@ -160,7 +160,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
             {
                 reattempted = true;
 
-                translation = CleanTranslation(repair.Value!.Text);
+                translation = ModelAnswer.Clean(repair.Value!.Text);
 
                 verdict = TranslationChecks.Verify(
                     Subject(project, sourceText, translation, predecessor, repair.Value!.FinishReason),
@@ -184,7 +184,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
 
             if (edit.IsSuccess)
             {
-                var edited = CleanTranslation(edit.Value!.Text);
+                var edited = ModelAnswer.Clean(edit.Value!.Text);
 
                 var verdictOfEdit = TranslationChecks.Verify(
                     Subject(project, sourceText, edited, predecessor, edit.Value!.FinishReason),
@@ -275,17 +275,6 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
             + "и не добавляй пояснений."));
 
         return messages;
-    }
-
-    // Reasoning models emit their chain of thought before the answer; everything up to the
-    // last channel marker is not part of the translation.
-    private static string CleanTranslation(string text)
-    {
-        var markerIndex = text.LastIndexOf("<channel|>", StringComparison.Ordinal);
-
-        return markerIndex < 0
-            ? text.Trim()
-            : text[(markerIndex + "<channel|>".Length)..].Trim();
     }
 
     private static void MarkAs(ChainLink chainLink, ChainLinkStatus status)

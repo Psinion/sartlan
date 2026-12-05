@@ -90,6 +90,30 @@ public class ChainLinksController : ControllerBase
         return Ok(response.Value);
     }
     
+    // A person selected a stretch of a Translation and asks for another version of it. Nothing is
+    // stored: the answer is a Variant, and applying it is an ordinary hand edit.
+    [HttpPost("{chainLinkId}/rewrite")]
+    public async Task<ActionResult<RewriteResultDto>> RewriteChainLink(long chainLinkId, RewriteChainLinkCommand request)
+    {
+        request.ChainLinkId = chainLinkId;
+
+        var handler = handlerFactory.GetHandler<IRewriteChainLinkHandler>();
+
+        var response = await handler.Handle(request, HttpContext.RequestAborted);
+
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+
+        if (!response.IsSuccess)
+        {
+            return BadRequest(response.Error);
+        }
+
+        return Ok(response.Value);
+    }
+
     // A person has read the Verdict and accepts the Translation: the link leaves Review, its text and
     // its findings untouched. Deleting the dismissal sends the link back into Review.
     [HttpPost("{chainLinkId}/dismiss")]

@@ -9,14 +9,6 @@ namespace Sartlan.Application.Prompting;
 // the tail for material to translate.
 public static class TranslationPrompt
 {
-    private const string GlossaryRule =
-        "Переводи термины из <glossary> только так, как указано в нём.";
-
-    private const string ContextTailRule =
-        "<context_previous> — это конец уже переведённого фрагмента, который стоит прямо перед "
-        + "текущим. Не переводи его, не пересказывай и не продолжай. Используй его только для того, "
-        + "чтобы в переводе совпали род, имена, время, обращение и стиль.";
-
     public static IReadOnlyList<LlmMessage> Build(
         Project project,
         ChainLink? predecessor,
@@ -63,12 +55,12 @@ public static class TranslationPrompt
 
         if (glossary is not null)
         {
-            parts.Add("<glossary>\n" + glossary + "\n</glossary>\n\n" + GlossaryRule);
+            parts.Add("<glossary>\n" + glossary + "\n</glossary>\n\n" + PromptRules.Glossary);
         }
 
         if (hasContextTail)
         {
-            parts.Add(ContextTailRule);
+            parts.Add(PromptRules.ContextTail);
         }
 
         return parts.Count == 0 ? null : string.Join("\n\n", parts);
