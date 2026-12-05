@@ -1,0 +1,26 @@
+# Line endings are decided by Git, not by each machine's core.autocrlf:
+# text files are stored with LF in the repository and checked out with the
+# platform's native endings.
+* text=auto
+
+# Visual Studio edits solutions with CRLF.
+*.sln text eol=crlf
+
+# Never rewrite binary payloads.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.otf binary
+*.ttf binary
+*.woff binary
+*.woff2 binary
+*.db binary
+*.sqlite binary
+*.dll binary
+*.exe binary
+*.pdb binary
+*.so binary
+*.dylib binary
+*.gguf binary
