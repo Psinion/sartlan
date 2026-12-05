@@ -25,7 +25,9 @@ public class Startup
     {
         services.AddCors(options =>
         {
-            var origins = configuration.GetValue<string>("AllowedOrigins");
+            // Without appsettings.json (wrong working directory) the value is null and
+            // AddDefaultPolicy would fail with an unhelpful ArgumentNullException.
+            var origins = configuration.GetValue<string>("AllowedOrigins") ?? "*";
             options.AddDefaultPolicy(builder =>
             {
                 builder.WithOrigins(origins)

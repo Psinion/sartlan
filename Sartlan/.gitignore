@@ -138,3 +138,6 @@ _NCrunch*
 
 # Static files
 /Sartlan.View/wwwroot
+
+# Local app data (SQLite)
+/Sartlan.View/data
