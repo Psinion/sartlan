@@ -125,7 +125,7 @@ public class OpenAiCompatibleClient : ModelServerClient, ILLMClient
 
         if (!answer.TryGetProperty("choices", out var choices) || choices.GetArrayLength() == 0)
         {
-            return OperationError.Failure("empty_completion", "Модельный сервер не вернул вариантов ответа");
+            return OperationError.Failure(CompletionFailure.Empty, "Модельный сервер не вернул вариантов ответа");
         }
 
         var choice = choices[0];
@@ -141,7 +141,7 @@ public class OpenAiCompatibleClient : ModelServerClient, ILLMClient
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            return OperationError.Failure("empty_completion", "Модельный сервер вернул пустой перевод");
+            return OperationError.Failure(CompletionFailure.Empty, "Модельный сервер вернул пустой перевод");
         }
 
         // "length" means the answer was cut off at the token ceiling, so the translation is only

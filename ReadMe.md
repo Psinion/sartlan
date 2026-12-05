@@ -97,6 +97,15 @@ The tail is what gets cut when the window is tight, never the text being transla
 at paragraph and sentence boundaries, so a link is usually shorter than 2000 characters and almost
 never starts mid-sentence.
 
+### Retries and stopping
+
+One link is one request from the API, and Sartlan repeats it up to three times when the server never
+answered it — was not reachable, was too slow, or answered with nothing. Then the checks run, and a
+finding the model can fix earns one Repair Pass. A link that still fails goes back to *Pending*: there
+is no error state to clean up, and the run stops with a toast saying why. **Остановить** stops a run —
+the request in flight is aborted and the link returns to *Pending* — and starting the app again clears
+any link left *Translating*.
+
 ### Launching llama.cpp
 
 The app cannot raise the ceiling the server was started with, so start `llama-server` with

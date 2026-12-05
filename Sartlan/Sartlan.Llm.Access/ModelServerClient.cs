@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Sartlan.Application.Data.Providers;
 using Sartlan.Application.OperationResults;
 
 namespace Sartlan.Llm.Access;
@@ -57,15 +58,21 @@ public abstract class ModelServerClient
 
             return document.RootElement.Clone();
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The reader stopped the run: the server did nothing wrong, and the request must not be
+            // repeated.
+            return OperationError.Failure(CompletionFailure.Cancelled, "Перевод прерван");
+        }
+        catch (OperationCanceledException)
         {
             return OperationError.Failure(
-                "model_server_timeout",
+                CompletionFailure.Timeout,
                 $"Модельный сервер не ответил за {Options.RequestTimeout:hh\\:mm\\:ss}");
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException or TaskCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or JsonException)
         {
-            return OperationError.Failure("model_server_unreachable", exception.Message);
+            return OperationError.Failure(CompletionFailure.Unreachable, exception.Message);
         }
     }
 

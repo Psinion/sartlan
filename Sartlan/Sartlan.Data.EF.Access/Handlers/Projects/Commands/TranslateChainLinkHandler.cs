@@ -8,6 +8,7 @@ using Sartlan.Application.Mappings.Projects;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
+using Sartlan.Application.OperationResults.Base;
 using Sartlan.Application.Prompting;
 using Sartlan.Application.Validation;
 using Sartlan.Domain.Entities.Projects;
@@ -19,6 +20,9 @@ namespace Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 // server is only ever reached from the backend.
 public class TranslateChainLinkHandler : ITranslateChainLinkHandler
 {
+    // How often the very same request is sent when it never produced an answer.
+    private const int Attempts = 3;
+
     private readonly IUnitOfWork unitOfWork;
     private readonly IChainLinksRepository chainLinksRepository;
     private readonly IProjectsRepository projectsRepository;
@@ -95,33 +99,46 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
 
         var startedAt = DateTime.UtcNow;
 
-        var completion = await client.Value!.CompleteAsync(
-            new LlmCompletionRequest(
-                provider.Type,
-                provider.ApiUrl,
-                provider.Model,
-                TranslationPrompt.Build(project, predecessor, sourceText, provider.ContextTailBudgetChars),
-                provider.Parameters),
-            cancellationToken);
+        // Built once: every Attempt sends a byte-identical request, so a repeated failure means the
+        // model, not the wording, was the problem.
+        var messages = TranslationPrompt.Build(project, predecessor, sourceText, provider.ContextTailBudgetChars);
 
-        if (!completion.IsSuccess)
+        OperationResult<LlmCompletion> answer = default;
+
+        for (var attempt = 1; ; attempt++)
         {
-            MarkAs(chainLink, ChainLinkStatus.Error);
+            answer = await client.Value!.CompleteAsync(
+                new LlmCompletionRequest(
+                    provider.Type,
+                    provider.ApiUrl,
+                    provider.Model,
+                    messages,
+                    provider.Parameters),
+                cancellationToken);
 
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            if (answer.IsSuccess)
+            {
+                break;
+            }
 
-            return new OperationResult<ChainLinkDto>(completion.Error);
+            // A stopped run is not retried, and neither is a failure that repeating cannot cure.
+            if (cancellationToken.IsCancellationRequested
+                || attempt >= Attempts
+                || !CompletionFailure.IsRetryable(answer.Error.Code))
+            {
+                return await GiveUp(chainLink, answer.Error);
+            }
         }
 
-        var translation = CleanTranslation(completion.Value!.Text);
+        var translation = CleanTranslation(answer.Value!.Text);
 
         var verdict = TranslationChecks.Verify(
-            Subject(project, sourceText, translation, predecessor, completion.Value!.FinishReason),
+            Subject(project, sourceText, translation, predecessor, answer.Value!.FinishReason),
             switchedOff);
 
         // One Repair Pass: the checks say in words what is wrong, and the model gets one more try at
         // it. A finding the model cannot fix by answering again — a cut-off answer — is not repeated.
-        if (verdict.NeedsRepair)
+        if (verdict.NeedsRepair && !cancellationToken.IsCancellationRequested)
         {
             var repair = await client.Value!.CompleteAsync(
                 new LlmCompletionRequest(
@@ -145,6 +162,12 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
             }
         }
 
+        // The run may have been stopped while the Repair Pass was running.
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return await GiveUp(chainLink, OperationError.Failure(CompletionFailure.Cancelled, "Перевод прерван"));
+        }
+
         chainLink.Translate = translation;
         chainLink.Verdict = verdict.IsEmpty ? null : verdict.ToJson();
         chainLink.IsReviewed = false;
@@ -155,6 +178,19 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return chainLink.ToDto();
+    }
+
+    // A run that gives up leaves the link Pending with the Translation it already had: the reason is
+    // the error the caller reads as a toast, never a state stored on the link.
+    private async Task<OperationResult<ChainLinkDto>> GiveUp(ChainLink chainLink, IOperationError error)
+    {
+        MarkAs(chainLink, ChainLinkStatus.Pending);
+
+        // The caller's token is the one that was cancelled when a reader stopped the run, and this
+        // write still has to land.
+        await unitOfWork.SaveChangesAsync(CancellationToken.None);
+
+        return new OperationResult<ChainLinkDto>(error);
     }
 
     private static TranslationSubject Subject(

@@ -3,10 +3,11 @@ using System.Text.Json.Serialization;
 using Sartlan.Application.Data;
 using Sartlan.Application.DTOs.Projects;
 using Sartlan.Application.OperationResults;
-using Sartlan.Domain.Enums;
 
 namespace Sartlan.Application.Modules.Projects.Commands;
 
+// What a person may change by hand. Translation State and Duration belong to the backend: an edit
+// moves them, it is never told what they are.
 public record UpdateChainLinkCommand : ICommand<OperationResult<ChainLinkDto>>
 {
     [JsonIgnore]
@@ -18,8 +19,4 @@ public record UpdateChainLinkCommand : ICommand<OperationResult<ChainLinkDto>>
     public string? Original { get; init; }
     
     public string? Translate { get; init; }
-
-    public ChainLinkStatus Status { get; init; } = ChainLinkStatus.Pending;
-    
-    public long? Duration { get; init; }
 }

@@ -63,8 +63,8 @@ export const useProjectsStore = defineStore("projects", () => {
   }
 
   // One translation request: the backend asks the model server and stores the result.
-  async function translateChainLink(chainLinkId: number): Promise<OperationResult<IProjectChainLink>> {
-    return await chainLinksService.translateChainLink(chainLinkId);
+  async function translateChainLink(chainLinkId: number, signal?: AbortSignal): Promise<OperationResult<IProjectChainLink>> {
+    return await chainLinksService.translateChainLink(chainLinkId, signal);
   }
 
   // Dismissing only moves the link in or out of Review.

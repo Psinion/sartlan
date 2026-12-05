@@ -44,10 +44,11 @@ class ChainLinksService extends ServiceBase {
     }
   }
 
-  // The backend reaches the model server, stores the translation and its duration.
-  async translateChainLink(chainLinkId: number): Promise<OperationResult<IProjectChainLink>> {
+  // The backend reaches the model server, repeats a failed request and stores the translation with
+  // its duration. The signal lets a reader stop the run — the link goes back to Pending there.
+  async translateChainLink(chainLinkId: number, signal?: AbortSignal): Promise<OperationResult<IProjectChainLink>> {
     try {
-      const result = await this.requestor.post(`api/chainLinks/${chainLinkId}/translate`, null) as IProjectChainLink;
+      const result = await this.requestor.post(`api/chainLinks/${chainLinkId}/translate`, null, signal) as IProjectChainLink;
       return Result.success(result);
     }
     catch (error) {

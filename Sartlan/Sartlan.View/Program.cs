@@ -22,6 +22,7 @@ class Program
         CreateHostBuilder(args)
             .Build()
             .MigrateDatabase<MainDbContext>()
+            .ResetInterruptedTranslations()
             .StartAsync();
         
         // The appUrl is set to the local development server when in debug mode.

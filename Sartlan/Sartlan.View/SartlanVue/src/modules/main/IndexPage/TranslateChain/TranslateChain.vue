@@ -51,6 +51,14 @@
         >
           Начать перевод
         </PsiButton>
+        <PsiButton
+          v-if="isRunActive"
+          variant="secondary"
+          size="small"
+          @click="stopRun"
+        >
+          Остановить
+        </PsiButton>
       </div>
     </div>
 
@@ -144,7 +152,7 @@
             variant="primary"
             size="small"
             :loading="selectedLink.isLoading"
-            :disabled="selectedLink.isLoading || !selectedLink.original"
+            :disabled="selectedLink.isLoading || isRunActive || !selectedLink.original"
             @click="onTranslateSingleClick"
           >
             {{ selectedLink.isLoading ? 'Перевод...' : 'Перевести звено' }}
@@ -270,8 +278,11 @@ async function onDismissVerdictClick(link: IProjectChainLink) {
   });
 }
 
-// Столько попыток перевести одно звено, дальше цепочка останавливается
-const translateAttempts = 2;
+// Один заход перевода: у него есть контроллер, чтобы кнопка «Остановить» оборвала и текущий
+// запрос, и остаток цепочки.
+const runController = ref<AbortController | null>(null);
+
+const isRunActive = computed(() => runController.value !== null);
 
 const selectedLink = computed(() => {
   if (!selectedLinkId.value) return null;
@@ -330,9 +341,7 @@ async function saveCurrentLink() {
   await updateChainLink(link.id, {
     original: link.original ?? null,
     translate: link.translate ?? null,
-    status: link.translate ? ChainLinkStatus.Completed : ChainLinkStatus.Pending,
-    orderIndex: link.orderIndex,
-    duration: link.duration
+    orderIndex: link.orderIndex
   });
 }
 
@@ -369,9 +378,9 @@ async function loadChainsByProject() {
   });
 }
 
-// Перевод одного звена: две попытки, дальше звено остаётся с ошибкой.
-// Статусы, длительность и очистка перевода — на бэкенде, список только отражает ответ.
-async function translateLink(link: IProjectChainLink): Promise<boolean> {
+// Одно звено — один запрос: попытки, повторный проход и проверка живут на бэкенде. Не переведённое
+// звено бэкенд возвращает в Pending, список показывает то же самое.
+async function translateLink(link: IProjectChainLink, signal: AbortSignal): Promise<boolean> {
   if (!link.original || link.isLoading) {
     return false;
   }
@@ -379,54 +388,77 @@ async function translateLink(link: IProjectChainLink): Promise<boolean> {
   link.isLoading = true;
   link.status = ChainLinkStatus.Translating;
 
-  for (let attempt = 1; attempt <= translateAttempts; attempt++) {
-    const result = await projectsStore.translateChainLink(link.id);
+  const result = await projectsStore.translateChainLink(link.id, signal);
 
-    if (result.isSuccess()) {
-      const translated = result.value;
+  link.isLoading = false;
 
-      link.translate = translated.translate;
-      link.status = translated.status;
-      link.duration = translated.duration;
-      link.verdict = translated.verdict;
-      link.isReviewed = translated.isReviewed;
-      link.updatedAt = translated.updatedAt;
-      link.isLoading = false;
+  if (result.isSuccess()) {
+    const translated = result.value;
 
-      return true;
-    }
+    link.translate = translated.translate;
+    link.status = translated.status;
+    link.duration = translated.duration;
+    link.verdict = translated.verdict;
+    link.isReviewed = translated.isReviewed;
+    link.updatedAt = translated.updatedAt;
 
-    toaster.error(`Ошибка перевода (попытка ${attempt} из ${translateAttempts}):`, result.error.message);
+    return true;
   }
 
-  // Бэкенд уже записал состояние ошибки в базу.
-  link.status = ChainLinkStatus.Error;
-  link.isLoading = false;
+  link.status = ChainLinkStatus.Pending;
+
+  // Обрыв по кнопке «Остановить» — не ошибка, сообщать о ней не нужно.
+  if (!signal.aborted) {
+    toaster.error("Не удалось перевести звено:", result.error.message);
+  }
 
   return false;
 }
 
+// Кнопка остановки: обрывает текущий запрос, и цикл больше не берёт следующие звенья.
+function stopRun() {
+  runController.value?.abort();
+}
+
 // Перевод выбранного звена
 async function onTranslateSingleClick() {
-  if (!selectedLink.value) return;
-  await translateLink(selectedLink.value);
+  if (!selectedLink.value || isRunActive.value) return;
+
+  const controller = new AbortController();
+  runController.value = controller;
+
+  await translateLink(selectedLink.value, controller.signal);
+
+  runController.value = null;
 }
 
 async function onTranslateAllClick() {
-  if (translateAllLoading.value) return;
+  if (isRunActive.value) return;
+
+  const controller = new AbortController();
+  runController.value = controller;
 
   translateAllLoading.value = true;
 
   const linksToTranslate = [...untranslatedLinks.value];
 
   for (const link of linksToTranslate) {
-    if (!link.translate && !link.isLoading && !(await translateLink(link))) {
-      toaster.error("Перевод цепочки остановлен.");
+    if (controller.signal.aborted) break;
+
+    if (!link.translate && !link.isLoading && !(await translateLink(link, controller.signal))) {
+      if (controller.signal.aborted) {
+        toaster.neutral("Перевод остановлен");
+      }
+      else {
+        toaster.error("Перевод цепочки остановлен.");
+      }
+
       break;
     }
   }
 
   translateAllLoading.value = false;
+  runController.value = null;
 }
 
 // Обрезка текста для предпросмотра
@@ -449,8 +481,6 @@ async function clearAllChains() {
       await updateChainLink(link.id, {
         original: "",
         translate: "",
-        duration: null,
-        status: ChainLinkStatus.Pending,
         orderIndex: link.orderIndex
       });
     }

@@ -16,8 +16,7 @@ export enum ChainLinkStatus
 {
   Pending = 0,
   Translating = 1,
-  Completed = 2,
-  Error = 3
+  Completed = 2
 }
 
 export enum TranslationCheckSeverity

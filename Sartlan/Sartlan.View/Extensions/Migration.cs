@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Sartlan.Data.EF.Access.Contexts;
+using Sartlan.Domain.Enums;
 
 namespace Sartlan.View.Extensions;
 
@@ -22,6 +24,23 @@ public static class Migration
                 //logger.LogError(ex, "An error occurred while migrating the database.");
             }
         }
+        return webHost;
+    }
+
+    // Nothing is translating when the app starts. A link left Translating belongs to a request that
+    // was interrupted, and a link stored as the retired Error state is not in a Translation State at
+    // all — both go back to Pending, so a restart never leaves the Chain stuck.
+    public static IHost ResetInterruptedTranslations(this IHost webHost)
+    {
+        using var scope = webHost.Services.CreateScope();
+
+        var db = scope.ServiceProvider.GetRequiredService<MainDbContext>();
+
+        var pending = (int)ChainLinkStatus.Pending;
+        var completed = (int)ChainLinkStatus.Completed;
+
+        db.Database.ExecuteSqlRaw($"UPDATE ChainLinks SET Status = {pending} WHERE Status <> {completed}");
+
         return webHost;
     }
 }

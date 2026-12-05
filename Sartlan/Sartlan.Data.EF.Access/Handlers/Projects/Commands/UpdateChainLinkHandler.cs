@@ -8,6 +8,7 @@ using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
 using Sartlan.Application.Validation;
 using Sartlan.Domain.Entities.Projects;
+using Sartlan.Domain.Enums;
 
 namespace Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 
@@ -43,11 +44,16 @@ public class UpdateChainLinkHandler : IUpdateChainLinkHandler
         chain.OrderIndex = request.OrderIndex;
         chain.Original = request.Original;
         chain.Translate = request.Translate;
-        chain.Status = request.Status;
-        chain.Duration = request.Duration;
 
         if (translationChanged)
         {
+            // An edited link moves its own state: no Translation means it is waiting again, and a
+            // Duration only exists for the Translation that produced it.
+            chain.Status = string.IsNullOrWhiteSpace(chain.Translate)
+                ? ChainLinkStatus.Pending
+                : ChainLinkStatus.Completed;
+
+            chain.Duration = string.IsNullOrWhiteSpace(chain.Translate) ? null : chain.Duration;
             chain.IsReviewed = false;
             chain.UpdatedAt = DateTime.UtcNow;
             chain.Verdict = await VerdictOfEdited(chain, cancellationToken);

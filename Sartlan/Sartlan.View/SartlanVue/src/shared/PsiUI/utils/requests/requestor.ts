@@ -34,6 +34,8 @@ export interface IRequestData {
   query?: TRequestQuery;
   body?: TRequestBody;
   headers?: TRequestHeaders;
+  // Aborts a request that is already running — a long translation needs a Stop control.
+  signal?: AbortSignal;
 }
 
 export interface IPreparedRequest {
@@ -88,44 +90,50 @@ export class PsiRequestor {
 
   public async get(
     path: string,
-    query?: TRequestQuery
+    query?: TRequestQuery,
+    signal?: AbortSignal
   ): Promise<TRequestBody> {
-    return this.request("GET", path, { query });
+    return this.request("GET", path, { query, signal });
   }
 
   public async head(
     path: string,
-    query?: TRequestQuery
+    query?: TRequestQuery,
+    signal?: AbortSignal
   ): Promise<TRequestBody> {
-    return this.request("HEAD", path, { query });
+    return this.request("HEAD", path, { query, signal });
   }
 
   public async post(
     path: string,
-    body: TRequestBody
+    body: TRequestBody,
+    signal?: AbortSignal
   ): Promise<TRequestBody> {
-    return this.request("POST", path, { body });
+    return this.request("POST", path, { body, signal });
   }
 
   public async put(
     path: string,
-    body?: TRequestBody
+    body?: TRequestBody,
+    signal?: AbortSignal
   ): Promise<TRequestBody> {
-    return this.request("PUT", path, { body });
+    return this.request("PUT", path, { body, signal });
   }
 
   public async delete(
     path: string,
-    query?: TRequestQuery
+    query?: TRequestQuery,
+    signal?: AbortSignal
   ): Promise<TRequestBody> {
-    return this.request("DELETE", path, { query });
+    return this.request("DELETE", path, { query, signal });
   }
 
   public async patch(
     path: string,
-    body?: TRequestBody
+    body?: TRequestBody,
+    signal?: AbortSignal
   ): Promise<TRequestBody> {
-    return this.request("PATCH", path, { body });
+    return this.request("PATCH", path, { body, signal });
   }
 
   private async request(method: TMethodType, path: string, data?: IRequestData): Promise<TRequestBody> {
@@ -149,6 +157,7 @@ export class PsiRequestor {
 
     request.options.body = preparedBody?.body;
     request.options.headers = preparedHeaders;
+    request.options.signal = data?.signal;
 
     if (this._hasMiddlewaresRequest) {
       this._middlewaresRequests.forEach(async (middlewareFn) => {
@@ -267,7 +276,6 @@ export class PsiRequestor {
         .catch((error) => {
           // TODO: DI
           reject(error);
-          throw error;
         });
     });
     return promise;
