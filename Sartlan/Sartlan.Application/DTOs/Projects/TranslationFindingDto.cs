@@ -10,4 +10,7 @@ public class TranslationFindingDto
     public string Message { get; set; } = string.Empty;
 
     public TranslationCheckSeverity Severity { get; set; }
+
+    // Where in the Translation to look, quoted from it verbatim; empty when the finding has no place.
+    public List<string> Excerpts { get; set; } = [];
 }

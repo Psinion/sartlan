@@ -88,4 +88,70 @@ public class GlossaryTextTests
     {
         Assert.Null(GlossaryText.Write([new GlossaryEntry("сигма", [])]));
     }
+
+    [Fact]
+    public void Reads_the_note_a_person_writes_after_the_renderings()
+    {
+        var entries = GlossaryText.Read("Странник = Странник | Скиталец # он, не склоняется");
+
+        Assert.Equal("он, не склоняется", entries[0].Note);
+        Assert.Equal(["Странник", "Скиталец"], entries[0].Renderings);
+    }
+
+    [Fact]
+    public void Reads_no_note_for_an_entry_that_carries_none()
+    {
+        Assert.Null(GlossaryText.Read("Странник = Странник")[0].Note);
+        Assert.Null(GlossaryText.Read("Странник = Странник #")[0].Note);
+    }
+
+    [Fact]
+    public void Keeps_a_note_written_as_json_and_writes_it_back()
+    {
+        var entries = GlossaryText.Read(
+            """
+            [{"term":"Странник","renderings":["Странник"],"note":"он, персонаж мужского пола"}]
+            """);
+
+        Assert.Equal("он, персонаж мужского пола", entries[0].Note);
+
+        var written = GlossaryText.Write(entries)!;
+
+        Assert.Equal("он, персонаж мужского пола", GlossaryText.Read(written)[0].Note);
+    }
+
+    [Fact]
+    public void Renders_the_note_on_the_same_line_as_the_term()
+    {
+        var rendered = GlossaryText.Render([
+            new GlossaryEntry("Странник", ["Странник", "Скиталец"], true, "он, не склоняется")
+        ]);
+
+        Assert.Equal("Странник = Странник | Скиталец # он, не склоняется", rendered);
+    }
+
+    [Fact]
+    public void Keeps_a_note_to_one_line_of_advice()
+    {
+        var entries = GlossaryText.Read(
+            "[{\"term\":\"сигма\",\"renderings\":[\"сигма\"],\"note\":\"первая\\nвторая\"}]");
+
+        Assert.Equal("первая вторая", entries[0].Note);
+
+        var longNote = new string('с', GlossaryText.MaxNoteChars + 50);
+
+        entries = GlossaryText.Read($"сигма = сигма # {longNote}");
+
+        Assert.Equal(GlossaryText.MaxNoteChars, entries[0].Note!.Length);
+    }
+
+    [Fact]
+    public void Keeps_the_first_note_when_a_term_is_written_twice()
+    {
+        var entries = GlossaryText.Read("странник = скиталец # он\nстранник = бродяга # она");
+
+        Assert.Single(entries);
+        Assert.Equal(["скиталец", "бродяга"], entries[0].Renderings);
+        Assert.Equal("он", entries[0].Note);
+    }
 }

@@ -19,8 +19,15 @@ public sealed record TranslationVerdict(IReadOnlyList<TranslationFinding> Findin
     public bool NeedsRepair
         => Findings.Any(finding => finding.Severity == TranslationCheckSeverity.Violation && finding.Repairable);
 
+    // What a Repair Pass is told, in words. A finding that can point at the text it found names the
+    // place too: a model that has to guess which of its sentences was meant fixes the wrong one.
     public IEnumerable<string> Complaints
-        => Findings.Select(finding => finding.Message);
+        => Findings.Select(
+            finding => finding.Excerpts is not { Count: > 0 }
+                ? finding.Message
+                : finding.Message
+                  + " Вот как это выглядит в переводе: "
+                  + string.Join("; ", finding.Excerpts.Select(excerpt => "«" + excerpt + "»")) + ".");
 
     public string ToJson() => JsonSerializer.Serialize(Findings);
 

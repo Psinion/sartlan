@@ -17,7 +17,10 @@ public sealed record TranslationFinding(
     string Message,
     TranslationCheckSeverity Severity,
     // False when asking the model again cannot help, because the answer was cut by the token ceiling.
-    bool Repairable = true);
+    bool Repairable = true,
+    // Where in the Translation to look: stretches quoted from it verbatim, null when the finding is
+    // about the whole link or about something the Translation does not contain.
+    IReadOnlyList<string>? Excerpts = null);
 
 // Everything a check looks at for one ChainLink.
 public sealed record TranslationSubject(
@@ -69,7 +72,11 @@ public static class TranslationChecks
 // Lower case, no punctuation, no line breaks: enough for comparing text that a model reworded.
 internal static class PlainText
 {
-    public static string? Normalize(string? text)
+    public static string? Normalize(string? text) => Map(text)?.Text;
+
+    // The normalized form plus, for every character of it, the place in the raw text it came from.
+    // A check compares normalized text but has to quote raw text, and this is what lets it go back.
+    public static Normalized? Map(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -77,21 +84,46 @@ internal static class PlainText
         }
 
         var builder = new System.Text.StringBuilder(text.Length);
+        var origins = new List<int>(text.Length);
 
-        foreach (var symbol in text)
+        for (var at = 0; at < text.Length; at++)
         {
+            var symbol = text[at];
+
             if (char.IsLetterOrDigit(symbol))
             {
                 builder.Append(char.ToLowerInvariant(symbol));
+                origins.Add(at);
             }
             else if (builder.Length > 0 && builder[^1] != ' ')
             {
                 // Punctuation and line breaks are separators here, never content, and a run of them
                 // collapses into one space so the words keep their shape.
                 builder.Append(' ');
+                origins.Add(at);
             }
         }
 
-        return builder.ToString().Trim();
+        // The ends are trimmed the same way the text always was, and the origin map is trimmed with
+        // them so position n still means the n-th character of Text.
+        var from = 0;
+        var to = builder.Length;
+
+        while (to > from && builder[to - 1] == ' ')
+        {
+            to -= 1;
+        }
+
+        return new Normalized(builder.ToString(from, to - from), origins.ToArray());
+    }
+
+    // Normalized text that remembers where it came from.
+    internal sealed record Normalized(string Text, int[] Origin)
+    {
+        // The raw span that produced the normalized characters [start, start + length).
+        public (int Start, int Length) RawSpan(int start, int length)
+            => length <= 0
+                ? (0, 0)
+                : (Origin[start], Origin[start + length - 1] - Origin[start] + 1);
     }
 }

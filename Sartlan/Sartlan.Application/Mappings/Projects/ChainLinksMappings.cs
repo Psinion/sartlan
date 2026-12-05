@@ -18,15 +18,7 @@ public static class ChainLinksMappings
             Translate = entity.Translate,
             Status = entity.Status,
             Duration = entity.Duration,
-            Verdict = TranslationVerdict.Read(entity.Verdict)
-                .Findings
-                .Select(finding => new TranslationFindingDto
-                {
-                    Code = finding.Code,
-                    Message = finding.Message,
-                    Severity = finding.Severity
-                })
-                .ToList(),
+            Verdict = TranslationVerdict.Read(entity.Verdict).ToDto(),
             IsReviewed = entity.IsReviewed,
             Reattempted = entity.Reattempted,
             CreatedAt = entity.CreatedAt,

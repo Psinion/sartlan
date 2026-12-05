@@ -15,14 +15,19 @@ public sealed class ContextEchoCheck : ITranslationCheck
 
     public TranslationFinding? Check(TranslationSubject subject)
     {
-        if (subject.Translation.Contains("<context_previous>", StringComparison.Ordinal)
-            || subject.Translation.Contains("<previous_translation>", StringComparison.Ordinal))
+        var tag = CarriedTag(subject.Translation);
+
+        if (tag is not null)
         {
             return new TranslationFinding(
-                Code, "В переводе оказались служебные теги контекста.", TranslationCheckSeverity.Violation);
+                Code,
+                "В переводе оказались служебные теги контекста.",
+                TranslationCheckSeverity.Violation,
+                true,
+                Excerpts.Around(subject.Translation, tag.Value));
         }
 
-        var translation = PlainText.Normalize(subject.Translation);
+        var translation = PlainText.Map(subject.Translation);
 
         if (translation is null || string.IsNullOrWhiteSpace(subject.ContextTailTranslation))
         {
@@ -35,13 +40,36 @@ public sealed class ContextEchoCheck : ITranslationCheck
         {
             var probe = PlainText.Normalize(sentence);
 
-            if (probe is not null && probe.Length >= ShortestProbeChars
-                && translation.Contains(probe, StringComparison.Ordinal))
+            if (probe is not null && probe.Length >= ShortestProbeChars)
             {
-                return new TranslationFinding(
-                    Code,
-                    "Перевод повторяет фразу из контекста предыдущего звена.",
-                    TranslationCheckSeverity.Violation);
+                var at = translation.Text.IndexOf(probe, StringComparison.Ordinal);
+
+                if (at >= 0)
+                {
+                    // The match was found in normalized text, and it is quoted from the raw one.
+                    return new TranslationFinding(
+                        Code,
+                        "Перевод повторяет фразу из контекста предыдущего звена.",
+                        TranslationCheckSeverity.Violation,
+                        true,
+                        Excerpts.Around(subject.Translation, translation.RawSpan(at, probe.Length)));
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // A tag the model was told to read came back in its answer.
+    private static (int Start, int Length)? CarriedTag(string translation)
+    {
+        foreach (var tag in new[] { "<context_previous>", "<previous_translation>" })
+        {
+            var at = translation.IndexOf(tag, StringComparison.Ordinal);
+
+            if (at >= 0)
+            {
+                return (at, tag.Length);
             }
         }
 

@@ -5,7 +5,11 @@ namespace Sartlan.Application.Glossary;
 // Approved marks a term a human vouched for. Only approved entries are put in front of the model and
 // enforced by the Translation Checks; a proposed one is stored and shown but binds nobody, which is
 // where terms extracted by a model will land before a person confirms them.
+//
+// The Note says what a rendering cannot say — gender, whether a name declines, when an abbreviation is
+// spelled out. It is advice to the model and travels into the prompt; no Translation Check reads it.
 public sealed record GlossaryEntry(
     string Term,
     IReadOnlyList<string> Renderings,
-    bool Approved = true);
+    bool Approved = true,
+    string? Note = null);

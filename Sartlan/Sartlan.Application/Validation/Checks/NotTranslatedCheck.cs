@@ -17,6 +17,12 @@ public sealed class NotTranslatedCheck : ITranslationCheck
         }
 
         return new TranslationFinding(
-            Code, "Текст вернулся без перевода — совпал с исходным.", TranslationCheckSeverity.Violation);
+            Code,
+            "Текст вернулся без перевода — совпал с исходным.",
+            TranslationCheckSeverity.Violation,
+            true,
+            // The whole link is the finding, so what is quoted is simply its beginning, its middle and
+            // its end.
+            Excerpts.Pieces(subject.Translation));
     }
 }
