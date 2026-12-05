@@ -4,6 +4,10 @@ import pluginVue from "eslint-plugin-vue";
 import stylistic from "@stylistic/eslint-plugin";
 
 export default [
+  {
+    // Flat config has no --ignore-path; ignored folders live here.
+    ignores: ["dist/**", "wwwroot/**", "coverage/**", "node_modules/**"]
+  },
   js.configs.recommended,
   ...ts.configs.recommended,
   ...pluginVue.configs["flat/recommended"],
@@ -15,7 +19,9 @@ export default [
       }
     },
     rules: {
-      "@typescript-eslint/no-unused-vars": "warn",
+      // Unused arguments are structural here: Vue emit validators and the no-op branches
+      // of Result must declare them. Unused variables still are reported.
+      "@typescript-eslint/no-unused-vars": ["warn", { args: "none" }],
       "vue/html-self-closing": ["error", {
         html: {
           void: "always",
