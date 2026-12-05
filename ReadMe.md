@@ -57,6 +57,34 @@ counted under *На проверке* in the chain header — open the link to r
 the text or press *Снять с проверки* to accept it as it stands. Dismissing keeps the findings on the
 link; it only says a person has read them.
 
+### Only the terms a link needs
+
+A request is not shown your whole Glossary: it carries the entries its own link actually mentions, at
+most 30 of them, the most mentioned first. A term counts there even when it stands at the beginning of
+a longer word, so an inflected form still brings its entry along. The `glossary_coverage` check stays
+exact, so it never flags a term the text merely resembles.
+
+### Proposed terms
+
+*Предложить термины* under the Glossary looks for the terms your text keeps repeating — a name that
+comes back, a phrase the author marked with quotes — and asks the model only how each of them should
+read in the translation. Code decides which terms are candidates; the model is never asked to invent
+them. What comes back is listed under the Glossary as *Предложенные термины*: *Подтвердить* moves one
+up into the lines you edit (correct it there before saving), *Убрать* drops it. Nothing a proposal
+says affects a translation or a check until you confirm it, and a proposal for a term you already
+agree to never overwrites your own rendering. Decisions are stored when you press *Сохранить*.
+
+### Editing pass
+
+*Проходы перевода → Слепой редактор* adds one more request to every link: the model rereads the
+finished Russian and fixes gender, jumps between ты and вы, repeated words and calques — without ever
+seeing the source, because a model shown both starts re-translating and loses the terms it had right.
+Only the previous link's translation and your approved terms travel with it, and Thinking is off. The
+same Translation Checks then read the edit: if they find a violation in it, the edit is thrown away and
+the link keeps the translation it had. It is off by default, because it doubles what a link costs. A
+link whose translation came out of a Repair Pass is marked *переведено не с первой попытки* and goes
+into Review even when the checks find nothing left in it.
+
 ## Model server
 
 Translation runs against a model server you start yourself. Pick it in
