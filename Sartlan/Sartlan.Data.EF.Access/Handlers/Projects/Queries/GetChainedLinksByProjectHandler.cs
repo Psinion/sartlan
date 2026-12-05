@@ -21,6 +21,8 @@ public class GetChainedLinksByProjectHandler : IGetChainedLinksByProjectHandler
     {
         var chainLinks = await chainLinksRepository.GetChainLinksReadonly()
             .Where(x => x.ProjectId == request.ProjectId)
+            .OrderBy(x => x.OrderIndex)
+            .ThenBy(x => x.Id)
             .MapChainLinkToDtos()
             .ToListAsync(cancellationToken);
 

@@ -13,6 +13,16 @@ namespace Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 
 public class DivideTextToChainLinksHandler : IDivideTextToChainLinksHandler
 {
+    // A ChainLink is allowed to be shorter than this; exceeding it is what matters.
+    private const int ChunkSizeChars = 2000;
+
+    // Paragraph first, then a sentence end, then a clause, then a word; the empty separator is the
+    // last resort for text that has neither paragraphs nor sentences.
+    private static readonly string[] Separators =
+    [
+        "\n\n", "\n", ". ", "! ", "? ", "; ", ", ", " ", ""
+    ];
+
     private readonly IUnitOfWork unitOfWork;
     private readonly IProjectsRepository projectsRepository;
     private readonly IChainLinksRepository chainLinksRepository;
@@ -28,7 +38,13 @@ public class DivideTextToChainLinksHandler : IDivideTextToChainLinksHandler
         this.chainLinksRepository = chainLinksRepository;
         this.projectsRepository = projectsRepository;
 
-        characterTextSplitter = new RecursiveCharacterTextSplitter(chunkSize: 2000, chunkOverlap: 0);
+        // Cutting mid-sentence is what makes a model mistranslate a chunk, so 2000 is a target and
+        // not a hard cut; the chunk overlap stays zero because the Context Tail carries the link
+        // before instead of repeating part of it.
+        characterTextSplitter = new RecursiveCharacterTextSplitter(
+            separators: Separators,
+            chunkSize: ChunkSizeChars,
+            chunkOverlap: 0);
     }
 
     public async Task<OperationResult<List<ChainLinkDto>>> Handle(DivideTextToChainLinksCommand request, CancellationToken cancellationToken = default)

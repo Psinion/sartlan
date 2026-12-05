@@ -65,6 +65,16 @@ stays in force; Thinking is always sent, and empty means off. llama.cpp receives
 model reads; LM Studio gets its own `enable_thinking` and never a `max_tokens`, because there
 it truncates translations.
 
+### Context tail
+
+Every request also carries the link that stands before the one being translated — its source and
+its finished translation — in a `<context_previous>` block, and tells the model not to translate
+that block, only to match the gender, names, tense and the ты/вы it already uses. *Context tail,
+chars* in *Settings* caps how much of it is sent (default 4000; `0` switches the tail off).
+The tail is what gets cut when the window is tight, never the text being translated. Links are cut
+at paragraph and sentence boundaries, so a link is usually shorter than 2000 characters and almost
+never starts mid-sentence.
+
 ### Launching llama.cpp
 
 The app cannot raise the ceiling the server was started with, so start `llama-server` with

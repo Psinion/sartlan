@@ -7,6 +7,7 @@ using Sartlan.Application.Mappings.Projects;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
+using Sartlan.Application.Prompting;
 using Sartlan.Domain.Entities.Projects;
 using Sartlan.Domain.Enums;
 
@@ -52,6 +53,8 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
             return OperationError.Failure("empty_source", "У звена нет исходного текста");
         }
 
+        var sourceText = chainLink.Original;
+
         var project = await projectsRepository.GetProject(chainLink.ProjectId, cancellationToken);
 
         if (project == null)
@@ -73,6 +76,12 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
             return new OperationResult<ChainLinkDto>(client.Error);
         }
 
+        // One link back is enough: it is the only text the current one continues.
+        var predecessor = await chainLinksRepository.GetPredecessorAsync(
+            chainLink.ProjectId,
+            chainLink.OrderIndex,
+            cancellationToken);
+
         // Persisted before the request: a link left in Translating tells the UI that a
         // translation was interrupted rather than never started.
         MarkAs(chainLink, ChainLinkStatus.Translating);
@@ -86,7 +95,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
                 provider.Type,
                 provider.ApiUrl,
                 provider.Model,
-                BuildMessages(project, chainLink.Original),
+                TranslationPrompt.Build(project, predecessor, sourceText, provider.ContextTailBudgetChars),
                 provider.Parameters),
             cancellationToken);
 
@@ -107,25 +116,6 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return chainLink.ToDto();
-    }
-
-    private static IReadOnlyList<LlmMessage> BuildMessages(Project project, string original)
-    {
-        var messages = new List<LlmMessage>();
-
-        if (!string.IsNullOrWhiteSpace(project.SystemPrompt))
-        {
-            messages.Add(new LlmMessage("system", project.SystemPrompt));
-        }
-
-        if (!string.IsNullOrWhiteSpace(project.Glossary))
-        {
-            messages.Add(new LlmMessage("system", project.Glossary));
-        }
-
-        messages.Add(new LlmMessage("user", original));
-
-        return messages;
     }
 
     // Reasoning models emit their chain of thought before the answer; everything up to the

@@ -23,6 +23,18 @@ public class ChainLinksRepository : IChainLinksRepository
     {
         return context.ChainLinks.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
+
+    public Task<ChainLink?> GetPredecessorAsync(
+        long projectId,
+        int orderIndex,
+        CancellationToken cancellationToken = default)
+    {
+        return context.ChainLinks
+            .Where(x => x.ProjectId == projectId && x.OrderIndex < orderIndex)
+            .OrderByDescending(x => x.OrderIndex)
+            .ThenBy(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
     
     public async Task<ChainLink> CreateAsync(ChainLink item, CancellationToken cancellationToken = default)
     {
