@@ -34,12 +34,12 @@ import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
 import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
 import PsiSelect from "@/shared/PsiUI/components/PsiSelect/PsiSelect.vue";
 import { type PsiSelectOption } from "@/shared/PsiUI/components/PsiSelect/types.ts";
-import { ProviderFactory } from "@/shared/types/providers/ProviderFactory.ts";
-import type { ProviderType } from "@/shared/types/providerSettings.ts";
+import { useProvidersStore } from "@/shared/stores/providersStore.ts";
+import { type LlmProviderType } from "@/shared/types/providers.ts";
 
 const props = defineProps({
   provider: {
-    type: String as PropType<ProviderType>,
+    type: Number as PropType<LlmProviderType>,
     required: true
   },
   // The URL currently held in the settings dialog, which may not be saved yet.
@@ -56,6 +56,8 @@ const props = defineProps({
 const emit = defineEmits({
   "update:modelValue": (value: string | undefined) => true
 });
+
+const providersStore = useProvidersStore();
 
 const modelIds = ref<string[]>([]);
 const isLoading = ref(false);
@@ -96,16 +98,7 @@ async function loadModels() {
   isLoading.value = true;
   hint.value = "";
 
-  const provider = ProviderFactory.create(props.provider);
-  provider.initialise();
-
-  if (!provider.listModels) {
-    hint.value = `${provider.getName()} не отдаёт список моделей — впишите модель вручную.`;
-    isLoading.value = false;
-    return;
-  }
-
-  const result = await provider.listModels(props.apiUrl);
+  const result = await providersStore.loadModels(props.provider, props.apiUrl);
 
   result.match(
     (ids) => {

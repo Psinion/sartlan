@@ -7,19 +7,21 @@
   >
     <div class="settings-dialog">
       <PsiSelect
-        v-model="currentProvider"
         label="API Provider"
+        :model-value="selectedType"
         :options="apiProviders"
+        @update:model-value="onProviderTypeChange"
       />
 
       <div
-        v-if="currentProvider"
+        v-if="optionsComponent"
         class="provider-settings"
       >
         <component
-          :is="currentOptionsComponent"
+          :is="optionsComponent"
+          :key="selectedType"
           ref="providerSettingsRef"
-          :provider="currentProvider"
+          :provider="selectedType"
         />
       </div>
     </div>
@@ -29,13 +31,15 @@
 <script setup lang="ts">
 import PsiSelect from "@/shared/PsiUI/components/PsiSelect/PsiSelect.vue";
 import PsiDialog from "@/shared/PsiUI/components/PsiDialog/PsiDialog.vue";
-import type { PsiSelectOption } from "@/shared/PsiUI/components/PsiSelect/types.ts";
+import { type PsiSelectIdentifier, type PsiSelectOption } from "@/shared/PsiUI/components/PsiSelect/types.ts";
 import { computed, ref } from "vue";
 import CoboldCPPOptions from "@/shared/components/MainMenu/SettingsDialog/CoboldCPPOptions/CoboldCPPOptions.vue";
-import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.ts";
-import type { ProviderType } from "@/shared/types/providerSettings.ts";
 import LMStudioOptions from "@/shared/components/MainMenu/SettingsDialog/LMStudioOptions/LMStudioOptions.vue";
 import LlamaCppOptions from "@/shared/components/MainMenu/SettingsDialog/LlamaCppOptions/LlamaCppOptions.vue";
+import { useProvidersStore } from "@/shared/stores/providersStore.ts";
+import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
+import { LlmProviderType } from "@/shared/types/providers.ts";
+import type { IProviderUpdateRequest } from "@/shared/services/base/IProvidersTypes.ts";
 
 defineProps({
   visible: {
@@ -48,43 +52,69 @@ defineEmits({
   "update:visible": (value: boolean) => true
 });
 
-const providerSettingsStore = useProviderSettingsStore();
+const providersStore = useProvidersStore();
+const toaster = useToaster();
 
-const providerSettingsRef = ref();
+const providerSettingsRef = ref<{ getData: () => IProviderUpdateRequest } | null>(null);
 
-const apiProviders: PsiSelectOption<ProviderType>[] = [{
-  id: "coboldcpp",
-  label: "CoboldCPP"
+const apiProviders: PsiSelectOption<LlmProviderType>[] = [{
+  id: LlmProviderType.LlamaCpp,
+  label: "llama.cpp"
 }, {
-  id: "lmstudio",
+  id: LlmProviderType.LmStudio,
   label: "LM Studio"
 }, {
-  id: "llamacpp",
-  label: "llama.cpp"
+  id: LlmProviderType.CoboldCpp,
+  label: "CoboldCPP"
 }];
 
-const currentProvider = ref<ProviderType>();
+const selectedType = ref<LlmProviderType>(LlmProviderType.LlamaCpp);
 
-const currentOptionsComponent = computed(() => {
-  switch (currentProvider.value) {
-    case "coboldcpp": return CoboldCPPOptions;
-    case "lmstudio": return LMStudioOptions;
-    case "llamacpp": return LlamaCppOptions;
+const optionsComponent = computed(() => {
+  switch (selectedType.value) {
+    case LlmProviderType.LlamaCpp: return LlamaCppOptions;
+    case LlmProviderType.LmStudio: return LMStudioOptions;
+    case LlmProviderType.CoboldCpp: return CoboldCPPOptions;
     default: return null;
   }
 });
 
-function onOpen() {
-  currentProvider.value = providerSettingsStore.currentProvider ?? undefined;
+function onProviderTypeChange(value: PsiSelectIdentifier | undefined) {
+  selectedType.value = Number(value) as LlmProviderType;
 }
 
-const onConfirm = () => {
-  if (!currentProvider.value || !providerSettingsRef.value) {
+async function onOpen() {
+  const loaded = await providersStore.loadProviders();
+
+  if (loaded.isFailure()) {
+    toaster.error("Не удалось загрузить настройки провайдеров:", loaded.error.message);
     return;
   }
 
-  providerSettingsStore.setSettings(currentProvider.value, providerSettingsRef.value.getData());
-};
+  selectedType.value = providersStore.currentProvider?.type ?? LlmProviderType.LlamaCpp;
+}
+
+// Saving also makes the provider current, as it did when the settings lived in the browser.
+async function onConfirm() {
+  const settings = providerSettingsRef.value?.getData();
+
+  if (!settings) {
+    return;
+  }
+
+  const saved = await providersStore.saveProvider(selectedType.value, settings);
+
+  if (saved.isFailure()) {
+    toaster.error("Не удалось сохранить настройки провайдера:", saved.error.message);
+    return;
+  }
+
+  const current = await providersStore.setCurrentProvider(saved.value.type);
+
+  if (current.isFailure()) {
+    toaster.error("Не удалось сделать провайдер текущим:", current.error.message);
+  }
+}
 </script>
 
 <style scoped lang="scss" src="./SettingsDialog.scss"></style>

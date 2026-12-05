@@ -9,35 +9,45 @@
 
     <ModelPicker
       v-model="model"
-      provider="llamacpp"
+      :provider="provider"
       :api-url="apiUrl"
     />
   </section>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, ref, type PropType } from "vue";
 import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
 import ModelPicker from "@/shared/components/MainMenu/SettingsDialog/ModelPicker/ModelPicker.vue";
-import { type LlamaCppSettings } from "@/shared/types/providerSettings.ts";
-import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.ts";
+import { useProvidersStore } from "@/shared/stores/providersStore.ts";
+import { type LlmProviderType } from "@/shared/types/providers.ts";
+import type { IProviderUpdateRequest } from "@/shared/services/base/IProvidersTypes.ts";
 
-const providerSettingsStore = useProviderSettingsStore();
+const DEFAULT_API_URL = "http://localhost:8080";
 
-const apiUrl = ref<string>("http://localhost:8080");
+const props = defineProps({
+  provider: {
+    type: Number as PropType<LlmProviderType>,
+    required: true
+  }
+});
+
+const providersStore = useProvidersStore();
+
+const apiUrl = ref<string>(DEFAULT_API_URL);
 const model = ref<string | undefined>("");
 
 onMounted(() => {
-  const settings = providerSettingsStore.getSettings("llamacpp");
+  const saved = providersStore.providerFor(props.provider);
 
-  apiUrl.value = settings?.apiUrl ?? "http://localhost:8080";
-  model.value = settings?.model;
+  apiUrl.value = saved?.apiUrl || DEFAULT_API_URL;
+  model.value = saved?.model ?? undefined;
 });
 
-function getData(): LlamaCppSettings {
+function getData(): IProviderUpdateRequest {
   return {
     apiUrl: apiUrl.value,
-    model: model.value
+    model: model.value || null
   };
 }
 

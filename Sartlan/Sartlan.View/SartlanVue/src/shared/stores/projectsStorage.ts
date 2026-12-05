@@ -62,6 +62,11 @@ export const useProjectsStore = defineStore("projects", () => {
     return await chainLinksService.divideTextToChainLinksList(projectId, text);
   }
 
+  // One translation request: the backend asks the model server and stores the result.
+  async function translateChainLink(chainLinkId: number): Promise<OperationResult<IProjectChainLink>> {
+    return await chainLinksService.translateChainLink(chainLinkId);
+  }
+
   return {
     projectsList,
     selectedProject,
@@ -77,6 +82,7 @@ export const useProjectsStore = defineStore("projects", () => {
     createChainLink,
     updateChainLink,
     getChainLinksByProjectList,
-    divideTextToChainLinksList
+    divideTextToChainLinksList,
+    translateChainLink
   };
 });

@@ -43,6 +43,17 @@ class ChainLinksService extends ServiceBase {
       return this.handleError(error);
     }
   }
+
+  // The backend reaches the model server, stores the translation and its duration.
+  async translateChainLink(chainLinkId: number): Promise<OperationResult<IProjectChainLink>> {
+    try {
+      const result = await this.requestor.post(`api/chainLinks/${chainLinkId}/translate`, null) as IProjectChainLink;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
 }
 
 const ChainLinksServiceInstance = new ChainLinksService();

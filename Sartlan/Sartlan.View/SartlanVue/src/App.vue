@@ -5,12 +5,19 @@
 <script setup lang="ts">
 import IndexPage from "@/modules/main/IndexPage/IndexPage.vue";
 import { onMounted } from "vue";
-import { useProviderSettingsStore } from "@/shared/stores/providerSettingsStore.ts";
+import { useProvidersStore } from "@/shared/stores/providersStore.ts";
+import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
 
-const store = useProviderSettingsStore();
+const providersStore = useProvidersStore();
+const toaster = useToaster();
 
+// Provider settings live in the database, so the app reads them on start.
 onMounted(async () => {
-  store.initializeFromStorage();
+  const loaded = await providersStore.loadProviders();
+
+  if (loaded.isFailure()) {
+    toaster.error("Не удалось загрузить настройки провайдеров:", loaded.error.message);
+  }
 });
 </script>
 

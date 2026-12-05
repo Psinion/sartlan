@@ -17,8 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
-import { useLLMProvider } from "@/shared/composables/useLLMProvider.js";
+import { computed } from "vue";
 import MenuLayout from "@/layouts/MenuLayout/MenuLayout.vue";
 import MainMenu from "@/shared/components/MainMenu/MainMenu.vue";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
@@ -30,14 +29,6 @@ const projectsStore = useProjectsStore();
 
 const selectedProject = computed<IProject | undefined>(() => projectsStore.selectedProject);
 const projectSettingsVisible = computed(() => projectsStore.projectSettingsVisible);
-
-const {
-  autoConnect
-} = useLLMProvider();
-
-onMounted(() => {
-  autoConnect();
-});
 </script>
 
 <style scoped lang="scss" src="./IndexPage.scss"></style>
