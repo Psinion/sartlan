@@ -8,4 +8,6 @@ export interface IProjectUpdateRequest {
   glossary: string;
   // The Translation Checks to switch off for this Project, by their code.
   switchedOffChecks: string[];
+  // Whether every finished Translation of this Project gets a blind Editing Pass.
+  usesEditingPass: boolean;
 }

@@ -46,6 +46,11 @@ export const useProjectsStore = defineStore("projects", () => {
     return await projectsService.updateProject(projectId, params);
   }
 
+  // Terms the Chain repeats, offered as proposals nobody has confirmed yet.
+  async function proposeGlossary(projectId: number, signal?: AbortSignal): Promise<OperationResult<IProject>> {
+    return await projectsService.proposeGlossary(projectId, signal);
+  }
+
   async function createChainLink(params: IChainLinkCreateRequest): Promise<OperationResult<IProjectChainLink>> {
     return await chainLinksService.createChainLink(params);
   }
@@ -87,6 +92,7 @@ export const useProjectsStore = defineStore("projects", () => {
     getProject,
     createProject,
     updateProject,
+    proposeGlossary,
 
     createChainLink,
     updateChainLink,

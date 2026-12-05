@@ -88,6 +88,81 @@
             >
               Терминов: {{ glossaryParsing.entries.length }} — термин = вариант | вариант
             </p>
+
+            <div class="proposals">
+              <div class="proposals-header">
+                <span class="caption-regular">Предложенные термины</span>
+
+                <PsiButton
+                  variant="secondary"
+                  size="small"
+                  :loading="proposing"
+                  :disabled="proposing"
+                  @click="onProposeClick"
+                >
+                  Предложить термины
+                </PsiButton>
+              </div>
+
+              <ul
+                v-if="proposed.length"
+                class="proposals-list"
+              >
+                <li
+                  v-for="entry in proposed"
+                  :key="entry.term"
+                >
+                  <span class="proposal-term">{{ entry.term }}</span>
+                  <span class="proposal-variants">{{ entry.renderings.join(" | ") }}</span>
+                  <span class="proposal-actions">
+                    <PsiButton
+                      variant="primary"
+                      size="small"
+                      @click="onApproveClick(entry)"
+                    >
+                      Подтвердить
+                    </PsiButton>
+                    <PsiButton
+                      variant="secondary"
+                      size="small"
+                      @click="onDiscardClick(entry)"
+                    >
+                      Убрать
+                    </PsiButton>
+                  </span>
+                </li>
+              </ul>
+
+              <p
+                v-else
+                class="hint-regular"
+              >
+                Пока нечего подтверждать. Термины, которые часто повторяются в тексте, можно
+                предложить кнопкой выше.
+              </p>
+
+              <p class="hint-regular">
+                Предложенный термин не действует, пока вы его не подтвердите; подтверждённый попадёт
+                в список выше. Решения сохраняются вместе с настройками.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="passes">
+          <h4>Проходы перевода</h4>
+
+          <div class="pass">
+            <PsiToggle
+              v-model="usesEditingPass"
+              active-label="Слепой редактор"
+            />
+
+            <p class="pass-hint hint-regular">
+              После перевода звена модель один раз перечитывает русский текст, не видя оригинала:
+              правит род, переходы «ты»/«вы» и кальки. Если проверки найдут в правке ошибку, звено
+              останется с первым переводом. Это второй запрос к модели на каждое звено.
+            </p>
           </div>
         </div>
         <div class="checks">
@@ -120,7 +195,7 @@
 import { computed, ref, watch } from "vue";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
 import { type IProjectBase } from "@/shared/types";
-import { glossaryToJson, glossaryToText, parseGlossary } from "@/shared/utils/glossary.ts";
+import { glossaryToJson, glossaryToText, parseGlossary, type IGlossaryEntry } from "@/shared/utils/glossary.ts";
 import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
 import PsiTextarea from "@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue";
 import PsiForm from "@/shared/PsiUI/components/PsiForm/PsiForm.vue";
@@ -142,6 +217,14 @@ const savingLoading = ref(false);
 const title = ref("");
 const systemPrompt = ref("");
 const glossary = ref("");
+
+// Whether this Project lets a model reread every finished Translation blind.
+const usesEditingPass = ref(false);
+
+// Terms found in the Chain and rendered by the model, waiting for a person. They live in the same
+// column as the agreed terms, but not in the textarea: a line there is something a person agreed to.
+const proposed = ref<IGlossaryEntry[]>([]);
+const proposing = ref(false);
 
 // The textarea holds lines; the column holds entries. Parsing runs on every keystroke so a person
 // sees which lines were not read as terms before pressing Сохранить.
@@ -168,10 +251,16 @@ watch(() => selectedProject.value, async (project) => {
       systemPrompt.value = p?.systemPrompt;
       glossary.value = glossaryToText(p?.glossary);
       switchedOffChecks.value = p?.switchedOffChecks ?? [];
+      usesEditingPass.value = p?.usesEditingPass ?? false;
+      proposed.value = unapprovedOf(p?.glossary);
     },
     failure: error => toaster.error("Произошла ошибка при получении проекта", error.message)
   });
 }, { immediate: true });
+
+function unapprovedOf(stored: string | null | undefined): IGlossaryEntry[] {
+  return parseGlossary(stored).entries.filter(entry => !entry.approved);
+}
 
 function onBackButtonClick() {
   projectsStore.projectSettingsVisible = false;
@@ -191,20 +280,63 @@ async function onSaveSettings() {
   await Result.withLoading(() => (projectsStore.updateProject(project.id, {
     title: title.value,
     systemPrompt: systemPrompt.value,
-    glossary: glossaryToJson(glossaryParsing.value.entries),
-    switchedOffChecks: switchedOffChecks.value
+    // The agreed lines and the proposals a person left alone: saving the textarea alone would quietly
+    // delete every term nobody has answered yet.
+    glossary: glossaryToJson([...glossaryParsing.value.entries, ...proposed.value]),
+    switchedOffChecks: switchedOffChecks.value,
+    usesEditingPass: usesEditingPass.value
   })), savingLoading, {
     success: (value) => {
       projectsStore.selectedProject!.title = value.title;
       projectsStore.selectedProject!.systemPrompt = value.systemPrompt;
       projectsStore.selectedProject!.glossary = value.glossary;
       projectsStore.selectedProject!.switchedOffChecks = value.switchedOffChecks;
+      projectsStore.selectedProject!.usesEditingPass = value.usesEditingPass;
       switchedOffChecks.value = value.switchedOffChecks;
+      usesEditingPass.value = value.usesEditingPass;
       glossary.value = glossaryToText(value.glossary);
+      proposed.value = unapprovedOf(value.glossary);
       toaster.success("Проект сохранён");
     },
     failure: error => toaster.error("Произошла ошибка при сохранении проекта", error.message)
   });
+}
+
+// Terms the Chain repeats, asked of the model one list at a time. The backend stores them as
+// proposals; nothing here changes until a person answers them below.
+async function onProposeClick() {
+  const project = selectedProject.value;
+  if (!project) {
+    return;
+  }
+
+  await Result.withLoading(() => projectsStore.proposeGlossary(project.id), proposing, {
+    success: (value) => {
+      projectsStore.selectedProject!.glossary = value.glossary;
+      proposed.value = unapprovedOf(value.glossary);
+
+      toaster.success(proposed.value.length > 0
+        ? `Глоссарий: предложений ${proposed.value.length}`
+        : "Новых терминов не нашлось");
+    },
+    failure: error => toaster.error("Произошла ошибка при предложении терминов", error.message)
+  });
+}
+
+// Confirming a term moves it into the lines a person edits, where it can be corrected before saving.
+function onApproveClick(entry: IGlossaryEntry) {
+  const line = `${entry.term} = ${entry.renderings.join(" | ")}`;
+
+  glossary.value = glossary.value.trim().length > 0
+    ? [glossary.value.trim(), line].join("\n")
+    : line;
+
+  proposed.value = proposed.value.filter(candidate => candidate.term !== entry.term);
+}
+
+// Removing a proposal leaves the term to the model, as it was before it was suggested.
+function onDiscardClick(entry: IGlossaryEntry) {
+  proposed.value = proposed.value.filter(candidate => candidate.term !== entry.term);
 }
 </script>
 

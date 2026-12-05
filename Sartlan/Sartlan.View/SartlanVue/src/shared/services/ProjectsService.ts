@@ -43,6 +43,18 @@ class ProjectsService extends ServiceBase {
       return this.handleError(error);
     }
   }
+
+  // Terms the Chain keeps repeating, offered back as proposals: the backend finds them, the model only
+  // says how they should read. The signal lets a reader stop waiting for the model.
+  async proposeGlossary(projectId: number, signal?: AbortSignal): Promise<OperationResult<IProject>> {
+    try {
+      const result = await this.requestor.post(`api/projects/${projectId}/glossary/propose`, null, signal) as IProject;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
 }
 
 const ProjectsServiceInstance = new ProjectsService();

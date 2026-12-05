@@ -63,7 +63,9 @@ export function glossaryToJson(entries: IGlossaryEntry[]): string {
 }
 
 // The text the textarea shows. Plain text comes back untouched, so nothing a person wrote vanishes
-// from the screen; a JSON column is unfolded into the lines it stands for.
+// from the screen; a JSON column is unfolded into the lines it stands for. A proposal a person has not
+// confirmed is left out: the line a term reads in here is a line they agreed to, and the list of
+// proposals is where an unconfirmed one is answered.
 export function glossaryToText(stored: string | null | undefined): string {
   const value = (stored ?? "").trim();
 
@@ -80,6 +82,7 @@ export function glossaryToText(stored: string | null | undefined): string {
 
     return parsed
       .filter(isEntry)
+      .filter(entry => entry.approved !== false)
       .map(entry => `${entry.term.trim()} = ${clean(entry.renderings.map(String)).join(" | ")}`)
       .join("\n");
   }

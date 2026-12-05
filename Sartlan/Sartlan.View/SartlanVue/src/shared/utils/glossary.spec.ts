@@ -64,4 +64,11 @@ describe("glossaryToText", () => {
   it("shows pasted lines as they are", () => {
     expect(glossaryToText("странник = скиталец\nбез разделителя")).toBe("странник = скиталец\nбез разделителя");
   });
+
+  it("keeps an unconfirmed proposal out of the lines a person agreed to", () => {
+    const stored = "[{\"term\":\"странник\",\"renderings\":[\"скиталец\"],\"approved\":true},"
+      + "{\"term\":\"сигма\",\"renderings\":[\"сигма\"],\"approved\":false}]";
+
+    expect(glossaryToText(stored)).toBe("странник = скиталец");
+  });
 });

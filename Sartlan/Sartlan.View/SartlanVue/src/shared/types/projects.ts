@@ -8,6 +8,8 @@ export interface IProject extends IProjectBase {
   glossary: string;
   // The Translation Checks this Project switches off, by their code.
   switchedOffChecks: string[];
+  // Whether every finished Translation gets a blind Editing Pass.
+  usesEditingPass: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -44,6 +46,8 @@ export interface IProjectChainLink {
   duration: number | null | undefined;
   verdict: ITranslationFinding[];
   isReviewed: boolean;
+  // The Translation came out of a Repair Pass, so the link belongs in Review.
+  reattempted: boolean;
   createdAt: Date;
   updatedAt: Date;
 

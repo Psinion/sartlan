@@ -269,6 +269,15 @@
 	}
 }
 
+// A Translation the model rewrote after the checks complained. It has no finding of its own, so this
+// is the only thing that tells a person the text was not written in one go.
+.reattempted {
+	margin: 12px 0 0;
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--warning);
+}
+
 // What the Translation Checks found on the selected link. A dismissed Verdict stays visible: it was
 // read and accepted, not deleted.
 .verdict {

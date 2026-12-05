@@ -178,6 +178,13 @@
         />
       </div>
 
+      <p
+        v-if="selectedLink.reattempted"
+        class="reattempted hint-regular"
+      >
+        Переведено не с первой попытки: перевод переписывался по находкам проверок.
+      </p>
+
       <div
         v-if="selectedLink.verdict && selectedLink.verdict.length > 0"
         class="verdict"
@@ -253,8 +260,10 @@ const importTextDialog = ref(false);
 // Список можно сузить до звеньев, чей вердикт никто не снимал.
 const reviewOnly = ref(false);
 
+// Звено идёт в проверку, когда проверки что-то нашли или когда перевод достался не с первой попытки:
+// ответ, который модель переделывала по находкам, стоит перечитать глазами.
 function needsReview(link: IProjectChainLink): boolean {
-  return (link.verdict?.length ?? 0) > 0 && !link.isReviewed;
+  return ((link.verdict?.length ?? 0) > 0 || link.reattempted) && !link.isReviewed;
 }
 
 const needsReviewCount = computed(() => chains.value.filter(needsReview).length);
@@ -371,6 +380,7 @@ async function updateChainLink(linkId: number, payload: IChainLinkUpdateRequest)
       if (link) {
         link.verdict = value.verdict;
         link.isReviewed = value.isReviewed;
+        link.reattempted = value.reattempted;
         link.updatedAt = value.updatedAt;
       }
 
@@ -417,6 +427,7 @@ async function translateLink(link: IProjectChainLink, signal: AbortSignal): Prom
     link.duration = translated.duration;
     link.verdict = translated.verdict;
     link.isReviewed = translated.isReviewed;
+    link.reattempted = translated.reattempted;
     link.updatedAt = translated.updatedAt;
 
     return true;
