@@ -128,8 +128,13 @@ public class OpenAiCompatibleClient : ModelServerClient, ILLMClient
             return OperationError.Failure("empty_completion", "Модельный сервер не вернул вариантов ответа");
         }
 
-        var text = choices[0]
-                   .TryGetProperty("message", out var message)
+        var choice = choices[0];
+
+        var message = choice.TryGetProperty("message", out var messageElement)
+            ? messageElement
+            : default;
+
+        var text = message.ValueKind == JsonValueKind.Object
                    && message.TryGetProperty("content", out var content)
             ? content.GetString()
             : null;
@@ -139,9 +144,41 @@ public class OpenAiCompatibleClient : ModelServerClient, ILLMClient
             return OperationError.Failure("empty_completion", "Модельный сервер вернул пустой перевод");
         }
 
+        // "length" means the answer was cut off at the token ceiling, so the translation is only
+        // half a sentence; the caller decides what to do with a half sentence.
+        var finishReason = choice.TryGetProperty("finish_reason", out var finish)
+                          && finish.ValueKind == JsonValueKind.String
+            ? finish.GetString()
+            : null;
+
         var model = answer.TryGetProperty("model", out var modelElement) ? modelElement.GetString() : null;
 
-        return new LlmCompletion(text, model);
+        return new LlmCompletion(text, model, finishReason, ReadThoughts(message));
+    }
+
+    // A thinking model asked to keep its chain of thought apart answers in a separate field; it is
+    // worth showing to the reader but never belongs to the Translation.
+    private static string? ReadThoughts(JsonElement message)
+    {
+        if (message.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        foreach (var name in new[] { "reasoning_content", "reasoning" })
+        {
+            if (message.TryGetProperty(name, out var thoughts) && thoughts.ValueKind == JsonValueKind.String)
+            {
+                var value = thoughts.GetString();
+
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    return value;
+                }
+            }
+        }
+
+        return null;
     }
 
     private static IReadOnlyList<string> ReadModelIds(JsonElement answer)

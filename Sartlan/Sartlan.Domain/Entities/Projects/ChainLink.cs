@@ -23,6 +23,14 @@ public class ChainLink : Entity<long>
     public DateTime? UpdatedAt { get; set; }
         
     public long? Duration { get; set; }
+
+    // What the Translation Checks found, stored as findings; null when they found nothing.
+    public string? Verdict { get; set; }
+
+    // A Dismissed Verdict: someone looked at the findings and accepted them, so the link leaves
+    // Review while its Translation stays as it is.
+    [Required]
+    public bool IsReviewed { get; set; }
     
     public Project Project { get; set; } = null!;
 }

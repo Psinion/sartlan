@@ -31,6 +31,11 @@ namespace Sartlan.Data.EF.Access.Migrations
                     b.Property<long?>("Duration")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsReviewed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
                     b.Property<int>("OrderIndex")
                         .HasColumnType("INTEGER");
 
@@ -49,6 +54,9 @@ namespace Sartlan.Data.EF.Access.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Verdict")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

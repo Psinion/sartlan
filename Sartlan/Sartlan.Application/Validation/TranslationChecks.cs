@@ -1,0 +1,92 @@
+namespace Sartlan.Application.Validation;
+
+// How much a Translation Check cares: a Violation earns the ChainLink one Repair Pass, a Warning
+// only sends it to Review.
+public enum TranslationCheckSeverity
+{
+    Warning,
+    Violation
+}
+
+// One thing a check found. The Code is stable: a Project switches a check off by it and the UI
+// labels it by it.
+public sealed record TranslationFinding(
+    string Code,
+    string Message,
+    TranslationCheckSeverity Severity,
+    // False when asking the model again cannot help, because the answer was cut by the token ceiling.
+    bool Repairable = true);
+
+// Everything a check looks at for one ChainLink.
+public sealed record TranslationSubject(
+    string SourceText,
+    string Translation,
+    string? ContextTailTranslation,
+    string? FinishReason);
+
+// A mechanical test of a Translation against its Source Text, its Context Tail and the Project's
+// Glossary. It never changes anything, it only reports.
+public interface ITranslationCheck
+{
+    string Code { get; }
+
+    TranslationFinding? Check(TranslationSubject subject);
+}
+
+// The v1 set of Translation Checks, run in this order. A Project may switch any of them off.
+public static class TranslationChecks
+{
+    public static IReadOnlyList<ITranslationCheck> All { get; } =
+    [
+        new Checks.EmptyOutputCheck(),
+        new Checks.TruncatedCheck(),
+        new Checks.ContextEchoCheck(),
+        new Checks.NotTranslatedCheck(),
+        new Checks.RegisterJumpCheck(),
+        new Checks.LengthRatioCheck(),
+        new Checks.SentenceCountCheck()
+    ];
+
+    public static TranslationVerdict Verify(TranslationSubject subject, IEnumerable<string>? switchedOff = null)
+    {
+        var off = switchedOff as IReadOnlyCollection<string> ?? switchedOff?.ToArray() ?? [];
+
+        var findings = All
+            .Where(check => !off.Contains(check.Code))
+            .Select(check => check.Check(subject))
+            .OfType<TranslationFinding>()
+            .ToList();
+
+        return new TranslationVerdict(findings);
+    }
+}
+
+// Lower case, no punctuation, no line breaks: enough for comparing text that a model reworded.
+internal static class PlainText
+{
+    public static string? Normalize(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var builder = new System.Text.StringBuilder(text.Length);
+
+        foreach (var symbol in text)
+        {
+            if (char.IsLetterOrDigit(symbol))
+            {
+                builder.Append(char.ToLowerInvariant(symbol));
+            }
+            else if (builder.Length > 0 && builder[^1] != ' ')
+            {
+                // Punctuation and line breaks are separators here, never content, and a run of them
+                // collapses into one space so the words keep their shape.
+                builder.Append(' ');
+            }
+        }
+
+        return builder.ToString().Trim();
+    }
+}

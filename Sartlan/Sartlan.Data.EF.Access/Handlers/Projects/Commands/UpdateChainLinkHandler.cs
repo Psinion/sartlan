@@ -5,6 +5,8 @@ using Sartlan.Application.Mappings.Projects;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
+using Sartlan.Application.Validation;
+using Sartlan.Domain.Entities.Projects;
 
 namespace Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 
@@ -30,14 +32,48 @@ public class UpdateChainLinkHandler : IUpdateChainLinkHandler
             return OperationError.NotFound();
         }
         
+        // A hand-edited Translation is a Translation: it is checked again, and a Dismissed Verdict
+        // stops covering it because it no longer describes what is on the page.
+        var translationChanged = request.Translate != chain.Translate;
+
         chain.OrderIndex = request.OrderIndex;
         chain.Original = request.Original;
         chain.Translate = request.Translate;
         chain.Status = request.Status;
         chain.Duration = request.Duration;
+
+        if (translationChanged)
+        {
+            chain.IsReviewed = false;
+            chain.UpdatedAt = DateTime.UtcNow;
+            chain.Verdict = await VerdictOfEdited(chain, cancellationToken);
+        }
         
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return chain.ToDto();
+    }
+
+    // The finished translation of the link before this one is what the edited text has to agree
+    // with, so the checks run over an edit exactly as they run over a model answer.
+    private async Task<string?> VerdictOfEdited(ChainLink chain, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(chain.Translate))
+        {
+            return null;
+        }
+
+        var predecessor = await chainLinksRepository.GetPredecessorAsync(
+            chain.ProjectId,
+            chain.OrderIndex,
+            cancellationToken);
+
+        var verdict = TranslationChecks.Verify(new TranslationSubject(
+            chain.Original ?? string.Empty,
+            chain.Translate,
+            predecessor?.Translate,
+            null));
+
+        return verdict.IsEmpty ? null : verdict.ToJson();
     }
 }

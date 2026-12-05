@@ -60,6 +60,13 @@ public class MainDbContext : DbContext
                 entity.Property(e => e.OrderIndex)
                     .IsRequired();
                 
+                entity.Property(e => e.Verdict)
+                    .HasColumnType("TEXT");
+                
+                entity.Property(e => e.IsReviewed)
+                    .IsRequired()
+                    .HasDefaultValue(false);
+                
                 entity.Property(e => e.CreatedAt)
                     .HasDefaultValueSql("CURRENT_TIMESTAMP");
                 

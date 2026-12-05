@@ -219,4 +219,35 @@ public class OpenAiCompatibleClientTests
         Assert.False(result.IsSuccess);
         Assert.Contains("400", result.Error.Description);
     }
+
+    [Fact]
+    public async Task Keeps_the_reason_the_answer_ended_so_a_cut_translation_is_visible()
+    {
+        var handler = new StubHttpMessageHandler(
+            """{ "choices": [ { "message": { "content": "обрезанный перевод" }, "finish_reason": "length" } ] }""");
+        var client = CreateClient(handler);
+
+        var result = await client.CompleteAsync(
+            Request(LlmProviderType.LlamaCpp, "http://localhost:8080", "qwen-instruct"),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("length", result.Value!.FinishReason);
+    }
+
+    [Fact]
+    public async Task Reads_the_chain_of_thought_a_server_keeps_apart_from_the_answer()
+    {
+        var handler = new StubHttpMessageHandler(
+            """{ "choices": [ { "message": { "content": "перевод", "reasoning_content": "размышление сервера" } } ] }""");
+        var client = CreateClient(handler);
+
+        var result = await client.CompleteAsync(
+            Request(LlmProviderType.LlamaCpp, "http://localhost:8080", "qwen-instruct"),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("размышление сервера", result.Value!.Thoughts);
+        Assert.Null(result.Value!.FinishReason);
+    }
 }

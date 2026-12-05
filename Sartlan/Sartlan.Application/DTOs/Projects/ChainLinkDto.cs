@@ -15,6 +15,10 @@ public partial class ChainLinkDto
     public ChainLinkStatus Status { get; set; }
     
     public long? Duration { get; set; }
+
+    public List<TranslationFindingDto> Verdict { get; set; } = [];
+
+    public bool IsReviewed { get; set; }
     
     public DateTime CreatedAt { get; set; }
     

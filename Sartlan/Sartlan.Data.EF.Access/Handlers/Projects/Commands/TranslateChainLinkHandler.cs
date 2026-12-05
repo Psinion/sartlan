@@ -8,6 +8,7 @@ using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
 using Sartlan.Application.Prompting;
+using Sartlan.Application.Validation;
 using Sartlan.Domain.Entities.Projects;
 using Sartlan.Domain.Enums;
 
@@ -108,7 +109,38 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
             return new OperationResult<ChainLinkDto>(completion.Error);
         }
 
-        chainLink.Translate = CleanTranslation(completion.Value!.Text);
+        var translation = CleanTranslation(completion.Value!.Text);
+
+        var verdict = TranslationChecks.Verify(Subject(sourceText, translation, predecessor, completion.Value!.FinishReason));
+
+        // One Repair Pass: the checks say in words what is wrong, and the model gets one more try at
+        // it. A finding the model cannot fix by answering again — a cut-off answer — is not repeated.
+        if (verdict.NeedsRepair)
+        {
+            var repair = await client.Value!.CompleteAsync(
+                new LlmCompletionRequest(
+                    provider.Type,
+                    provider.ApiUrl,
+                    provider.Model,
+                    RepairMessages(project, predecessor, sourceText, provider.ContextTailBudgetChars, verdict),
+                    // Only Thinking is changed: the second answer is asked for plainly, while the token
+                    // ceiling stays whatever the Provider set.
+                    provider.Parameters with { Thinking = false }),
+                cancellationToken);
+
+            // A failed Repair Pass keeps the first Translation rather than losing both.
+            if (repair.IsSuccess)
+            {
+                translation = CleanTranslation(repair.Value!.Text);
+
+                verdict = TranslationChecks.Verify(
+                    Subject(sourceText, translation, predecessor, repair.Value!.FinishReason));
+            }
+        }
+
+        chainLink.Translate = translation;
+        chainLink.Verdict = verdict.IsEmpty ? null : verdict.ToJson();
+        chainLink.IsReviewed = false;
         chainLink.Status = ChainLinkStatus.Completed;
         chainLink.Duration = (long)(DateTime.UtcNow - startedAt).TotalMilliseconds;
         chainLink.UpdatedAt = DateTime.UtcNow;
@@ -116,6 +148,35 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return chainLink.ToDto();
+    }
+
+    private static TranslationSubject Subject(
+        string sourceText,
+        string translation,
+        ChainLink? predecessor,
+        string? finishReason)
+        => new(sourceText, translation, predecessor?.Translate, finishReason);
+
+    // The Repair Pass asks for the same Source Text again and says what was wrong with the answer.
+    private static IReadOnlyList<LlmMessage> RepairMessages(
+        Project project,
+        ChainLink? predecessor,
+        string sourceText,
+        int contextTailBudgetChars,
+        TranslationVerdict verdict)
+    {
+        var messages = TranslationPrompt
+            .Build(project, predecessor, sourceText, contextTailBudgetChars)
+            .ToList();
+
+        var complaints = string.Join(" ", verdict.Complaints);
+
+        messages.Add(new LlmMessage(
+            "user",
+            $"В предыдущем ответе найдено: {complaints} Переведи <source_text> заново, исправляя это, "
+            + "и не добавляй пояснений."));
+
+        return messages;
     }
 
     // Reasoning models emit their chain of thought before the answer; everything up to the
