@@ -34,6 +34,18 @@ export interface ITranslationFinding
   code: string;
   message: string;
   severity: TranslationCheckSeverity;
+  // Куда смотреть в переводе: куски, дословно из него взятые. Пусто, когда находка про всё звено
+  // или про то, чего в переводе нет.
+  excerpts: string[];
+}
+
+// Что отвечает переделка выделенного куска перевода: сам фрагмент и то, что проверки сказали бы о
+// звене, если его принять. Нигде не сохраняется — вариант становится переводом только в руках
+// человека.
+export interface IRewriteResult
+{
+  fragment: string;
+  verdict: ITranslationFinding[];
 }
 
 export interface IProjectChainLink {

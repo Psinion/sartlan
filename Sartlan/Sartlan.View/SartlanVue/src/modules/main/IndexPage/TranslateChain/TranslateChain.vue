@@ -171,11 +171,33 @@
           height="calc(100vh - 456px)"
         />
         <PsiTextarea
+          ref="translateField"
           v-model="selectedLink.translate"
           label="Перевод"
           :disabled="selectedLink.isLoading"
           height="calc(100vh - 456px)"
+          @select="onTranslationSelect"
         />
+      </div>
+
+      <!-- Выделение в переводе — повод предложить переделку этого куска. Оригинал его не заказывает:
+           правят то, что читаешь. -->
+      <div
+        v-if="selectedSelection"
+        class="selection-bar"
+      >
+        <span class="hint-regular">
+          Выделено в переводе: {{ selectedSelection.text.length }} знаков
+        </span>
+
+        <PsiButton
+          variant="secondary"
+          size="small"
+          :disabled="isRunActive || selectedLink.isLoading"
+          @click="rewriteDialog = true"
+        >
+          Переделать
+        </PsiButton>
       </div>
 
       <p
@@ -209,6 +231,22 @@
             :class="finding.severity === TranslationCheckSeverity.Violation ? 'violation' : 'warning'"
           >
             {{ finding.message }}
+
+            <!-- Находка знает, о каком месте перевода она, и ведёт курсор туда. -->
+            <span
+              v-if="finding.excerpts && finding.excerpts.length > 0"
+              class="finding-excerpts"
+            >
+              <button
+                v-for="(excerpt, index) in finding.excerpts"
+                :key="index"
+                type="button"
+                class="excerpt"
+                @click="showExcerpt(excerpt)"
+              >
+                «{{ excerpt }}»
+              </button>
+            </span>
           </li>
         </ul>
       </div>
@@ -231,6 +269,16 @@
       v-model:visible="importTextDialog"
       @submit="chains = $event"
     />
+
+    <RewriteDialog
+      v-if="selectedLink"
+      v-model:visible="rewriteDialog"
+      :chain-link-id="selectedLink.id"
+      :translation="selectedLink.translate ?? ''"
+      :selection="selectedSelection?.text ?? ''"
+      :selection-start="selectedSelection?.start ?? -1"
+      @apply="applyVariant"
+    />
   </div>
 </template>
 
@@ -246,6 +294,7 @@ import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResu
 import { formatDuration } from "@/shared/utils/duration.ts";
 import type { IChainLinkUpdateRequest } from "@/shared/services/base/IChainLinksTypes.ts";
 import ImportTextDialog from "@/modules/main/IndexPage/TranslateChain/ImportTextDialog/ImportTextDialog.vue";
+import RewriteDialog from "@/modules/main/IndexPage/TranslateChain/RewriteDialog/RewriteDialog.vue";
 
 const toaster = useToaster();
 const projectsStore = useProjectsStore();
@@ -356,6 +405,59 @@ async function onAddLink() {
 function selectLink(id: number) {
   if (chains.value.find(link => link.id === id)?.isLoading) return;
   selectedLinkId.value = id;
+  selectedSelection.value = null;
+  rewriteDialog.value = false;
+}
+
+// Выделение в поле перевода — тот кусок, для которого человек может попросить переделку.
+interface ISelection {
+  start: number;
+  end: number;
+  text: string;
+}
+
+const translateField = ref<InstanceType<typeof PsiTextarea> | null>(null);
+const selectedSelection = ref<ISelection | null>(null);
+const rewriteDialog = ref(false);
+
+function onTranslationSelect(start: number, end: number) {
+  const text = selectedLink.value?.translate ?? "";
+  const from = Math.max(0, Math.min(start, end));
+  const to = Math.min(text.length, Math.max(start, end));
+
+  selectedSelection.value = to > from ? { start: from, end: to, text: text.slice(from, to) } : null;
+}
+
+// Находка знает, о каком месте перевода она говорит, и ведёт туда курсор. Кусок ищется заново каждый
+// раз: перевод после находки мог быть правлен, и тогда указателя больше нет.
+function showExcerpt(excerpt: string) {
+  const text = selectedLink.value?.translate ?? "";
+  const at = text.indexOf(excerpt);
+
+  if (at < 0) {
+    toaster.neutral("Это место уже изменено — находка больше не находится в переводе.");
+    return;
+  }
+
+  translateField.value?.selectRange(at, at + excerpt.length);
+}
+
+// Принятый вариант становится переводом через обычную правку звена: вердикт пересчитывают проверки,
+// а не диалог переделки.
+function applyVariant(fragment: string) {
+  const link = selectedLink.value;
+  const selection = selectedSelection.value;
+
+  if (!link || !selection) {
+    return;
+  }
+
+  const text = link.translate ?? "";
+
+  link.translate = text.slice(0, selection.start) + fragment + text.slice(selection.end);
+  selectedSelection.value = null;
+
+  void saveCurrentLink();
 }
 
 async function saveCurrentLink() {

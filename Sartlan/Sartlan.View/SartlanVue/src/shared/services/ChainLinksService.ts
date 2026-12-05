@@ -1,7 +1,8 @@
 import ServiceBase from "@/shared/services/ServiceBase.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
 import type { IProjectChainLink } from "@/shared/types";
-import type { IChainLinkCreateRequest, IChainLinkUpdateRequest } from "@/shared/services/base/IChainLinksTypes.ts";
+import type { IChainLinkCreateRequest, IChainLinkRewriteRequest, IChainLinkUpdateRequest } from "@/shared/services/base/IChainLinksTypes.ts";
+import type { IRewriteResult } from "@/shared/types";
 
 class ChainLinksService extends ServiceBase {
   async getChainLinksByProjectList(projectId: number): Promise<OperationResult<IProjectChainLink[]>> {
@@ -49,6 +50,22 @@ class ChainLinksService extends ServiceBase {
   async translateChainLink(chainLinkId: number, signal?: AbortSignal): Promise<OperationResult<IProjectChainLink>> {
     try {
       const result = await this.requestor.post(`api/chainLinks/${chainLinkId}/translate`, null, signal) as IProjectChainLink;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  // Переделка выделенного куска: бэкенд возвращает фрагмент и вердикт будущего звена, но сам не
+  // пишет ничего — применяет его человек, и тогда это обычная правка звена.
+  async rewriteChainLink(
+    chainLinkId: number,
+    params: IChainLinkRewriteRequest,
+    signal?: AbortSignal
+  ): Promise<OperationResult<IRewriteResult>> {
+    try {
+      const result = await this.requestor.post(`api/chainLinks/${chainLinkId}/rewrite`, params, signal) as IRewriteResult;
       return Result.success(result);
     }
     catch (error) {

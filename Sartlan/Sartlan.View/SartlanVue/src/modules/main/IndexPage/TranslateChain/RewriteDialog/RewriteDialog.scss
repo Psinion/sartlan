@@ -1,0 +1,77 @@
+.rewrite-dialog {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 8px;
+
+	.selected {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+
+		// Тот самый кусок, который человек выделил: без него непонятно, что именно вариант заменяет.
+		.selected-text {
+			margin: 0;
+			padding: 8px 10px;
+			border-left: 3px solid var(--secondary);
+			border-radius: 4px;
+			background: var(--background-header);
+			color: var(--text-primary);
+			font-size: 13px;
+			line-height: 1.4;
+			white-space: pre-wrap;
+		}
+	}
+
+	.variants {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.variant {
+		padding: 10px 12px;
+		border: 1px solid var(--border-color);
+		border-radius: 8px;
+
+		.variant-head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 8px;
+			margin-bottom: 8px;
+		}
+
+		.variant-text {
+			margin: 0;
+			color: var(--text-primary);
+			font-size: 14px;
+			line-height: 1.5;
+			white-space: pre-wrap;
+		}
+
+		// Что проверки сказали бы о звене с этим вариантом — ещё до того, как он стал переводом.
+		.variant-verdict {
+			margin: 8px 0 0;
+			padding-left: 18px;
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+			font-size: 13px;
+			line-height: 1.4;
+
+			.violation {
+				color: var(--critical);
+			}
+
+			.warning {
+				color: var(--warning);
+			}
+		}
+
+		.variant-clean {
+			margin: 8px 0 0;
+			font-size: 13px;
+		}
+	}
+}

@@ -38,6 +38,33 @@ describe("parseGlossary", () => {
     expect(parseGlossary("[{\"term\": \"сигма\"")).toEqual({ entries: [], unparsable: [] });
     expect(parseGlossary(null)).toEqual({ entries: [], unparsable: [] });
   });
+
+  it("reads the note a person writes after the renderings", () => {
+    const { entries, unparsable } = parseGlossary("Странник = Странник | Скиталец # он, не склоняется");
+
+    expect(unparsable).toEqual([]);
+    expect(entries[0].renderings).toEqual(["Странник", "Скиталец"]);
+    expect(entries[0].note).toBe("он, не склоняется");
+  });
+
+  it("leaves an entry without a note without one", () => {
+    expect(parseGlossary("Странник = Странник").entries[0].note).toBeUndefined();
+    expect(parseGlossary("Странник = Странник #").entries[0].note).toBeUndefined();
+  });
+
+  it("keeps the first note when a term is written twice", () => {
+    const { entries } = parseGlossary("странник = скиталец # он\nстранник = бродяга # она");
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0].renderings).toEqual(["скиталец", "бродяга"]);
+    expect(entries[0].note).toBe("он");
+  });
+
+  it("keeps a note the app wrote as JSON", () => {
+    const stored = "[{\"term\":\"Странник\",\"renderings\":[\"Странник\"],\"note\":\"он, мужского рода\"}]";
+
+    expect(parseGlossary(stored).entries[0].note).toBe("он, мужского рода");
+  });
 });
 
 describe("glossaryToJson", () => {
@@ -51,6 +78,15 @@ describe("glossaryToJson", () => {
 
   it("keeps an empty glossary an empty column", () => {
     expect(glossaryToJson([])).toBe("");
+  });
+
+  it("writes the note only when there is one", () => {
+    const { entries } = parseGlossary("странник = скиталец # он\nсигма = сигма");
+
+    expect(JSON.parse(glossaryToJson(entries))).toEqual([
+      { term: "странник", renderings: ["скиталец"], approved: true, note: "он" },
+      { term: "сигма", renderings: ["сигма"], approved: true }
+    ]);
   });
 });
 
@@ -70,5 +106,15 @@ describe("glossaryToText", () => {
       + "{\"term\":\"сигма\",\"renderings\":[\"сигма\"],\"approved\":false}]";
 
     expect(glossaryToText(stored)).toBe("странник = скиталец");
+  });
+
+  it("shows a note on the same line as its term", () => {
+    const stored = "[{\"term\":\"странник\",\"renderings\":[\"скиталец\",\"бродяга\"],\"note\":\"он, не склоняется\"}]";
+
+    expect(glossaryToText(stored)).toBe("странник = скиталец | бродяга # он, не склоняется");
+  });
+
+  it("keeps a line a person wrote as it was written", () => {
+    expect(glossaryToText("странник = скиталец # он")).toBe("странник = скиталец # он");
   });
 });

@@ -86,7 +86,8 @@
               v-else
               class="glossary-hint hint-regular"
             >
-              Терминов: {{ glossaryParsing.entries.length }} — термин = вариант | вариант
+              Терминов: {{ glossaryParsing.entries.length }} — термин = вариант | вариант # оговорка
+              для модели
             </p>
 
             <div class="proposals">

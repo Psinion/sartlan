@@ -1,12 +1,15 @@
 // The Glossary of a Project is one text column. It holds either JSON entries — what this file writes —
-// or the plain `термин = вариант | вариант` lines a person pastes, so rows written before entries
-// existed keep working. Reading accepts both; the shape a person edits is always the line one.
+// or the plain `термин = вариант | вариант # оговорка` lines a person pastes, so rows written before
+// entries existed keep working. Reading accepts both; the shape a person edits is always the line one.
 export interface IGlossaryEntry {
   term: string;
   renderings: string[];
   // A term a human vouched for. Only approved entries reach the model and the Translation Checks;
   // a proposed one waits for a person.
   approved: boolean;
+  // Что нельзя сказать парой «термин = вариант»: род, склоняется ли имя. Оговорка обязательна только
+  // для модели — ни одна проверка её не читает.
+  note?: string;
 }
 
 export interface IGlossaryParsing {
@@ -16,6 +19,9 @@ export interface IGlossaryParsing {
 }
 
 const LINE_BREAKS = /[\r\n]+/;
+
+// Строка оканчивается оговоркой после вариантов — там, где человек уже закончил с терминами.
+const NOTE_LIMIT = 200;
 
 export function parseGlossary(text: string | null | undefined): IGlossaryParsing {
   const stored = (text ?? "").trim();
@@ -36,20 +42,29 @@ export function parseGlossary(text: string | null | undefined): IGlossaryParsing
 
     const separator = value.indexOf("=");
     const term = separator > 0 ? value.slice(0, separator).trim() : "";
-    const renderings = separator > 0 ? clean(value.slice(separator + 1).split("|")) : [];
+    const rest = separator > 0 ? value.slice(separator + 1) : "";
+
+    // Оговорку ищем только после термина: в самом термине знак решётки возможен.
+    const noteAt = rest.indexOf("#");
+    const renderings = separator > 0 ? clean((noteAt < 0 ? rest : rest.slice(0, noteAt)).split("|")) : [];
 
     if (term.length === 0 || renderings.length === 0) {
       unparsable.push(value);
       continue;
     }
 
-    merge(entries, { term, renderings, approved: true });
+    merge(entries, {
+      term,
+      renderings,
+      approved: true,
+      note: noteAt < 0 ? undefined : cleanNote(rest.slice(noteAt + 1))
+    });
   }
 
   return { entries, unparsable };
 }
 
-// What goes into the column. An empty Glossary stays an empty column, not "[]".
+// Что уходит в колонку. Пустой глоссарий остаётся пустой колонкой, а не "[]".
 export function glossaryToJson(entries: IGlossaryEntry[]): string {
   if (entries.length === 0) {
     return "";
@@ -58,7 +73,8 @@ export function glossaryToJson(entries: IGlossaryEntry[]): string {
   return JSON.stringify(entries.map(entry => ({
     term: entry.term,
     renderings: entry.renderings,
-    approved: entry.approved
+    approved: entry.approved,
+    ...(entry.note ? { note: entry.note } : {})
   })));
 }
 
@@ -83,7 +99,14 @@ export function glossaryToText(stored: string | null | undefined): string {
     return parsed
       .filter(isEntry)
       .filter(entry => entry.approved !== false)
-      .map(entry => `${entry.term.trim()} = ${clean(entry.renderings.map(String)).join(" | ")}`)
+      .map((entry) => {
+        const line = `${entry.term.trim()} = ${clean(entry.renderings.map(String)).join(" | ")}`;
+        const note = cleanNote(entry.note);
+
+        // Оговорка остаётся на той же строке, что и термин: рвать её на вторую строку значило бы
+        // сделать из одной записи две.
+        return note ? `${line} # ${note}` : line;
+      })
       .join("\n");
   }
   catch {
@@ -109,7 +132,8 @@ function fromJson(stored: string): IGlossaryParsing {
       merge(entries, {
         term: candidate.term.trim(),
         renderings: clean(candidate.renderings.map(String)),
-        approved: candidate.approved !== false
+        approved: candidate.approved !== false,
+        note: cleanNote(candidate.note)
       });
     }
 
@@ -121,7 +145,7 @@ function fromJson(stored: string): IGlossaryParsing {
   }
 }
 
-function isEntry(candidate: unknown): candidate is { term: string; renderings: unknown[]; approved?: boolean } {
+function isEntry(candidate: unknown): candidate is { term: string; renderings: unknown[]; approved?: boolean; note?: unknown } {
   if (!candidate || typeof candidate !== "object") {
     return false;
   }
@@ -131,6 +155,17 @@ function isEntry(candidate: unknown): candidate is { term: string; renderings: u
   return typeof entry.term === "string"
     && entry.term.trim().length > 0
     && Array.isArray(entry.renderings);
+}
+
+// Оговорка — одна строка совета длиной в предложение.
+function cleanNote(value: unknown): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+
+  const note = value.replace(/[\r\n]+/g, " ").trim();
+
+  return note.length === 0 ? undefined : note.slice(0, NOTE_LIMIT);
 }
 
 function clean(values: string[]): string[] {
@@ -155,7 +190,8 @@ function clean(values: string[]): string[] {
   return kept;
 }
 
-// The same term written twice adds its renderings instead of becoming a second entry.
+// The same term written twice adds its renderings instead of becoming a second entry. Its first
+// оговорка stays: the note is a decision, not a list to grow.
 function merge(entries: IGlossaryEntry[], entry: IGlossaryEntry): void {
   const existing = entries.find(stored => stored.term.toLowerCase() === entry.term.toLowerCase());
 
@@ -165,4 +201,5 @@ function merge(entries: IGlossaryEntry[], entry: IGlossaryEntry): void {
   }
 
   existing.renderings = clean([...existing.renderings, ...entry.renderings]);
+  existing.note = existing.note ?? entry.note;
 }

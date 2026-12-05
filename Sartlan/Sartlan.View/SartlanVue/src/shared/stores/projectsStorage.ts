@@ -1,11 +1,11 @@
-import { type IProject, type IProjectBase, type IProjectChainLink } from "../types";
+import { type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult } from "../types";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { type OperationResult } from "../PsiUI/utils/operationResults";
 import ProjectsServiceInstance from "@/shared/services/ProjectsService.ts";
 import type { IProjectCreateRequest, IProjectUpdateRequest } from "@/shared/services/base";
 import ChainLinksServiceInstance from "@/shared/services/ChainLinksService.ts";
-import type { IChainLinkCreateRequest, IChainLinkUpdateRequest } from "@/shared/services/base/IChainLinksTypes.ts";
+import type { IChainLinkCreateRequest, IChainLinkRewriteRequest, IChainLinkUpdateRequest } from "@/shared/services/base/IChainLinksTypes.ts";
 
 export const useProjectsStore = defineStore("projects", () => {
   const projectsService = ProjectsServiceInstance;
@@ -72,6 +72,11 @@ export const useProjectsStore = defineStore("projects", () => {
     return await chainLinksService.translateChainLink(chainLinkId, signal);
   }
 
+  // Переделка выделенного куска перевода: один запрос — один вариант, бэкенд ничего не хранит.
+  async function rewriteChainLink(chainLinkId: number, params: IChainLinkRewriteRequest, signal?: AbortSignal): Promise<OperationResult<IRewriteResult>> {
+    return await chainLinksService.rewriteChainLink(chainLinkId, params, signal);
+  }
+
   // Dismissing only moves the link in or out of Review.
   async function dismissVerdict(chainLinkId: number): Promise<OperationResult<IProjectChainLink>> {
     return await chainLinksService.dismissVerdict(chainLinkId);
@@ -99,6 +104,7 @@ export const useProjectsStore = defineStore("projects", () => {
     getChainLinksByProjectList,
     divideTextToChainLinksList,
     translateChainLink,
+    rewriteChainLink,
     dismissVerdict,
     restoreVerdict
   };

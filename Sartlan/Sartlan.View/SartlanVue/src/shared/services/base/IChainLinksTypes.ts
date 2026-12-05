@@ -15,3 +15,13 @@ export interface IChainLinkUpdateRequest {
   original?: string;
   translate?: string;
 }
+
+// Переделка выделенного куска перевода. translation — то, что человек видит на экране (там уже может
+// быть несохранённая правка), selection — ровно тот кусок, который он выделил.
+export interface IChainLinkRewriteRequest {
+  translation: string;
+  selection: string;
+  selectionStart?: number;
+  direction?: string | null;
+  alreadyTried: string[];
+}

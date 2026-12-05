@@ -315,5 +315,45 @@
 		.warning {
 			color: var(--warning);
 		}
+
+		// Куски перевода, на которые указывает находка. Клик по ним ставит курсор на это место.
+		.finding-excerpts {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+			margin-top: 4px;
+
+			.excerpt {
+				max-width: 100%;
+				padding: 2px 6px;
+				border: 1px solid var(--border-color);
+				border-radius: 6px;
+				background: var(--background-header);
+				color: var(--text-secondary);
+				font-size: 12px;
+				line-height: 1.35;
+				text-align: left;
+				cursor: pointer;
+
+				&:hover {
+					border-color: var(--secondary);
+					color: var(--text-primary);
+				}
+			}
+		}
 	}
+}
+
+// Переделка выделенного куска предлагается под полем перевода — там же, где человек его выделил.
+.selection-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 10px;
+	padding: 8px 12px;
+	border: 1px dashed var(--secondary);
+	border-radius: 8px;
+	color: var(--text-secondary);
+	font-size: 13px;
 }
