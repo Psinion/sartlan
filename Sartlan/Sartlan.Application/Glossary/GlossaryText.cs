@@ -56,6 +56,18 @@ public static class GlossaryText
         return lines.Count == 0 ? null : string.Join("\n", lines);
     }
 
+    // The Glossary as it is stored: JSON, and every entry in it — a proposed one has to survive the
+    // round trip, or the only place a person could confirm it in would be the same text box that
+    // carries the terms they already agreed to.
+    public static string? Write(IEnumerable<GlossaryEntry> entries)
+    {
+        var kept = entries
+            .Where(entry => !string.IsNullOrWhiteSpace(entry.Term) && entry.Renderings.Count > 0)
+            .ToList();
+
+        return kept.Count == 0 ? null : JsonSerializer.Serialize(kept, JsonOptions);
+    }
+
     private static IReadOnlyList<GlossaryEntry> FromJson(string text)
     {
         try

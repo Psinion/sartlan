@@ -67,4 +67,25 @@ public class GlossaryTextTests
         Assert.Equal("странник = скиталец | бродяга", rendered);
         Assert.Null(GlossaryText.Render([]));
     }
+
+    [Fact]
+    public void Writes_every_entry_back_including_the_unapproved_ones()
+    {
+        var written = GlossaryText.Write([
+            new GlossaryEntry("странник", ["скиталец"]),
+            new GlossaryEntry("сигма", ["сигма"], Approved: false)
+        ])!;
+
+        var entries = GlossaryText.Read(written);
+
+        Assert.Equal(2, entries.Count);
+        Assert.False(entries[1].Approved);
+        Assert.Equal(["сигма"], entries[1].Renderings);
+    }
+
+    [Fact]
+    public void Writes_nothing_for_a_Glossary_with_no_terms_in_it()
+    {
+        Assert.Null(GlossaryText.Write([new GlossaryEntry("сигма", [])]));
+    }
 }

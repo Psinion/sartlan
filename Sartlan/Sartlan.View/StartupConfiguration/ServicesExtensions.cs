@@ -57,6 +57,7 @@ public static class ServicesExtensions
         services.AddScoped<IDivideTextToChainLinksHandler, DivideTextToChainLinksHandler>();
         services.AddScoped<ITranslateChainLinkHandler, TranslateChainLinkHandler>();
         services.AddScoped<IDismissVerdictHandler, DismissVerdictHandler>();
+        services.AddScoped<IProposeGlossaryEntriesHandler, ProposeGlossaryEntriesHandler>();
         
         services.AddScoped<IGetProvidersHandler, GetProvidersHandler>();
         services.AddScoped<IUpdateProviderHandler, UpdateProviderHandler>();

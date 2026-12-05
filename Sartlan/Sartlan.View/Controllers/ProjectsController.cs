@@ -67,4 +67,28 @@ public class ProjectsController : ControllerBase
         
         return Ok(response.Value);
     }
+    
+    // Terms this Project's Chain keeps repeating, offered as a Glossary nobody wrote. They are stored
+    // unapproved: nothing about them binds the model or the checks until a person confirms them here.
+    [HttpPost("{projectId}/glossary/propose")]
+    public async Task<ActionResult<ProjectCompactDto>> ProposeGlossaryEntries(long projectId)
+    {
+        var handler = handlerFactory.GetHandler<IProposeGlossaryEntriesHandler>();
+        
+        var response = await handler.Handle(
+            new ProposeGlossaryEntriesCommand { ProjectId = projectId },
+            HttpContext.RequestAborted);
+        
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+        
+        if (!response.IsSuccess)
+        {
+            return BadRequest(response.Error);
+        }
+        
+        return Ok(response.Value);
+    }
 }
