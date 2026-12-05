@@ -31,6 +31,14 @@ public class UpdateProviderHandler : IUpdateProviderHandler
             return OperationError.Failure("empty_url", "Адрес сервера не может быть пустым");
         }
 
+        if (!request.HasParametersInRange())
+        {
+            return OperationError.Failure("invalid_parameters", "Параметры модели вне допустимого диапазона");
+        }
+
+        var parameters = request.ToModelParameters();
+        var contextTailBudgetChars = request.ContextTailBudgetChars ?? Provider.DefaultContextTailBudgetChars;
+
         var providers = await providersRepository.GetAllAsync(cancellationToken);
 
         var provider = providers.FirstOrDefault(stored => stored.Type == request.Type);
@@ -38,18 +46,17 @@ public class UpdateProviderHandler : IUpdateProviderHandler
         if (provider == null)
         {
             // The first provider the user configures becomes the one translations use.
-            provider = await providersRepository.CreateAsync(new Provider
-            {
-                Type = request.Type,
-                ApiUrl = apiUrl,
-                Model = request.Model,
-                IsCurrent = providers.Count == 0,
-                CreatedAt = DateTime.UtcNow
-            }, cancellationToken);
+            provider = await providersRepository.CreateAsync(Provider.Configure(
+                request.Type,
+                apiUrl,
+                request.Model,
+                parameters,
+                contextTailBudgetChars,
+                providers.Count == 0), cancellationToken);
         }
         else
         {
-            provider.Reconfigure(apiUrl, request.Model);
+            provider.Reconfigure(apiUrl, request.Model, parameters, contextTailBudgetChars);
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

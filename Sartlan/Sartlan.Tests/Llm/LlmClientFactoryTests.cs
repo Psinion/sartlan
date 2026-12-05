@@ -27,7 +27,7 @@ public class LlmClientFactoryTests
     public void Picks_the_client_that_speaks_the_provider()
     {
         var factory = new LlmClientFactory([
-            new FakeClient(LlmProviderType.CoboldCpp),
+            new FakeClient(LlmProviderType.LmStudio),
             new FakeClient(LlmProviderType.LlamaCpp)
         ]);
 
@@ -42,7 +42,7 @@ public class LlmClientFactoryTests
     {
         var factory = new LlmClientFactory([new FakeClient(LlmProviderType.LmStudio)]);
 
-        var client = factory.GetClient(LlmProviderType.CoboldCpp);
+        var client = factory.GetClient(LlmProviderType.LlamaCpp);
 
         Assert.False(client.IsSuccess);
         Assert.Equal("unsupported_provider", client.Error.Code);

@@ -88,6 +88,34 @@ public class MainDbContext : DbContext
                 entity.Property(e => e.Model)
                     .HasColumnType("TEXT");
                 
+                // Sampling of this server; empty means "ask the model server nothing".
+                entity.Property(e => e.Temperature)
+                    .HasDefaultValue(ModelParameters.Default.Temperature);
+                
+                entity.Property(e => e.TopK)
+                    .HasDefaultValue(ModelParameters.Default.TopK);
+                
+                entity.Property(e => e.TopP)
+                    .HasDefaultValue(ModelParameters.Default.TopP);
+                
+                entity.Property(e => e.MinP)
+                    .HasDefaultValue(ModelParameters.Default.MinP);
+                
+                entity.Property(e => e.RepeatPenalty)
+                    .HasDefaultValue(ModelParameters.Default.RepeatPenalty);
+                
+                entity.Property(e => e.MaxTokens)
+                    .HasDefaultValue(ModelParameters.Default.MaxTokens);
+                
+                entity.Property(e => e.Thinking)
+                    .HasDefaultValue(ModelParameters.Default.Thinking);
+                
+                entity.Property(e => e.ContextTailBudgetChars)
+                    .HasDefaultValue(Provider.DefaultContextTailBudgetChars);
+                
+                // The sampling read back as one record, not a column of its own.
+                entity.Ignore(e => e.Parameters);
+                
                 entity.Property(e => e.IsCurrent)
                     .IsRequired()
                     .HasDefaultValue(false);

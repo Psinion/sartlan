@@ -105,6 +105,11 @@ namespace Sartlan.Data.EF.Access.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("ContextTailBudgetChars")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(4000);
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT")
@@ -115,8 +120,43 @@ namespace Sartlan.Data.EF.Access.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(false);
 
+                    b.Property<int?>("MaxTokens")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(3072);
+
+                    b.Property<double?>("MinP")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("REAL")
+                        .HasDefaultValue(0.050000000000000003);
+
                     b.Property<string>("Model")
                         .HasColumnType("TEXT");
+
+                    b.Property<double?>("RepeatPenalty")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("REAL")
+                        .HasDefaultValue(1.1000000000000001);
+
+                    b.Property<double?>("Temperature")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("REAL")
+                        .HasDefaultValue(0.59999999999999998);
+
+                    b.Property<bool?>("Thinking")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<int?>("TopK")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(64);
+
+                    b.Property<double?>("TopP")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("REAL")
+                        .HasDefaultValue(0.90000000000000002);
 
                     b.Property<int>("Type")
                         .HasColumnType("INTEGER");

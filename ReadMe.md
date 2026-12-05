@@ -2,7 +2,7 @@
 
 Desktop app for translating long texts with a local LLM. It splits a text into an
 ordered chain of links, translates each link through a local model server
-(llama.cpp, LM Studio, CoboldCpp), and keeps everything — including the provider
+(llama.cpp, LM Studio), and keeps everything — including the provider
 settings — in a local SQLite database.
 
 The UI runs in a PhotinoX window: a Vue 3 SPA on top of a local ASP.NET Core API.
@@ -41,11 +41,10 @@ Translation runs against a model server you start yourself. Pick it in
 *Settings → API Provider* and give Sartlan the **root** of the server — no `/v1`,
 no trailing slash:
 
-| Provider    | Server                                     | Root URL                |
-| ----------- | ------------------------------------------ | ----------------------- |
-| llama.cpp   | `llama-server -m model.gguf --port 8080`   | `http://localhost:8080` |
-| LM Studio   | built-in local server                      | `http://localhost:1234` |
-| CoboldCPP   | built-in API                               | `http://localhost:8000` |
+| Provider  | Server                                     | Root URL                |
+| --------- | ------------------------------------------ | ----------------------- |
+| llama.cpp | `llama-server -m model.gguf --port 8080`   | `http://localhost:8080` |
+| LM Studio | built-in local server                      | `http://localhost:1234` |
 
 Start the server yourself; Sartlan reaches it from the API process, so nothing on the
 model server has to allow the browser origin — no CORS setup.
@@ -56,6 +55,32 @@ selected sends whatever the server currently has loaded.
 
 A translation can run for a long time: the API waits up to `Llm:RequestTimeout` in
 `Sartlan/Sartlan.View/appsettings.json` (default `00:10:00`).
+
+### Model parameters
+
+*Settings* stores the sampler per provider — Temperature, Top K, Top P, Min P, Repeat
+penalty, Max tokens and Thinking. An empty field is not sent at all, so the server default
+stays in force; Thinking is always sent, and empty means off. llama.cpp receives Thinking as
+`chat_template_kwargs: {"enable_thinking": …}`, which is what the chat template of a reasoning
+model reads; LM Studio gets its own `enable_thinking` and never a `max_tokens`, because there
+it truncates translations.
+
+### Launching llama.cpp
+
+The app cannot raise the ceiling the server was started with, so start `llama-server` with
+room for a link plus its context tail:
+
+```bash
+llama-server -m model.gguf --port 8080 \
+  -c 16384 \            # context window: source text + Context tail + answer
+  --n_predict 4096 \    # hard token ceiling per request, >= Max tokens in Settings
+  --reasoning auto      # keep thinking available so the Thinking switch has something to switch
+```
+
+For thinking models add `--reasoning-budget <tokens>` to cap the chain of thought and
+`--reasoning-format deepseek` to get it in a separate field instead of inside the answer. A
+request that hits the ceiling comes back truncated, and Sartlan reports it rather than storing
+half a sentence — raise `-c`/`--n_predict` or turn Thinking off in *Settings*.
 
 ## Production build
 
@@ -73,3 +98,6 @@ In release the UI is served by `PhotinoServer` from the embedded `Resources` fol
 - [AGENTS.md](./AGENTS.md) — stack, layout, architecture, conventions, commands.
 - [GLOSSARY.md](./GLOSSARY.md) — the domain language: Project, Chain, ChainLink, Provider, Model.
 - [docs/adr/0001](./docs/adr/0001-model-servers-are-called-from-the-backend.md) — why the backend, not the browser, talks to the model server.
+- [docs/adr/0002](./docs/adr/0002-a-chain-link-never-stays-in-an-error-state.md) — why a failed ChainLink returns to Pending.
+- [docs/adr/0003](./docs/adr/0003-the-context-of-a-translation-is-the-previous-chainlink.md) — why the Context Tail is one link, not a window.
+- [docs/adr/0004](./docs/adr/0004-two-model-server-dialects-and-the-provider-owns-the-model-parameters.md) — why there are two dialects and the Provider owns the model parameters.

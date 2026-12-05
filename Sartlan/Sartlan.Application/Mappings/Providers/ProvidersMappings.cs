@@ -13,6 +13,14 @@ public static class ProvidersMappings
             Type = entity.Type,
             ApiUrl = entity.ApiUrl,
             Model = entity.Model,
+            Temperature = entity.Temperature,
+            TopK = entity.TopK,
+            TopP = entity.TopP,
+            MinP = entity.MinP,
+            RepeatPenalty = entity.RepeatPenalty,
+            MaxTokens = entity.MaxTokens,
+            Thinking = entity.Thinking,
+            ContextTailBudgetChars = entity.ContextTailBudgetChars,
             IsCurrent = entity.IsCurrent,
         };
     }

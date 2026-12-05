@@ -12,5 +12,23 @@ public partial class ProviderDto
 
     public string? Model { get; set; }
 
+    // Sampler settings; null means "leave it to the model server".
+    public double? Temperature { get; set; }
+
+    public int? TopK { get; set; }
+
+    public double? TopP { get; set; }
+
+    public double? MinP { get; set; }
+
+    public double? RepeatPenalty { get; set; }
+
+    public int? MaxTokens { get; set; }
+
+    public bool? Thinking { get; set; }
+
+    // How much of the previous ChainLink a request carries, in characters.
+    public int ContextTailBudgetChars { get; set; }
+
     public bool IsCurrent { get; set; }
 }

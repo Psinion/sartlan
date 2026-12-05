@@ -11,7 +11,7 @@ Sartlan is a desktop app for translating long texts with a local LLM.
 A Project carries the source material plus translation instructions (`SystemPrompt`,
 `Glossary`). Its text is split into an ordered **chain** of ChainLinks (~2000 chars
 each); translating one link is one request to the backend, which talks to the model
-server of the **current Provider** (llama.cpp, LM Studio, CoboldCpp).
+server of the **current Provider** (llama.cpp, LM Studio).
 
 The .NET side owns data, commands, validation **and** the model-server clients: the
 frontend never opens a connection to a model server (see `docs/adr/0001`).
@@ -22,14 +22,14 @@ frontend never opens a connection to a model server (see `docs/adr/0001`).
 - `docs/adr/` — architecture decisions.
 - `Sartlan/` — the .NET solution root (`Sartlan.sln`; solution folders: **Core** = Domain + Application, **Infrastructure** = Data.EF.Access + Llm.Access, **Presentation** = View).
   - `Sartlan.Domain/` — entities and enums, no dependencies.
-    - `Entities/Projects/` — `Project`, `ChainLink`; `Entities/Providers/` — `Provider`
+    - `Entities/Projects/` — `Project`, `ChainLink`; `Entities/Providers/` — `Provider`, `ModelParameters`
     - `Enums/` — `ChainLinkStatus`, `LlmProviderType`
   - `Sartlan.Application/` — contracts and application model, depends on Domain only.
     - `Data/` — `ICommand`, `IQuery`, handler interfaces, `IHandlerFactory`, `IUnitOfWork`, repository interfaces; `Data/Providers/` — `ILLMClient`, `ILLMClientFactory`, `LlmCompletionRequest`
     - `Modules/Projects/` and `Modules/Providers/` — `Commands/`, `Queries/` and their `Handlers/` interfaces
     - `DTOs/`, `Mappings/` (hand-written), `QueryObjects/`, `OperationResults/`
   - `Sartlan.Data.EF.Access/` — EF Core implementation: `Contexts/MainDbContext`, `Migrations/`, `Repositories/`, and **all** command/query handlers under `Handlers/Projects/` and `Handlers/Providers/`.
-  - `Sartlan.Llm.Access/` — HTTP clients for the model servers: `OpenAiCompatibleClient` (llama.cpp, LM Studio), `CoboldCppClient`, `LlmClientFactory`, `ServerRoot`.
+  - `Sartlan.Llm.Access/` — HTTP clients for the model servers: `OpenAiCompatibleClient` (the only dialect left), `LlmClientFactory`, `ServerRoot`.
   - `Sartlan.Tests/` — xunit v3 tests (model-server clients, factory).
   - `Sartlan.View/` — the executable: PhotinoX window + ASP.NET Core API; composition root.
     - `Controllers/` — `ProjectsController`, `ChainLinksController`, `ProvidersController`
@@ -48,10 +48,11 @@ frontend never opens a connection to a model server (see `docs/adr/0001`).
 - **DTO ↔ entity mapping is manual** (`Application/Mappings`), no AutoMapper.
 - **Two features: Projects and Providers.** ChainLink endpoints live in `ChainLinksController`, Project endpoints in `ProjectsController`, provider settings in `ProvidersController`.
 - **Text splitting** is `LangChain`'s `RecursiveCharacterTextSplitter` (chunk 2000, overlap 0) inside `DivideTextToChainLinksHandler`; re-dividing deletes the project's existing links.
-- **Model servers are backend-only** (`Sartlan.Llm.Access`, wired by `ServicesExtensions.AddLlmClients()`): `ILLMClient` is declared in Application, `OpenAiCompatibleClient` (llama.cpp, LM Studio: `/v1/chat/completions`, `/v1/models`) and `CoboldCppClient` (`/api/v1/generate`, prompt template built in code) implement it, and `LlmClientFactory` picks one by `LlmProviderType`.
+- **Model servers are backend-only** (`Sartlan.Llm.Access`, wired by `ServicesExtensions.AddLlmClients()`): `ILLMClient` is declared in Application and `OpenAiCompatibleClient` implements it for both remaining kinds (`/v1/chat/completions`, `/v1/models`); `LlmClientFactory` picks a client by `LlmProviderType`.
 - **Provider settings live in the database** (`Provider` row per `LlmProviderType`, exactly one flagged `IsCurrent`). Endpoints: `GET api/providers`, `PUT api/providers/{type}`, `PUT api/providers/{type}/current`, `GET api/providers/{type}/models?apiUrl=`. The frontend holds no model-server code at all.
 - **A saved `ApiUrl` is the server root** (`http://localhost:8080`), never a path; `ServerRoot.ToRoot` trims a trailing slash and a legacy `/v1` suffix, the clients append `/v1/...` or `/api/v1/...` themselves.
 - **The chosen model is a per-provider setting** (`Provider.Model`); empty means "whatever the server has loaded", resolved from `/v1/models` at call time. `SettingsDialog/ModelPicker` asks the backend for the list and passes a URL that has not been saved yet.
+- **The model parameters are Provider columns** (`Temperature`, `TopK`, `TopP`, `MinP`, `RepeatPenalty`, `MaxTokens`, `Thinking`, `ContextTailBudgetChars`), read back as the `ModelParameters` record and handed to the client — there are no sampling constants in the handlers. An empty setting is **not sent at all**, so the server keeps its own default; `Thinking` is the exception and is always sent (`false` when unset) because chat templates read a missing flag as off. `max_tokens`, `top_k`, `min_p`, `repeat_penalty` and `chat_template_kwargs` go to llama.cpp only — LM Studio truncates translations when `max_tokens` is set and takes `enable_thinking` as a body field.
 - **Translating one link is one command**: `POST api/chainLinks/{chainLinkId}/translate` → `TranslateChainLinkHandler` marks the link `Translating`, calls the client, then stores `Completed` (with `CleanTranslation` and `Duration`) or `Error`. The frontend never writes translation status or duration.
 - **Migrations run on startup** via `MigrateDatabase<MainDbContext>()` in `Program.cs`.
 - **Enums cross the wire as ints** (no `JsonStringEnumConverter`): the C# enum and its TypeScript mirror must keep the same order and values — `ChainLinkStatus` ↔ `SartlanVue/src/shared/types/projects.ts`, `LlmProviderType` ↔ `providers.ts`.
@@ -64,7 +65,7 @@ frontend never opens a connection to a model server (see `docs/adr/0001`).
 - Enum members are PascalCase (`ChainLinkStatus.Pending`); add the matching member to the TS mirror when adding a status.
 - A new feature means mirroring the same feature name across layers: `Modules/<Feature>/…` in Application, `Handlers/<Feature>/…` in Data.EF.Access, `<Feature>Repository` + interface, one controller in View, and a registration in `ServicesExtensions.AddHandlers()`.
 - Frontend aliases: `@` → `SartlanVue/src`, `@scss-mixins` → `SartlanVue/src/assets/styles/mixins`.
-- A new provider means: a member of `LlmProviderType` (+ the TS mirror in `SartlanVue/src/shared/types/providers.ts`), a client class in `Sartlan.Llm.Access` registered in `LlmClientFactory`, and a `<Name>Options.vue` (+ `.scss`) wired into `SettingsDialog.vue`. Components sit next to a same-named `.scss` and are imported with `<style scoped lang="scss" src="./Name.scss">`. Nothing on the frontend talks to the model server.
+- A new provider means: a member of `LlmProviderType` (+ the TS mirror in `SartlanVue/src/shared/types/providers.ts`), a client class in `Sartlan.Llm.Access` registered in `LlmClientFactory`, and a `<Name>Options.vue` (+ `.scss`) wired into `SettingsDialog.vue`. That component embeds the shared `SettingsDialog/ModelSettings` block instead of repeating the sampling fields. Components sit next to a same-named `.scss` and are imported with `<style scoped lang="scss" src="./Name.scss">`. Nothing on the frontend talks to the model server.
 - Frontend tests are colocated Vitest specs (`Something.spec.ts` next to `Something.ts`).
 
 ## Commands

@@ -33,7 +33,6 @@ import PsiSelect from "@/shared/PsiUI/components/PsiSelect/PsiSelect.vue";
 import PsiDialog from "@/shared/PsiUI/components/PsiDialog/PsiDialog.vue";
 import { type PsiSelectIdentifier, type PsiSelectOption } from "@/shared/PsiUI/components/PsiSelect/types.ts";
 import { computed, ref } from "vue";
-import CoboldCPPOptions from "@/shared/components/MainMenu/SettingsDialog/CoboldCPPOptions/CoboldCPPOptions.vue";
 import LMStudioOptions from "@/shared/components/MainMenu/SettingsDialog/LMStudioOptions/LMStudioOptions.vue";
 import LlamaCppOptions from "@/shared/components/MainMenu/SettingsDialog/LlamaCppOptions/LlamaCppOptions.vue";
 import { useProvidersStore } from "@/shared/stores/providersStore.ts";
@@ -63,9 +62,6 @@ const apiProviders: PsiSelectOption<LlmProviderType>[] = [{
 }, {
   id: LlmProviderType.LmStudio,
   label: "LM Studio"
-}, {
-  id: LlmProviderType.CoboldCpp,
-  label: "CoboldCPP"
 }];
 
 const selectedType = ref<LlmProviderType>(LlmProviderType.LlamaCpp);
@@ -74,7 +70,6 @@ const optionsComponent = computed(() => {
   switch (selectedType.value) {
     case LlmProviderType.LlamaCpp: return LlamaCppOptions;
     case LlmProviderType.LmStudio: return LMStudioOptions;
-    case LlmProviderType.CoboldCpp: return CoboldCPPOptions;
     default: return null;
   }
 });

@@ -1,3 +1,4 @@
+using Sartlan.Domain.Entities.Providers;
 using Sartlan.Domain.Enums;
 
 namespace Sartlan.Application.Data.Providers;
@@ -8,6 +9,4 @@ public sealed record LlmCompletionRequest(
     string ApiUrl,
     string? Model,
     IReadOnlyList<LlmMessage> Messages,
-    int? MaxTokens,
-    int? MaxContextLength,
-    double Temperature);
+    ModelParameters Parameters);

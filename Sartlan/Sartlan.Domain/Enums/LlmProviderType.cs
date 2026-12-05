@@ -5,6 +5,5 @@ namespace Sartlan.Domain.Enums;
 public enum LlmProviderType
 {
     LlamaCpp,
-    LmStudio,
-    CoboldCpp
+    LmStudio
 }

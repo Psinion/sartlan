@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Sartlan.Application.Data.Providers;
+using Sartlan.Domain.Entities.Providers;
 using Sartlan.Domain.Enums;
 using Sartlan.Llm.Access;
 
@@ -24,17 +25,19 @@ public class OpenAiCompatibleClientTests
     private static LlmCompletionRequest Request(
         LlmProviderType provider,
         string apiUrl,
-        string? model)
+        string? model,
+        ModelParameters? parameters = null)
     {
         return new LlmCompletionRequest(
             provider,
             apiUrl,
             model,
             [new LlmMessage("user", "оригинал")],
-            2048,
-            12288,
-            0.7);
+            parameters ?? ModelParameters.Default);
     }
+
+    private static JsonDocument PayloadOf(StubHttpMessageHandler handler, int index = 0)
+        => JsonDocument.Parse(handler.Requests[index].Body);
 
     [Fact]
     public async Task Generates_through_the_chat_endpoint_of_the_server_root()
@@ -50,11 +53,104 @@ public class OpenAiCompatibleClientTests
         Assert.Equal("переведённый текст", result.Value!.Text);
         Assert.Equal("http://localhost:8080/v1/chat/completions", handler.Requests[0].Url);
 
-        using var payload = JsonDocument.Parse(handler.Requests[0].Body);
+        using var body = PayloadOf(handler);
+        var payload = body.RootElement;
 
-        Assert.Equal("qwen-instruct", payload.RootElement.GetProperty("model").GetString());
-        Assert.Equal(2048, payload.RootElement.GetProperty("max_tokens").GetInt32());
-        Assert.Equal(1.1, payload.RootElement.GetProperty("repeat_penalty").GetDouble());
+        Assert.Equal("qwen-instruct", payload.GetProperty("model").GetString());
+        Assert.Equal(0.6, payload.GetProperty("temperature").GetDouble());
+        Assert.Equal(64, payload.GetProperty("top_k").GetInt32());
+        Assert.Equal(0.9, payload.GetProperty("top_p").GetDouble());
+        Assert.Equal(0.05, payload.GetProperty("min_p").GetDouble());
+        Assert.Equal(1.1, payload.GetProperty("repeat_penalty").GetDouble());
+        Assert.Equal(3072, payload.GetProperty("max_tokens").GetInt32());
+    }
+
+    [Fact]
+    public async Task Sends_nothing_the_provider_left_empty_letting_the_server_decide()
+    {
+        var handler = new StubHttpMessageHandler(ChatAnswer);
+        var client = CreateClient(handler);
+
+        var request = Request(
+            LlmProviderType.LlamaCpp,
+            "http://localhost:8080",
+            "qwen-instruct",
+            new ModelParameters(null, null, null, null, null, null, null));
+
+        await client.CompleteAsync(request, CancellationToken.None);
+
+        using var body = PayloadOf(handler);
+        var payload = body.RootElement;
+
+        foreach (var name in new[] { "temperature", "top_k", "top_p", "min_p", "repeat_penalty", "max_tokens" })
+        {
+            Assert.False(payload.TryGetProperty(name, out _));
+        }
+    }
+
+    [Fact]
+    public async Task Tells_llama_cpp_to_think_through_the_chat_template_arguments()
+    {
+        var handler = new StubHttpMessageHandler(ChatAnswer);
+        var client = CreateClient(handler);
+
+        var request = Request(LlmProviderType.LlamaCpp, "http://localhost:8080", "gemma", ModelParameters.Default with
+        {
+            Thinking = true
+        });
+
+        await client.CompleteAsync(request, CancellationToken.None);
+
+        using var body = PayloadOf(handler);
+        var payload = body.RootElement;
+
+        Assert.True(payload.GetProperty("chat_template_kwargs").GetProperty("enable_thinking").GetBoolean());
+        Assert.False(payload.TryGetProperty("enable_thinking", out _));
+    }
+
+    [Fact]
+    public async Task Keeps_an_unset_thinking_flag_off_instead_of_leaving_it_to_the_template()
+    {
+        var handler = new StubHttpMessageHandler(ChatAnswer);
+        var client = CreateClient(handler);
+
+        var request = Request(
+            LlmProviderType.LlamaCpp,
+            "http://localhost:8080",
+            "gemma",
+            new ModelParameters(null, null, null, null, null, null, null));
+
+        await client.CompleteAsync(request, CancellationToken.None);
+
+        using var body = PayloadOf(handler);
+        var payload = body.RootElement;
+
+        Assert.False(payload.GetProperty("chat_template_kwargs").GetProperty("enable_thinking").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Keeps_llama_cpp_only_parameters_away_from_lm_studio()
+    {
+        var handler = new StubHttpMessageHandler(ChatAnswer);
+        var client = CreateClient(handler);
+
+        var request = Request(LlmProviderType.LmStudio, "http://localhost:1234", "gemma", ModelParameters.Default with
+        {
+            Thinking = true
+        });
+
+        await client.CompleteAsync(request, CancellationToken.None);
+
+        using var body = PayloadOf(handler);
+        var payload = body.RootElement;
+
+        // max_tokens truncates translations on LM Studio, so it is never sent there.
+        Assert.False(payload.TryGetProperty("max_tokens", out _));
+        Assert.False(payload.TryGetProperty("top_k", out _));
+        Assert.False(payload.TryGetProperty("min_p", out _));
+        Assert.False(payload.TryGetProperty("repeat_penalty", out _));
+        Assert.Equal(0.9, payload.GetProperty("top_p").GetDouble());
+        Assert.True(payload.GetProperty("enable_thinking").GetBoolean());
     }
 
     [Fact]
@@ -87,9 +183,10 @@ public class OpenAiCompatibleClientTests
 
         Assert.True(result.IsSuccess);
 
-        using var payload = JsonDocument.Parse(handler.Requests[^1].Body);
+        using var body = PayloadOf(handler, handler.Requests.Count - 1);
+        var payload = body.RootElement;
 
-        Assert.Equal("phi-3-mini", payload.RootElement.GetProperty("model").GetString());
+        Assert.Equal("phi-3-mini", payload.GetProperty("model").GetString());
     }
 
     [Fact]

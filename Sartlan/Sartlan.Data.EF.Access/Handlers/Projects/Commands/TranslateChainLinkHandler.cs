@@ -16,11 +16,6 @@ namespace Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 // server is only ever reached from the backend.
 public class TranslateChainLinkHandler : ITranslateChainLinkHandler
 {
-    // Sampling inherited from the frontend implementation of the same flow.
-    private const int MaxTokens = 32000;
-    private const int MaxContextLength = 12288;
-    private const double Temperature = 0.7;
-
     private readonly IUnitOfWork unitOfWork;
     private readonly IChainLinksRepository chainLinksRepository;
     private readonly IProjectsRepository projectsRepository;
@@ -92,9 +87,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
                 provider.ApiUrl,
                 provider.Model,
                 BuildMessages(project, chainLink.Original),
-                MaxTokens,
-                MaxContextLength,
-                Temperature),
+                provider.Parameters),
             cancellationToken);
 
         if (!completion.IsSuccess)

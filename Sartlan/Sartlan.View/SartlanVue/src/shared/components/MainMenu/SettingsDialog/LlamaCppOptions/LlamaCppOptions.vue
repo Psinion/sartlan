@@ -12,6 +12,11 @@
       :provider="provider"
       :api-url="apiUrl"
     />
+
+    <ModelSettings
+      ref="modelSettingsRef"
+      :provider="provider"
+    />
   </section>
 </template>
 
@@ -19,8 +24,13 @@
 import { onMounted, ref, type PropType } from "vue";
 import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
 import ModelPicker from "@/shared/components/MainMenu/SettingsDialog/ModelPicker/ModelPicker.vue";
+import ModelSettings from "@/shared/components/MainMenu/SettingsDialog/ModelSettings/ModelSettings.vue";
 import { useProvidersStore } from "@/shared/stores/providersStore.ts";
-import { type LlmProviderType } from "@/shared/types/providers.ts";
+import {
+  DEFAULT_MODEL_SETTINGS,
+  type IProviderModelSettings,
+  type LlmProviderType
+} from "@/shared/types/providers.ts";
 import type { IProviderUpdateRequest } from "@/shared/services/base/IProvidersTypes.ts";
 
 const DEFAULT_API_URL = "http://localhost:8080";
@@ -36,6 +46,7 @@ const providersStore = useProvidersStore();
 
 const apiUrl = ref<string>(DEFAULT_API_URL);
 const model = ref<string | undefined>("");
+const modelSettingsRef = ref<{ getSettings: () => IProviderModelSettings } | null>(null);
 
 onMounted(() => {
   const saved = providersStore.providerFor(props.provider);
@@ -45,9 +56,12 @@ onMounted(() => {
 });
 
 function getData(): IProviderUpdateRequest {
+  const settings = modelSettingsRef.value?.getSettings() ?? DEFAULT_MODEL_SETTINGS;
+
   return {
     apiUrl: apiUrl.value,
-    model: model.value || null
+    model: model.value || null,
+    ...settings
   };
 }
 

@@ -65,7 +65,7 @@ public static class ServicesExtensions
         return services;
     }
     
-    // Model servers are reached from the backend only, one client per HTTP dialect.
+    // Model servers are reached from the backend only; what is left of them speaks OpenAI HTTP.
     public static IServiceCollection AddLlmClients(this IServiceCollection services, IConfiguration configuration)
     {
         var options = new LlmClientOptions
@@ -76,7 +76,6 @@ public static class ServicesExtensions
         services.AddSingleton(options);
         
         services.AddSingleton<ILLMClient>(_ => new OpenAiCompatibleClient(new HttpClient { Timeout = options.RequestTimeout }, options));
-        services.AddSingleton<ILLMClient>(_ => new CoboldCppClient(new HttpClient { Timeout = options.RequestTimeout }, options));
         services.AddSingleton<ILLMClientFactory, LlmClientFactory>();
         
         return services;

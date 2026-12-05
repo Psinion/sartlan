@@ -41,24 +41,38 @@ public class OpenAiCompatibleClient : ModelServerClient, ILLMClient
                     ["content"] = message.Content
                 })
                 .ToList(),
-            ["temperature"] = request.Temperature,
             ["stream"] = false
         };
 
+        var parameters = request.Parameters;
+
+        // A parameter the Provider leaves empty is not sent at all, so the server keeps its
+        // own default instead of a value Sartlan invented.
+        AddIfSet(payload, "temperature", parameters.Temperature);
+
         if (request.Provider == LlmProviderType.LlamaCpp)
         {
-            // llama-server takes these sampler fields on its OpenAI endpoint; the values
-            // are the ones the app used before, translations loop without them.
-            payload["max_tokens"] = request.MaxTokens ?? 500;
-            payload["repeat_penalty"] = 1.1;
-            payload["top_k"] = 100;
-            payload["top_p"] = 0.95;
+            // llama-server reads these sampler fields on its OpenAI endpoint.
+            AddIfSet(payload, "top_k", parameters.TopK);
+            AddIfSet(payload, "top_p", parameters.TopP);
+            AddIfSet(payload, "min_p", parameters.MinP);
+            AddIfSet(payload, "repeat_penalty", parameters.RepeatPenalty);
+            AddIfSet(payload, "max_tokens", parameters.MaxTokens);
+
+            // The chat template of a reasoning model reads enable_thinking from the template
+            // arguments, not from the request body. Off is sent explicitly: a template with no
+            // thinking of its own has to stay off however the server was started.
+            payload["chat_template_kwargs"] = new Dictionary<string, object>
+            {
+                ["enable_thinking"] = parameters.Thinking ?? false
+            };
         }
         else
         {
-            // LM Studio extension for reasoning models. max_tokens stays away: LM Studio
-            // truncates translations when it is set.
-            payload["enable_thinking"] = true;
+            // LM Studio reads Top P and its own enable_thinking extension; max_tokens stays
+            // away because LM Studio truncates translations when it is set.
+            AddIfSet(payload, "top_p", parameters.TopP);
+            payload["enable_thinking"] = parameters.Thinking ?? false;
         }
 
         var answer = await SendAsync(HttpMethod.Post, $"{root}/v1/chat/completions", payload, cancellationToken);
@@ -92,6 +106,14 @@ public class OpenAiCompatibleClient : ModelServerClient, ILLMClient
         IReadOnlyList<string> modelIds = ReadModelIds(answer.Value);
 
         return new OperationResult<IReadOnlyList<string>>(modelIds);
+    }
+
+    private static void AddIfSet(Dictionary<string, object?> payload, string name, object? value)
+    {
+        if (value != null)
+        {
+            payload[name] = value;
+        }
     }
 
     private OperationResult<LlmCompletion> ReadCompletion(JsonElement answer)
