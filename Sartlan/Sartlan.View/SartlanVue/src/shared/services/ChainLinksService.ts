@@ -54,6 +54,28 @@ class ChainLinksService extends ServiceBase {
       return this.handleError(error);
     }
   }
+
+  // A person has read the Verdict and accepts the Translation: the link leaves Review, its text and
+  // its findings stay as they are. Deleting the dismissal brings the link back into Review.
+  async dismissVerdict(chainLinkId: number): Promise<OperationResult<IProjectChainLink>> {
+    try {
+      const result = await this.requestor.post(`api/chainLinks/${chainLinkId}/dismiss`, null) as IProjectChainLink;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  async restoreVerdict(chainLinkId: number): Promise<OperationResult<IProjectChainLink>> {
+    try {
+      const result = await this.requestor.delete(`api/chainLinks/${chainLinkId}/dismiss`) as IProjectChainLink;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
 }
 
 const ChainLinksServiceInstance = new ChainLinksService();

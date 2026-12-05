@@ -6,6 +6,8 @@ export interface IProjectBase {
 export interface IProject extends IProjectBase {
   systemPrompt: string;
   glossary: string;
+  // The Translation Checks this Project switches off, by their code.
+  switchedOffChecks: string[];
   createdAt: Date;
   updatedAt: Date;
 }

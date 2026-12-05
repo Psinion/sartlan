@@ -50,6 +50,13 @@ one of the allowed renderings, otherwise the `glossary_coverage` check flags the
 Repair Pass. Matching is exact and by whole word, so an inflected form of a term is not recognized —
 give the term in the form it appears in the text.
 
+Under those fields, *Проверки перевода* lists the mechanical checks Sartlan runs over every finished
+translation. Switch off the ones that bother you; a switch affects the translations made after it, it
+never rewrites the findings already stored. A link whose checks found something is marked `!` and
+counted under *На проверке* in the chain header — open the link to read the findings, and either fix
+the text or press *Снять с проверки* to accept it as it stands. Dismissing keeps the findings on the
+link; it only says a person has read them.
+
 ## Model server
 
 Translation runs against a model server you start yourself. Pick it in

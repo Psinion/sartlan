@@ -157,6 +157,12 @@
 		border: 2px solid var(--warning);
 		background: transparent;
 	}
+
+	// Findings nobody dismissed yet: the link is translated but waits for a person.
+	&.review {
+		background: var(--critical);
+		color: white;
+	}
 }
 
 .link-preview {
@@ -260,5 +266,45 @@
 
 	.chain-actions {
 		justify-content: space-between;
+	}
+}
+
+// What the Translation Checks found on the selected link. A dismissed Verdict stays visible: it was
+// read and accepted, not deleted.
+.verdict {
+	margin-top: 12px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	border: 1px solid var(--critical);
+
+	&.dismissed {
+		border-color: var(--secondary);
+		opacity: 0.7;
+	}
+
+	.verdict-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		margin-bottom: 8px;
+	}
+
+	.verdict-findings {
+		margin: 0;
+		padding-left: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		font-size: 13px;
+		line-height: 1.4;
+
+		.violation {
+			color: var(--critical);
+		}
+
+		.warning {
+			color: var(--warning);
+		}
 	}
 }

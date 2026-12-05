@@ -7,6 +7,11 @@
           {{ translatedCount }}/{{ chains.length }} переведено
         </span>
 
+        <PsiToggle
+          v-model="reviewOnly"
+          :active-label="`На проверке: ${needsReviewCount}`"
+        />
+
         <PsiButton
           variant="primary"
           size="small"
@@ -55,7 +60,7 @@
     >
       <div class="chain-links">
         <div
-          v-for="(link, index) in chains"
+          v-for="link in visibleLinks"
           :key="link.id"
           class="chain-link"
           :class="{
@@ -67,7 +72,7 @@
           @click="selectLink(link.id)"
         >
           <div class="link-header">
-            <span class="link-number">#{{ index + 1 }}</span>
+            <span class="link-number">#{{ chainNumber(link) }}</span>
             <div class="link-status">
               <div
                 v-if="link.duration"
@@ -82,9 +87,10 @@
               />
               <div
                 v-else-if="link.translate"
-                class="status-badge done"
+                class="status-badge"
+                :class="needsReview(link) ? 'review' : 'done'"
               >
-                ✓
+                {{ needsReview(link) ? '!' : '✓' }}
               </div>
               <div
                 v-else
@@ -159,6 +165,34 @@
           height="calc(100vh - 456px)"
         />
       </div>
+
+      <div
+        v-if="selectedLink.verdict && selectedLink.verdict.length > 0"
+        class="verdict"
+        :class="{ dismissed: selectedLink.isReviewed }"
+      >
+        <div class="verdict-header">
+          <span class="caption-regular">Проверки нашли:</span>
+
+          <PsiButton
+            variant="secondary"
+            size="small"
+            @click="onDismissVerdictClick(selectedLink)"
+          >
+            {{ selectedLink.isReviewed ? "Вернуть на проверку" : "Снять с проверки" }}
+          </PsiButton>
+        </div>
+
+        <ul class="verdict-findings">
+          <li
+            v-for="finding in selectedLink.verdict"
+            :key="finding.code"
+            :class="finding.severity === TranslationCheckSeverity.Violation ? 'violation' : 'warning'"
+          >
+            {{ finding.message }}
+          </li>
+        </ul>
+      </div>
     </div>
 
     <div
@@ -185,8 +219,9 @@
 import { computed, onMounted, ref, watch } from "vue";
 import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
 import PsiTextarea from "@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue";
+import PsiToggle from "@/shared/PsiUI/components/PsiToggle/PsiToggle.vue";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
-import { ChainLinkStatus, type IProjectChainLink } from "@/shared/types";
+import { ChainLinkStatus, TranslationCheckSeverity, type IProjectChainLink } from "@/shared/types";
 import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
 import type { IChainLinkUpdateRequest } from "@/shared/services/base/IChainLinksTypes.ts";
@@ -201,6 +236,39 @@ const selectedLinkId = ref<number | null>(null);
 const translateAllLoading = ref(false);
 
 const importTextDialog = ref(false);
+
+// Список можно сузить до звеньев, чей вердикт никто не снимал.
+const reviewOnly = ref(false);
+
+function needsReview(link: IProjectChainLink): boolean {
+  return (link.verdict?.length ?? 0) > 0 && !link.isReviewed;
+}
+
+const needsReviewCount = computed(() => chains.value.filter(needsReview).length);
+
+const visibleLinks = computed(() => reviewOnly.value
+  ? chains.value.filter(needsReview)
+  : chains.value);
+
+// Номер звена — его место в цепочке, а не позиция в отфильтрованном списке.
+function chainNumber(link: IProjectChainLink): number {
+  return chains.value.indexOf(link) + 1;
+}
+
+// Снять вердикт — признать находки и убрать звено из проверки; текст перевода при этом не меняется.
+async function onDismissVerdictClick(link: IProjectChainLink) {
+  const result = link.isReviewed
+    ? await projectsStore.restoreVerdict(link.id)
+    : await projectsStore.dismissVerdict(link.id);
+
+  result.matchObjective({
+    success: (value) => {
+      link.isReviewed = value.isReviewed;
+      link.updatedAt = value.updatedAt;
+    },
+    failure: error => toaster.error("Не удалось изменить статус проверки:", error.message)
+  });
+}
 
 // Столько попыток перевести одно звено, дальше цепочка останавливается
 const translateAttempts = 2;
@@ -270,7 +338,18 @@ async function saveCurrentLink() {
 
 async function updateChainLink(linkId: number, payload: IChainLinkUpdateRequest) {
   await Result.withLoading(() => projectsStore.updateChainLink(linkId, payload), chainsLoading, {
-    success: () => toaster.success("Звено сохранено"),
+    success: (value) => {
+      // Правка перевода — это новый перевод: бэкенд пересчитывает вердикт и сбрасывает его снятие.
+      const link = chains.value.find(candidate => candidate.id === linkId);
+
+      if (link) {
+        link.verdict = value.verdict;
+        link.isReviewed = value.isReviewed;
+        link.updatedAt = value.updatedAt;
+      }
+
+      toaster.success("Звено сохранено");
+    },
     failure: error => toaster.error("Ошибка при изменении звена:", error.message)
   });
 }
@@ -309,6 +388,8 @@ async function translateLink(link: IProjectChainLink): Promise<boolean> {
       link.translate = translated.translate;
       link.status = translated.status;
       link.duration = translated.duration;
+      link.verdict = translated.verdict;
+      link.isReviewed = translated.isReviewed;
       link.updatedAt = translated.updatedAt;
       link.isLoading = false;
 

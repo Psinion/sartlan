@@ -67,6 +67,15 @@ export const useProjectsStore = defineStore("projects", () => {
     return await chainLinksService.translateChainLink(chainLinkId);
   }
 
+  // Dismissing only moves the link in or out of Review.
+  async function dismissVerdict(chainLinkId: number): Promise<OperationResult<IProjectChainLink>> {
+    return await chainLinksService.dismissVerdict(chainLinkId);
+  }
+
+  async function restoreVerdict(chainLinkId: number): Promise<OperationResult<IProjectChainLink>> {
+    return await chainLinksService.restoreVerdict(chainLinkId);
+  }
+
   return {
     projectsList,
     selectedProject,
@@ -83,6 +92,8 @@ export const useProjectsStore = defineStore("projects", () => {
     updateChainLink,
     getChainLinksByProjectList,
     divideTextToChainLinksList,
-    translateChainLink
+    translateChainLink,
+    dismissVerdict,
+    restoreVerdict
   };
 });
