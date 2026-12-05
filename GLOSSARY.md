@@ -18,6 +18,10 @@ _Avoid_: Style, Persona
 A Project's list of terms and their fixed renderings; it constrains how terms may be translated.
 _Avoid_: Dictionary, Terms list
 
+**Glossary Entry**:
+One term of a Glossary together with the renderings that term is allowed to take.
+_Avoid_: Term pair, Dictionary line, Rule
+
 **Chain**:
 The whole ordered sequence of ChainLinks of one Project — the text as it is being translated.
 _Avoid_: Sequence, List, History
@@ -35,11 +39,47 @@ The translated text of a ChainLink; empty until that link has been translated.
 _Avoid_: Result, Answer
 
 **Translation State**:
-Where a ChainLink stands: Pending, Translating, Completed, Error.
+Where a ChainLink stands: Pending, Translating, Completed.
 _Avoid_: Status (as a bare noun — say Translation State)
 
+**Context Tail**:
+The ChainLink that precedes the one being translated, carried into the request only so that gender, names, tense and style stay consistent; it is never itself translated.
+_Avoid_: Chunk, History, Overlap, Memory
+
+**Register**:
+The level of address — ты or вы — that a Translation must hold steady across a Chain.
+_Avoid_: Tone, Politeness, Style
+
+**Translation Check**:
+A mechanical test of one ChainLink's Translation against its Source Text, its Context Tail and the Project's Glossary.
+_Avoid_: Validator, Validation, Assertion, Lint
+
+**Verdict**:
+What the Translation Checks found on one ChainLink; empty when they found nothing.
+_Avoid_: Status, Error, Score, Warning
+
+**Review**:
+The human pass over the ChainLinks whose Verdict is not empty.
+_Avoid_: Proofreading, Editing, Manual fix
+
+**Dismissed Verdict**:
+A Verdict someone has looked at and accepted, so the ChainLink leaves Review while its Translation stays unchanged.
+_Avoid_: Ignored finding, Skipped, Resolved
+
+**Attempt**:
+One request to the model server for one ChainLink; a failed Attempt is repeated with the identical request.
+_Avoid_: Retry (as a thing stored on a link), Try
+
+**Repair Pass**:
+The single Attempt that follows a failed Translation Check: it carries a complaint about what was wrong and may run with different model parameters.
+_Avoid_: Retry, Regeneration, Recheck
+
+**Duration**:
+How long translating one ChainLink took, counting every Attempt; it exists only while that ChainLink has a Translation.
+_Avoid_: Latency, Speed, Time spent
+
 **Provider**:
-A model server the app can translate with (llama.cpp, LM Studio, CoboldCpp), together with the address and Model the app has stored for it.
+A model server the app can translate with (llama.cpp, LM Studio), together with the address, Model and model parameters the app has stored for it.
 _Avoid_: Backend, Client, Integration
 
 **Current Provider**:
@@ -49,3 +89,7 @@ _Avoid_: Active profile, Default server
 **Model**:
 The weights a Provider serves. A Provider may offer several and one of them is picked per Provider; an unpicked Model means "whatever the server currently has loaded".
 _Avoid_: Engine, Brain, Version
+
+**Model Parameters**:
+How a Provider tells its Model to sample an answer — Temperature, Top K, Top P, Min P, Repeat penalty, Max tokens, Thinking. An unset one is not sent, leaving the server's own value; Thinking is always answered.
+_Avoid_: Settings, Config, Hyperparameters, Sampling (as a noun for the stored values)
