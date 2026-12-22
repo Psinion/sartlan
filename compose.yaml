@@ -9,7 +9,8 @@ services:
     restart: unless-stopped
     ports:
       # LAN only — there is no auth in front of this app (docs/adr/0012).
-      - "8080:5000"
+      # 8080 is taken on this server (it is the LLM's port), so the app is published on 8081.
+      - "8081:5000"
     volumes:
       # The connection string says data/sartlan.db; inside the container that is /app/data/sartlan.db.
       - ./data:/app/data
