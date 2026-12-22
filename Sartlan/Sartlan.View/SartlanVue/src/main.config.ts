@@ -7,7 +7,9 @@ interface Config {
 }
 
 export const mainConfig: Config = {
-  appUrl: "http://localhost:5000/",
+  // The API is served by the same process as the page: requests go to our own origin, in dev
+  // through the Vite proxy.
+  appUrl: "/",
   version: version as string
 };
 

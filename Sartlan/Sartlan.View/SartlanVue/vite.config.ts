@@ -10,6 +10,15 @@ export default defineConfig({
     vue(),
     vueJsx()
   ],
+  server: {
+    // The API lives in the .NET process; the page always talks to its own origin, in dev too.
+    proxy: {
+      "/api": {
+        target: "http://localhost:5000",
+        changeOrigin: true
+      }
+    }
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

@@ -141,3 +141,5 @@ _NCrunch*
 
 # Local app data (SQLite)
 /Sartlan.View/data
+# Local app data when the app is started from the solution root
+/data/

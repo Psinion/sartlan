@@ -9,6 +9,7 @@ public class MainDbContext : DbContext
 {
     public DbSet<Project> Projects { get; set; }
     public DbSet<ChainLink> ChainLinks { get; set; }
+    public DbSet<TranslationRun> TranslationRuns { get; set; }
     public DbSet<Provider> Providers { get; set; }
     
     public MainDbContext(DbContextOptions<MainDbContext> options)
@@ -88,6 +89,32 @@ public class MainDbContext : DbContext
                 
                 entity.HasOne(e => e.Project)
                     .WithMany(p => p.ChainLinks)
+                    .HasForeignKey(e => e.ProjectId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+            
+            modelBuilder.Entity<TranslationRun>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                
+                entity.Property(e => e.ProjectId)
+                    .IsRequired();
+                
+                entity.Property(e => e.Status)
+                    .IsRequired()
+                    .HasDefaultValue(TranslationRunStatus.Running);
+                
+                entity.Property(e => e.LastError)
+                    .HasColumnType("TEXT");
+                
+                entity.Property(e => e.CreatedAt)
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
+                
+                entity.HasIndex(e => e.ProjectId);
+                entity.HasIndex(e => e.Status);
+                
+                entity.HasOne(e => e.Project)
+                    .WithMany()
                     .HasForeignKey(e => e.ProjectId)
                     .OnDelete(DeleteBehavior.Cascade);
             });

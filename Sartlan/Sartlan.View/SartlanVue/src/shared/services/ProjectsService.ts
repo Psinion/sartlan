@@ -1,6 +1,6 @@
 import ServiceBase from "@/shared/services/ServiceBase.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
-import type { IProject, IProjectBase } from "@/shared/types";
+import type { IProject, IProjectBase, ITranslationRun } from "@/shared/types";
 import type { IProjectCreateRequest, IProjectUpdateRequest } from "@/shared/services/base";
 
 class ProjectsService extends ServiceBase {
@@ -49,6 +49,40 @@ class ProjectsService extends ServiceBase {
   async proposeGlossary(projectId: number, signal?: AbortSignal): Promise<OperationResult<IProject>> {
     try {
       const result = await this.requestor.post(`api/projects/${projectId}/glossary/propose`, null, signal) as IProject;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  // «Перевести всё» — это Run на сервере: один запрос запускает его, и дальше цепочку ведёт бэкенд.
+  async startTranslationRun(projectId: number): Promise<OperationResult<ITranslationRun>> {
+    try {
+      const result = await this.requestor.post(`api/projects/${projectId}/run`, null) as ITranslationRun;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  // Остановка пишет решение в базу и обрывает текущий запрос перевода: звено возвращается в Pending.
+  async stopTranslationRun(projectId: number): Promise<OperationResult<ITranslationRun>> {
+    try {
+      const result = await this.requestor.post(`api/projects/${projectId}/run/stop`, null) as ITranslationRun;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  // Последний Run проекта — идущий или уже законченный: так страница, открывшаяся посреди перевода,
+  // узнаёт о нём.
+  async getCurrentTranslationRun(projectId: number): Promise<OperationResult<ITranslationRun>> {
+    try {
+      const result = await this.requestor.get(`api/projects/${projectId}/run`) as ITranslationRun;
       return Result.success(result);
     }
     catch (error) {

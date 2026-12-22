@@ -115,6 +115,40 @@ namespace Sartlan.Data.EF.Access.Migrations
                     b.ToTable("Projects");
                 });
 
+            modelBuilder.Entity("Sartlan.Domain.Entities.Projects.TranslationRun", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("TranslationRuns");
+                });
+
             modelBuilder.Entity("Sartlan.Domain.Entities.Providers.Provider", b =>
                 {
                     b.Property<long>("Id")
@@ -197,6 +231,17 @@ namespace Sartlan.Data.EF.Access.Migrations
                 {
                     b.HasOne("Sartlan.Domain.Entities.Projects.Project", "Project")
                         .WithMany("ChainLinks")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
+            modelBuilder.Entity("Sartlan.Domain.Entities.Projects.TranslationRun", b =>
+                {
+                    b.HasOne("Sartlan.Domain.Entities.Projects.Project", "Project")
+                        .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

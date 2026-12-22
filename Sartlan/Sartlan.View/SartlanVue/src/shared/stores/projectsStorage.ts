@@ -1,4 +1,4 @@
-import { type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult } from "../types";
+import { type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult, type ITranslationRun } from "../types";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { type OperationResult } from "../PsiUI/utils/operationResults";
@@ -51,6 +51,19 @@ export const useProjectsStore = defineStore("projects", () => {
     return await projectsService.proposeGlossary(projectId, signal);
   }
 
+  // «Перевести всё» ведёт сервер: страница запускает Run, останавливает его и смотрит за ним.
+  async function startTranslationRun(projectId: number): Promise<OperationResult<ITranslationRun>> {
+    return await projectsService.startTranslationRun(projectId);
+  }
+
+  async function stopTranslationRun(projectId: number): Promise<OperationResult<ITranslationRun>> {
+    return await projectsService.stopTranslationRun(projectId);
+  }
+
+  async function getCurrentTranslationRun(projectId: number): Promise<OperationResult<ITranslationRun>> {
+    return await projectsService.getCurrentTranslationRun(projectId);
+  }
+
   async function createChainLink(params: IChainLinkCreateRequest): Promise<OperationResult<IProjectChainLink>> {
     return await chainLinksService.createChainLink(params);
   }
@@ -98,6 +111,9 @@ export const useProjectsStore = defineStore("projects", () => {
     createProject,
     updateProject,
     proposeGlossary,
+    startTranslationRun,
+    stopTranslationRun,
+    getCurrentTranslationRun,
 
     createChainLink,
     updateChainLink,

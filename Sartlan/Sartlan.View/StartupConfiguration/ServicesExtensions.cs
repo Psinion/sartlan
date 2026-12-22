@@ -18,6 +18,7 @@ using Sartlan.Data.EF.Access.Repositories.Projects;
 using Sartlan.Data.EF.Access.Repositories.Providers;
 using Sartlan.Llm.Access;
 using Sartlan.View.Factories;
+using Sartlan.View.Workers;
 
 namespace Sartlan.View.StartupConfiguration;
 
@@ -32,6 +33,7 @@ public static class ServicesExtensions
     {
         services.AddScoped<IProjectsRepository, ProjectsRepository>();
         services.AddScoped<IChainLinksRepository, ChainLinksRepository>();
+        services.AddScoped<ITranslationRunsRepository, TranslationRunsRepository>();
         services.AddScoped<IProvidersRepository, ProvidersRepository>();
         
         return services;
@@ -59,11 +61,24 @@ public static class ServicesExtensions
         services.AddScoped<IRewriteChainLinkHandler, RewriteChainLinkHandler>();
         services.AddScoped<IDismissVerdictHandler, DismissVerdictHandler>();
         services.AddScoped<IProposeGlossaryEntriesHandler, ProposeGlossaryEntriesHandler>();
+        services.AddScoped<IStartTranslationRunHandler, StartTranslationRunHandler>();
+        services.AddScoped<IStopTranslationRunHandler, StopTranslationRunHandler>();
+        services.AddScoped<IGetCurrentTranslationRunHandler, GetCurrentTranslationRunHandler>();
         
         services.AddScoped<IGetProvidersHandler, GetProvidersHandler>();
         services.AddScoped<IUpdateProviderHandler, UpdateProviderHandler>();
         services.AddScoped<ISetCurrentProviderHandler, SetCurrentProviderHandler>();
         services.AddScoped<IGetProviderModelsHandler, GetProviderModelsHandler>();
+        
+        return services;
+    }
+    
+    // The Chain is translated by the server for itself: one driver per Running Translation Run,
+    // resumed after a restart because the Run itself lives in the database.
+    public static IServiceCollection AddTranslationRunWorker(this IServiceCollection services)
+    {
+        services.AddSingleton<TranslationRunWorker>();
+        services.AddHostedService(sp => sp.GetRequiredService<TranslationRunWorker>());
         
         return services;
     }

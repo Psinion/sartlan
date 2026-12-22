@@ -36,6 +36,11 @@
 	gap: 12px;
 }
 
+.run-status {
+	margin: 8px 20px 0;
+	color: var(--text-secondary);
+}
+
 .chain-scroll {
 	max-width: calc(100vw - 254px);
 	overflow-x: auto;

@@ -19,7 +19,7 @@
         <PsiButton
           variant="primary"
           size="small"
-          :disabled="translateAllLoading || chains.length == 0"
+          :disabled="isRunActive || chains.length == 0"
           @click="clearAllChains"
         >
           Очистить всё
@@ -30,7 +30,7 @@
         <PsiButton
           variant="secondary"
           size="small"
-          :disabled="translateAllLoading"
+          :disabled="isRunActive"
           icon="left"
           @click="importTextDialog = true"
         >
@@ -40,7 +40,7 @@
         <PsiButton
           variant="secondary"
           size="small"
-          :disabled="translateAllLoading"
+          :disabled="isRunActive"
           icon="plus"
           @click="onAddLink"
         >
@@ -49,8 +49,8 @@
         <PsiButton
           variant="primary"
           size="small"
-          :loading="translateAllLoading"
-          :disabled="translateAllLoading || untranslatedLinks.length === 0"
+          :loading="runStarting"
+          :disabled="isRunActive || runStarting || untranslatedLinks.length === 0"
           @click="onTranslateAllClick"
         >
           Начать перевод
@@ -65,6 +65,16 @@
         </PsiButton>
       </div>
     </div>
+
+    <!-- Run принадлежит серверу: страница только смотрит за ним и говорит, что он нашёл. -->
+    <p
+      v-if="isRunActive"
+      class="run-status hint-regular"
+    >
+      {{ currentRun?.lastError
+        ? `Сервер ждёт перед повтором: ${currentRun.lastError}`
+        : 'Цепочку переводит сервер — вкладку можно закрыть, перевод не остановится.' }}
+    </p>
 
     <div
       v-if="chains && chains.length > 0"
@@ -283,12 +293,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
 import PsiTextarea from "@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue";
 import PsiToggle from "@/shared/PsiUI/components/PsiToggle/PsiToggle.vue";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
-import { ChainLinkStatus, TranslationCheckSeverity, type IProjectChainLink } from "@/shared/types";
+import { ChainLinkStatus, TranslationCheckSeverity, TranslationRunStatus, type IProjectChainLink, type ITranslationRun } from "@/shared/types";
 import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
 import { formatDuration } from "@/shared/utils/duration.ts";
@@ -302,7 +312,7 @@ const projectsStore = useProjectsStore();
 const chainsLoading = ref(false);
 const chains = ref<IProjectChainLink[]>([]);
 const selectedLinkId = ref<number | null>(null);
-const translateAllLoading = ref(false);
+const runStarting = ref(false);
 
 const importTextDialog = ref(false);
 
@@ -341,11 +351,14 @@ async function onDismissVerdictClick(link: IProjectChainLink) {
   });
 }
 
-// Один заход перевода: у него есть контроллер, чтобы кнопка «Остановить» оборвала и текущий
-// запрос, и остаток цепочки.
-const runController = ref<AbortController | null>(null);
+// «Перевести всё» — Run на сервере: страница его запускает, останавливает и следит за ним.
+// На странице больше не висит открытого запроса, и закрытая вкладка не останавливает перевод.
+const currentRun = ref<ITranslationRun | null>(null);
 
-const isRunActive = computed(() => runController.value !== null);
+const isRunActive = computed(() => currentRun.value?.status === TranslationRunStatus.Running);
+
+// Один ручной запрос перевода единственного звена — вот у него контроллер есть.
+let singleLinkController: AbortController | null = null;
 
 const selectedLink = computed(() => {
   if (!selectedLinkId.value) return null;
@@ -407,6 +420,7 @@ function selectLink(id: number) {
   selectedLinkId.value = id;
   selectedSelection.value = null;
   rewriteDialog.value = false;
+  savedLinkSnapshot.value = snapshotOf(chains.value.find(link => link.id === id)!);
 }
 
 // Выделение в поле перевода — тот кусок, для которого человек может попросить переделку.
@@ -484,6 +498,11 @@ async function updateChainLink(linkId: number, payload: IChainLinkUpdateRequest)
         link.isReviewed = value.isReviewed;
         link.reattempted = value.reattempted;
         link.updatedAt = value.updatedAt;
+
+        // Сохранённое состояние снова совпадает с тем, что на экране.
+        if (link.id === selectedLinkId.value) {
+          savedLinkSnapshot.value = snapshotOf(link);
+        }
       }
 
       toaster.success("Звено сохранено");
@@ -492,18 +511,62 @@ async function updateChainLink(linkId: number, payload: IChainLinkUpdateRequest)
   });
 }
 
-async function loadChainsByProject() {
+// Опрос во время Run перечитывает цепочку, но не должен затирать ручную правку: выбранное звено,
+// изменённое со времени последнего сохранения, остаётся таким, каким его видит человек.
+const savedLinkSnapshot = ref<{ original: string; translate: string } | null>(null);
+
+function snapshotOf(link: IProjectChainLink) {
+  return { original: link.original ?? "", translate: link.translate ?? "" };
+}
+
+function mergeChains(dbLinks: IProjectChainLink[]) {
+  const localById = new Map(chains.value.map(link => [link.id, link]));
+
+  chains.value = dbLinks.map((dbLink) => {
+    const local = localById.get(dbLink.id);
+
+    // Новые звенья и те, что сейчас заняты локальным переводом, приходят из бэкенда как есть.
+    if (!local || local.isLoading) {
+      return dbLink;
+    }
+
+    const editedLocally = dbLink.id === selectedLinkId.value
+      && savedLinkSnapshot.value !== null
+      && ((local.original ?? "") !== savedLinkSnapshot.value.original
+        || (local.translate ?? "") !== savedLinkSnapshot.value.translate);
+
+    if (editedLocally) {
+      return local;
+    }
+
+    local.original = dbLink.original;
+    local.translate = dbLink.translate;
+    local.status = dbLink.status;
+    local.duration = dbLink.duration;
+    local.verdict = dbLink.verdict;
+    local.isReviewed = dbLink.isReviewed;
+    local.reattempted = dbLink.reattempted;
+    local.updatedAt = dbLink.updatedAt;
+
+    return local;
+  });
+
+  if (chains.value.length > 0 && !selectedLinkId.value) {
+    selectLink(chains.value[0].id);
+  }
+}
+
+async function loadChainsByProject(quiet = false) {
   if (!currentProjectId.value) return;
 
   await Result.withLoading(() => projectsStore.getChainLinksByProjectList(currentProjectId.value!), chainsLoading, {
-    success: (dbLinks) => {
-      chains.value = dbLinks;
-
-      if (chains.value.length > 0 && !selectedLinkId.value) {
-        selectedLinkId.value = chains.value[0].id;
+    success: dbLinks => mergeChains(dbLinks),
+    failure: (error) => {
+      // Опрос не должен шуметь тостами, если бэкенд на миг оказался недоступен.
+      if (!quiet) {
+        toaster.error("Ошибка загрузки цепочки:", error.message);
       }
-    },
-    failure: error => toaster.error("Ошибка загрузки цепочки:", error.message)
+    }
   });
 }
 
@@ -545,50 +608,106 @@ async function translateLink(link: IProjectChainLink, signal: AbortSignal): Prom
   return false;
 }
 
-// Кнопка остановки: обрывает текущий запрос, и цикл больше не берёт следующие звенья.
-function stopRun() {
-  runController.value?.abort();
-}
-
-// Перевод выбранного звена
+// Перевод выбранного звена — по-прежнему локальный запрос, который можно оборвать.
 async function onTranslateSingleClick() {
-  if (!selectedLink.value || isRunActive.value) return;
+  if (!selectedLink.value || isRunActive.value || singleLinkController) return;
 
   const controller = new AbortController();
-  runController.value = controller;
+  singleLinkController = controller;
 
   await translateLink(selectedLink.value, controller.signal);
 
-  runController.value = null;
+  singleLinkController = null;
 }
 
+// «Перевести всё» запускает серверной Run: дальше цепочку ведёт бэкенд, а страница смотрит.
 async function onTranslateAllClick() {
-  if (isRunActive.value) return;
+  const projectId = currentProjectId.value;
+  if (!projectId || isRunActive.value || runStarting.value) return;
 
-  const controller = new AbortController();
-  runController.value = controller;
+  runStarting.value = true;
 
-  translateAllLoading.value = true;
+  (await projectsStore.startTranslationRun(projectId)).matchObjective({
+    success: (run) => {
+      currentRun.value = run;
+      startPolling();
+    },
+    failure: error => toaster.error("Не удалось начать перевод цепочки:", error.message)
+  });
 
-  const linksToTranslate = [...untranslatedLinks.value];
+  runStarting.value = false;
+}
 
-  for (const link of linksToTranslate) {
-    if (controller.signal.aborted) break;
+// Кнопка остановки: бэкенд пишет Run в Stopped и обрывает перевод текущего звена — оно
+// возвращается в Pending.
+async function stopRun() {
+  const projectId = currentProjectId.value;
+  if (!projectId) return;
 
-    if (!link.translate && !link.isLoading && !(await translateLink(link, controller.signal))) {
-      if (controller.signal.aborted) {
-        toaster.neutral("Перевод остановлен");
+  (await projectsStore.stopTranslationRun(projectId)).matchObjective({
+    success: (run) => {
+      currentRun.value = run;
+      stopPolling();
+      toaster.neutral("Перевод остановлен");
+      void loadChainsByProject(true);
+    },
+    failure: error => toaster.error("Не удалось остановить перевод цепочки:", error.message)
+  });
+}
+
+// Пока Run идёт, страница перечитывает Run и цепочку по таймеру: без сокетов и push.
+const pollIntervalMs = 2000;
+let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+function startPolling() {
+  if (pollTimer !== null) return;
+
+  pollTimer = setInterval(() => void pollRun(), pollIntervalMs);
+}
+
+function stopPolling() {
+  if (pollTimer === null) return;
+
+  clearInterval(pollTimer);
+  pollTimer = null;
+}
+
+async function pollRun() {
+  const projectId = currentProjectId.value;
+  if (!projectId) return;
+
+  (await projectsStore.getCurrentTranslationRun(projectId)).onSuccess((run) => {
+    currentRun.value = run;
+
+    if (run.status !== TranslationRunStatus.Running) {
+      stopPolling();
+
+      if (run.status === TranslationRunStatus.Completed) {
+        toaster.success("Цепочка переведена");
       }
-      else {
-        toaster.error("Перевод цепочки остановлен.");
-      }
-
-      break;
     }
-  }
+  });
 
-  translateAllLoading.value = false;
-  runController.value = null;
+  await loadChainsByProject(true);
+}
+
+// Страница, открывшаяся посреди перевода, застав живущий Run, начинает за ним смотреть.
+async function loadCurrentRun() {
+  stopPolling();
+  currentRun.value = null;
+
+  const projectId = currentProjectId.value;
+  if (!projectId) return;
+
+  // У проекта, который никогда не переводили целиком, Run просто нет — это не ошибка.
+  (await projectsStore.getCurrentTranslationRun(projectId))
+    .onSuccess((run) => {
+      currentRun.value = run;
+
+      if (run.status === TranslationRunStatus.Running) {
+        startPolling();
+      }
+    });
 }
 
 // Обрезка текста для предпросмотра
@@ -630,12 +749,18 @@ function clearChain() {
 watch(currentProjectId, async (newId, oldId) => {
   if (newId !== oldId) {
     await loadChainsByProject();
+    await loadCurrentRun();
   }
 });
 
 // Инициализация
 onMounted(async () => {
   await loadChainsByProject();
+  await loadCurrentRun();
+});
+
+onUnmounted(() => {
+  stopPolling();
 });
 </script>
 

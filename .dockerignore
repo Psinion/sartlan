@@ -1,0 +1,21 @@
+# What never rides into an image build.
+
+.git
+.pi
+.env
+docs
+
+# The server-side persistence lives next to compose.yaml, not inside the image.
+data
+
+# Built where they belong, never shipped from the host.
+Sartlan/*/bin
+Sartlan/*/obj
+Sartlan/Sartlan.View/SartlanVue/node_modules
+Sartlan/Sartlan.View/SartlanVue/dist
+
+# The SPA is rebuilt inside the image and copied into wwwroot; the stale local one must not ride in.
+Sartlan/Sartlan.View/wwwroot
+
+# The developer's SQLite file stays on the developer's machine.
+Sartlan/Sartlan.View/data

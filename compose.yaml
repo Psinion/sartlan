@@ -1,0 +1,21 @@
+# Sartlan on the home server: one container serves the page, the API and the Translation Runs that
+# outlive every browser tab. The database is a bind mount next to this file, so restarts and image
+# rebuilds lose nothing.
+
+services:
+  sartlan:
+    build: .
+    container_name: sartlan
+    restart: unless-stopped
+    ports:
+      # LAN only — there is no auth in front of this app (docs/adr/0012).
+      - "8080:5000"
+    volumes:
+      # The connection string says data/sartlan.db; inside the container that is /app/data/sartlan.db.
+      - ./data:/app/data
+    environment:
+      ASPNETCORE_URLS: http://+:5000
+    extra_hosts:
+      # The model server runs on this same machine: the Provider's ApiUrl in the Settings points at
+      # host.docker.internal, e.g. http://host.docker.internal:8080 for llama.cpp.
+      - "host.docker.internal:host-gateway"

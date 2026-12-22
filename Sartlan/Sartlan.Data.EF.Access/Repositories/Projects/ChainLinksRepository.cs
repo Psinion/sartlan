@@ -2,6 +2,7 @@
 using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Data.EF.Access.Contexts;
 using Sartlan.Domain.Entities.Projects;
+using Sartlan.Domain.Enums;
 
 namespace Sartlan.Data.EF.Access.Repositories.Projects;
 
@@ -36,6 +37,18 @@ public class ChainLinksRepository : IChainLinksRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
     
+    public Task<ChainLink?> GetNextPendingLinkAsync(long projectId, CancellationToken cancellationToken = default)
+    {
+        return context.ChainLinks
+            .Where(x => x.ProjectId == projectId
+                        && x.Status == ChainLinkStatus.Pending
+                        && x.Original != null
+                        && x.Original.Trim() != "")
+            .OrderBy(x => x.OrderIndex)
+            .ThenBy(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<ChainLink> CreateAsync(ChainLink item, CancellationToken cancellationToken = default)
     {
         await context.AddAsync(item, cancellationToken);

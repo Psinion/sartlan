@@ -21,6 +21,27 @@ export enum ChainLinkStatus
   Completed = 2
 }
 
+// A Translation Run belongs to the server: the page starts it, stops it and watches it. Closing
+// the tab stops nothing.
+export enum TranslationRunStatus
+{
+  Running = 0,
+  Stopped = 1,
+  Completed = 2
+}
+
+export interface ITranslationRun
+{
+  id: number;
+  projectId: number;
+  status: TranslationRunStatus;
+  // Why the Run waits before retrying the same link; empty while nothing failed since the last
+  // translated link.
+  lastError: string | null;
+  createdAt: Date;
+  updatedAt: Date | null;
+}
+
 export enum TranslationCheckSeverity
 {
   Warning = 0,

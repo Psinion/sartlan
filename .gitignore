@@ -3,4 +3,6 @@
 
 # Local agent/tool configuration
 .pi/
-.proxyai/
+
+# Server-side persistence: the compose bind mount lives next to compose.yaml
+/data/

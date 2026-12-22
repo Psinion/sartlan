@@ -1,11 +1,12 @@
 # Sartlan
 
-Desktop app for translating long texts with a local LLM. It splits a text into an
+Self-hosted app for translating long texts with a local LLM. It splits a text into an
 ordered chain of links, translates each link through a local model server
 (llama.cpp, LM Studio), and keeps everything — including the provider
-settings — in a local SQLite database.
+settings — in a SQLite database.
 
-The UI runs in a PhotinoX window: a Vue 3 SPA on top of a local ASP.NET Core API.
+One ASP.NET Core process serves both the Vue 3 SPA and the API: open it in a
+browser on your machine, or run it on a home server with Docker.
 
 ## Development
 
@@ -23,10 +24,10 @@ dotnet build
 dotnet run --project Sartlan.View
 ```
 
-In DEBUG the Photino window loads `http://localhost:5173`, so the Vite dev server has
-to be running; the API itself listens on `http://localhost:5000` and is browsable at
-`http://localhost:5000/swagger`. The database is created and migrated on startup at
-`Sartlan/Sartlan.View/data/sartlan.db`.
+In DEBUG the API listens on `http://localhost:5000` — open either `http://localhost:5173`
+(the Vite dev server, which proxies `/api` to the API) or `http://localhost:5000` itself; the
+API is browsable at `http://localhost:5000/swagger`. The database is created and migrated on
+startup at `Sartlan/Sartlan.View/data/sartlan.db`.
 
 Tests:
 
@@ -130,7 +131,9 @@ no trailing slash:
 | LM Studio | built-in local server                      | `http://localhost:1234` |
 
 Start the server yourself; Sartlan reaches it from the API process, so nothing on the
-model server has to allow the browser origin — no CORS setup.
+model server has to allow the browser origin — no CORS setup. When Sartlan itself runs in
+Docker, `localhost` inside the container is the container: point *Server URL* at
+`http://host.docker.internal:<port>` for a model server on the same machine.
 
 llama.cpp and LM Studio also report the models they serve, and *Settings* offers them
 in a **Model** list ("Update models" re-reads it). Leaving *Server default model*
@@ -163,9 +166,14 @@ never starts mid-sentence.
 One link is one request from the API, and Sartlan repeats it up to three times when the server never
 answered it — was not reachable, was too slow, or answered with nothing. Then the checks run, and a
 finding the model can fix earns one Repair Pass. A link that still fails goes back to *Pending*: there
-is no error state to clean up, and the run stops with a toast saying why. **Остановить** stops a run —
-the request in flight is aborted and the link returns to *Pending* — and starting the app again clears
-any link left *Translating*.
+is no error state to clean up.
+
+*Начать перевод* starts a **Translation Run**: from that moment the server, not the browser, drives
+the Chain. Closing the tab changes nothing, the page just watches (it refreshes the chain every two
+seconds while the Run is going). A link that fails costs the Run nothing but a pause: the reason shows
+above the chain, and the same link is tried again after thirty seconds — as many times as you let the
+Run live. *Остановить* stops the Run: the request in flight is aborted, the link returns to *Pending*,
+and the Run is stored as stopped. A container restart resumes a Run that was going.
 
 The chain header shows how long the whole Chain took and the average per link; a link's *Duration*
 counts every Attempt that produced its translation, so a repeated or repaired link costs more than a
@@ -190,14 +198,20 @@ half a sentence — raise `-c`/`--n_predict` or turn Thinking off in *Settings*.
 
 ## Production build
 
+On the server (Ubuntu + Docker is the setup this is shaped for):
+
 ```bash
-# in Sartlan/Sartlan.View/SartlanVue
-npm run build
-# copy Sartlan/Sartlan.View/SartlanVue/dist/* into Sartlan/Sartlan.View/wwwroot
-dotnet build -c Release   # in Sartlan/
+docker compose up --build -d
 ```
 
-In release the UI is served by `PhotinoServer` from the embedded `Resources` folder.
+The image builds the SPA (`npm run build`) and copies it into the backend's `wwwroot` — one
+container serves the page and the API. Open `http://<server>:8080`; it is reachable from the
+LAN only, there is no auth. The database lives in `./data` next to `compose.yaml` and survives
+rebuilds and restarts; a Translation Run that was going resumes after a restart.
+
+For local development the old way still works: `npm run build` in
+`Sartlan/Sartlan.View/SartlanVue`, copy `dist/*` into `Sartlan/Sartlan.View/wwwroot`, then
+`dotnet build -c Release` in `Sartlan/`.
 
 ## Docs
 

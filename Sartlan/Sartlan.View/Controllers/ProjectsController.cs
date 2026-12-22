@@ -6,6 +6,7 @@ using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.Modules.Projects.Queries;
 using Sartlan.Application.Modules.Projects.Queries.Handlers;
 using Sartlan.Application.OperationResults.Enums;
+using Sartlan.View.Workers;
 
 namespace Sartlan.View.Controllers;
 
@@ -14,10 +15,12 @@ namespace Sartlan.View.Controllers;
 public class ProjectsController : ControllerBase
 {
     private readonly IHandlerFactory handlerFactory;
+    private readonly TranslationRunWorker translationRunWorker;
     
-    public ProjectsController(IHandlerFactory handlerFactory)
+    public ProjectsController(IHandlerFactory handlerFactory, TranslationRunWorker translationRunWorker)
     {
         this.handlerFactory = handlerFactory;
+        this.translationRunWorker = translationRunWorker;
     }
     
     [HttpGet]
@@ -87,6 +90,69 @@ public class ProjectsController : ControllerBase
         if (!response.IsSuccess)
         {
             return BadRequest(response.Error);
+        }
+        
+        return Ok(response.Value);
+    }
+    
+    // «Перевести всё» is not a browser loop: the server drives the Chain itself, so closing the tab
+    // stops nothing. A Project has one Run going at most.
+    [HttpPost("{projectId}/run")]
+    public async Task<ActionResult<TranslationRunDto>> StartTranslationRun(long projectId)
+    {
+        var handler = handlerFactory.GetHandler<IStartTranslationRunHandler>();
+        
+        var response = await handler.Handle(new StartTranslationRunCommand { ProjectId = projectId });
+        
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+        
+        if (!response.IsSuccess)
+        {
+            return BadRequest(response.Error);
+        }
+        
+        return Ok(response.Value);
+    }
+    
+    // Stopping is the stored decision first, then the interruption of the request in flight — the
+    // link being translated rolls back to Pending the way any interrupted translation does.
+    [HttpPost("{projectId}/run/stop")]
+    public async Task<ActionResult<TranslationRunDto>> StopTranslationRun(long projectId)
+    {
+        var handler = handlerFactory.GetHandler<IStopTranslationRunHandler>();
+        
+        var response = await handler.Handle(new StopTranslationRunCommand { ProjectId = projectId });
+        
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+        
+        if (!response.IsSuccess)
+        {
+            return BadRequest(response.Error);
+        }
+        
+        translationRunWorker.Cancel(projectId);
+        
+        return Ok(response.Value);
+    }
+    
+    // What the Run of this Project is doing right now — the newest one, Running or not. A page that
+    // opens mid-Run finds the live Run here and starts watching.
+    [HttpGet("{projectId}/run")]
+    public async Task<ActionResult<TranslationRunDto>> GetCurrentTranslationRun(long projectId)
+    {
+        var handler = handlerFactory.GetHandler<IGetCurrentTranslationRunHandler>();
+        
+        var response = await handler.Handle(new GetCurrentTranslationRunQuery(projectId));
+        
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
         }
         
         return Ok(response.Value);

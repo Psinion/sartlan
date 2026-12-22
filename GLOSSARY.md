@@ -54,6 +54,10 @@ _Avoid_: Result, Answer
 Where a ChainLink stands: Pending, Translating, Completed.
 _Avoid_: Status (as a bare noun — say Translation State)
 
+**Translation Run**:
+One continuous pass of Translation over a Project's Chain, kept going by the system itself — it does not stop when the person closes the page, when the model server goes away, or when the server restarts; it ends when the Chain has no link left to translate or the person stops it. A Project has at most one active Translation Run.
+_Avoid_: Batch translation (in code), Background job, Session, Auto-translate
+
 **Context Tail**:
 The ChainLink that precedes the one being translated, carried into the request only so that gender, names, tense and style stay consistent; it is never itself translated.
 _Avoid_: Chunk, History, Overlap, Memory

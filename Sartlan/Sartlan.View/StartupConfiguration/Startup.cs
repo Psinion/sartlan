@@ -85,6 +85,7 @@ public class Startup
             .AddRepositories()
             .AddServices()
             .AddHandlers()
+            .AddTranslationRunWorker()
             .AddLlmClients(configuration);
     }
 
@@ -94,7 +95,9 @@ public class Startup
         app.UseSwaggerUI(c =>
         {
             c.SwaggerEndpoint("/swagger/v1/swagger.json", "Sartlan API");
-            c.RoutePrefix = string.Empty;
+            // The app itself lives at "/" now — the built SPA is served by this process — so the
+            // API description moves aside instead of taking the root.
+            c.RoutePrefix = "swagger";
         });
         
         app.UseExceptionHandler();
@@ -106,7 +109,12 @@ public class Startup
         app.UseCors();
         
         app.UseEndpoints(endpoints =>
-            endpoints.MapControllers()
-        );
+        {
+            endpoints.MapControllers();
+            
+            // Everything that is not an API call is the SPA's route: the built frontend lives in
+            // wwwroot next to this process, and the browser is only a reader of it.
+            endpoints.MapFallbackToFile("index.html");
+        });
     }
 }
