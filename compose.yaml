@@ -11,7 +11,10 @@ services:
         # GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
         GIT_SHA: ${GIT_SHA:-unknown}
     container_name: sartlan
-    restart: unless-stopped
+    # The bb psi-server-dashboard service is the only supervisor: it starts and stops this
+    # container with `docker compose up` / SIGTERM. If the daemon restarted the container on
+    # its own (unless-stopped), the dashboard would sit idle and its state would lie.
+    restart: "no"
     ports:
       # LAN only — there is no auth in front of this app (docs/adr/0012).
       # 8080 is taken on this server (it is the LLM's port), so the app is published on 8081.

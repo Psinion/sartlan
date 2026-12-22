@@ -206,12 +206,16 @@ git clone git@gitverse.ru:psinion/sartlan.git && cd sartlan
 # echo 'GITVERSE_TOKEN=<read-only token for the repo>' >> .env
 docker build -t sartlan-updater updater/
 GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
+# ordinary starts/stops go through the dashboard, the container has restart: "no"
+bb psi-server-dashboard start sartlan
 ```
 
 The image builds the SPA (`npm run build`) and copies it into the backend's `wwwroot` — one
 container serves the page and the API. Open `http://<server>:8081`; it is reachable from the
 LAN only, there is no auth. The database lives in `./data` next to `compose.yaml` and survives
-rebuilds and restarts; a Translation Run that was going resumes after a restart.
+rebuilds and restarts; a Translation Run that was going resumes after a restart. The container
+has `restart: "no"`: the bb `psi-server-dashboard` service (command `docker compose up`) is the
+sole supervisor, so nothing comes up behind the dashboard's back.
 
 After this first run you do not need the server console again: the *Обновление* page compares the
 service with the branch on GitVerse through plain git (a check container — no token needed for a
