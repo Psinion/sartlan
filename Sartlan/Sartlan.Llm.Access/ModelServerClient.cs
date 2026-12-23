@@ -23,11 +23,14 @@ public abstract class ModelServerClient
         Options = options;
     }
 
+    // The timeout is a parameter because asking a server for its model list is not worth the
+    // budget a generation gets.
     protected async Task<OperationResult<JsonElement>> SendAsync(
         HttpMethod method,
         string url,
         object? payload,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TimeSpan? timeout = null)
     {
         using var requestMessage = new HttpRequestMessage(method, url);
 
@@ -39,13 +42,16 @@ public abstract class ModelServerClient
                 "application/json");
         }
 
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(Options.RequestTimeout);
+        var requestTimeout = timeout ?? Options.RequestTimeout;
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(requestTimeout);
+        var timeoutToken = timeoutCts.Token;
 
         try
         {
-            using var response = await HttpClient.SendAsync(requestMessage, timeout.Token);
-            var body = await response.Content.ReadAsStringAsync(timeout.Token);
+            using var response = await HttpClient.SendAsync(requestMessage, timeoutToken);
+            var body = await response.Content.ReadAsStringAsync(timeoutToken);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -64,13 +70,26 @@ public abstract class ModelServerClient
             // repeated.
             return OperationError.Failure(CompletionFailure.Cancelled, "Перевод прерван");
         }
+        // The TCP connect gave up on its own budget: the server never accepted the connection,
+        // which is a different news for the reader than a slow answer.
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested
+                                                           && !timeoutToken.IsCancellationRequested)
+        {
+            return OperationError.Failure(
+                CompletionFailure.Unreachable,
+                $"Модельный сервер не принял соединение за {Options.ConnectTimeout:hh\\:mm\\:ss}");
+        }
         catch (OperationCanceledException)
         {
             return OperationError.Failure(
                 CompletionFailure.Timeout,
-                $"Модельный сервер не ответил за {Options.RequestTimeout:hh\\:mm\\:ss}");
+                $"Модельный сервер не ответил за {requestTimeout:hh\\:mm\\:ss}");
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        catch (HttpRequestException exception)
+        {
+            return OperationError.Failure(CompletionFailure.Unreachable, exception.Message);
+        }
+        catch (JsonException exception)
         {
             return OperationError.Failure(CompletionFailure.Unreachable, exception.Message);
         }

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Sartlan.Application.Data.Providers;
@@ -202,6 +203,47 @@ public class OpenAiCompatibleClientTests
         Assert.True(result.IsSuccess);
         Assert.Equal(["model-a", "model-b"], result.Value!.ToArray());
         Assert.Equal("http://localhost:9090/v1/models", handler.Requests[0].Url);
+    }
+
+    [Fact]
+    public async Task Gives_up_on_a_silent_model_list_far_earlier_than_on_a_completion()
+    {
+        // A server that accepts nothing and answers nothing must not make the model dialog
+        // wait out the completion budget: the list has its own short one.
+        var handler = new HangingHttpMessageHandler();
+        var options = new LlmClientOptions
+        {
+            RequestTimeout = TimeSpan.FromMinutes(10),
+            ModelsTimeout = TimeSpan.FromMilliseconds(200)
+        };
+        var client = new OpenAiCompatibleClient(
+            new HttpClient(handler) { Timeout = options.RequestTimeout },
+            options);
+
+        var stopwatch = Stopwatch.StartNew();
+
+        var result = await client.ListModelsAsync(
+            new LlmModelsRequest(LlmProviderType.LlamaCpp, "http://localhost:9090"),
+            CancellationToken.None);
+
+        stopwatch.Stop();
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(CompletionFailure.Timeout, result.Error.Code);
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(5), "the model list waited for a completion");
+    }
+
+    // Answers nothing at all, the way a server behind a silently dropping firewall does.
+    private sealed class HangingHttpMessageHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+
+            throw new InvalidOperationException("the handler is only meant to hang");
+        }
     }
 
     [Fact]

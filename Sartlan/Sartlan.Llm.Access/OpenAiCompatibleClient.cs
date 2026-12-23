@@ -96,7 +96,14 @@ public class OpenAiCompatibleClient : ModelServerClient, ILLMClient
             return OperationError.Failure("empty_url", "У провайдера не указан адрес сервера");
         }
 
-        var answer = await SendAsync(HttpMethod.Get, $"{root}/v1/models", null, cancellationToken);
+        // A live server answers the model list at once, so this request gets its own short
+        // budget instead of the whole completion one.
+        var answer = await SendAsync(
+            HttpMethod.Get,
+            $"{root}/v1/models",
+            null,
+            cancellationToken,
+            Options.ModelsTimeout);
 
         if (!answer.IsSuccess)
         {

@@ -88,12 +88,21 @@ public static class ServicesExtensions
     {
         var options = new LlmClientOptions
         {
-            RequestTimeout = configuration.GetValue("Llm:RequestTimeout", TimeSpan.FromMinutes(10))
+            RequestTimeout = configuration.GetValue("Llm:RequestTimeout", TimeSpan.FromMinutes(10)),
+            ConnectTimeout = configuration.GetValue("Llm:ConnectTimeout", TimeSpan.FromSeconds(10)),
+            ModelsTimeout = configuration.GetValue("Llm:ModelsTimeout", TimeSpan.FromSeconds(15))
         };
         
         services.AddSingleton(options);
         
-        services.AddSingleton<ILLMClient>(_ => new OpenAiCompatibleClient(new HttpClient { Timeout = options.RequestTimeout }, options));
+        // The connect timeout belongs to the handler: it bounds the TCP handshake itself,
+        // while the HttpClient timeout keeps bounding the answer.
+        services.AddSingleton<ILLMClient>(_ => new OpenAiCompatibleClient(
+            new HttpClient(new SocketsHttpHandler { ConnectTimeout = options.ConnectTimeout })
+            {
+                Timeout = options.RequestTimeout
+            },
+            options));
         services.AddSingleton<ILLMClientFactory, LlmClientFactory>();
         
         return services;
