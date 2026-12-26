@@ -1,6 +1,6 @@
 import ServiceBase from "@/shared/services/ServiceBase.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
-import type { IProject, IProjectBase, ITranslationRun } from "@/shared/types";
+import type { IGlossaryScanProgress, IProject, IProjectBase, ITranslationRun } from "@/shared/types";
 import type { IProjectCreateRequest, IProjectUpdateRequest } from "@/shared/services/base";
 
 class ProjectsService extends ServiceBase {
@@ -49,6 +49,18 @@ class ProjectsService extends ServiceBase {
   async proposeGlossary(projectId: number, signal?: AbortSignal): Promise<OperationResult<IProject>> {
     try {
       const result = await this.requestor.post(`api/projects/${projectId}/glossary/propose`, null, signal) as IProject;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  // How far the running Glossary Map pass has got — read-only, polled while the pass runs in another
+  // request so the settings UI can show «просканировано X из Y» and know when a stopped pass has saved.
+  async getGlossaryScanProgress(projectId: number, signal?: AbortSignal): Promise<OperationResult<IGlossaryScanProgress>> {
+    try {
+      const result = await this.requestor.get(`api/projects/${projectId}/glossary/progress`, undefined, signal) as IGlossaryScanProgress;
       return Result.success(result);
     }
     catch (error) {

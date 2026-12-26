@@ -5,6 +5,7 @@ using Sartlan.Application.Data.Repositories.Providers;
 using Sartlan.Application.DTOs.Projects;
 using Sartlan.Application.Glossary;
 using Sartlan.Application.Mappings.Projects;
+using Sartlan.Application.Modules.Projects;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
@@ -19,25 +20,24 @@ namespace Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 // proposal that binds nobody until someone confirms it in the Project's settings (ADR 0008, ADR 0014).
 public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
 {
-    // The whole Map pass runs against a wall-clock deadline, not a link count: a book of any length
-    // starts from the front and saves whatever it gathered when the clock runs out (ADR 0014).
-    private static readonly TimeSpan PassBudget = TimeSpan.FromMinutes(10);
-
     private readonly IUnitOfWork unitOfWork;
     private readonly IProjectsRepository projectsRepository;
     private readonly IProvidersRepository providersRepository;
     private readonly ILLMClientFactory llmClientFactory;
+    private readonly IGlossaryScanProgressTracker progressTracker;
 
     public ProposeGlossaryEntriesHandler(
         IUnitOfWork unitOfWork,
         IProjectsRepository projectsRepository,
         IProvidersRepository providersRepository,
-        ILLMClientFactory llmClientFactory)
+        ILLMClientFactory llmClientFactory,
+        IGlossaryScanProgressTracker progressTracker)
     {
         this.unitOfWork = unitOfWork;
         this.projectsRepository = projectsRepository;
         this.providersRepository = providersRepository;
         this.llmClientFactory = llmClientFactory;
+        this.progressTracker = progressTracker;
     }
 
     public async Task<OperationResult<ProjectDto>> Handle(
@@ -69,92 +69,105 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
 
         var chainLinks = project.ChainLinks.OrderBy(link => link.OrderIndex).ToList();
         var chainSources = chainLinks.Select(link => link.Original).ToList();
+        var scannable = chainLinks
+            .Where(link => !string.IsNullOrWhiteSpace(link.Original))
+            .Select(link => link.Original!)
+            .ToList();
 
         // Floor: terms are chosen over the whole Chain at once — whether a term repeats is a question
         // about the whole text, not one link. A model never picks which terms exist (ADR 0008).
         var candidates = GlossaryCandidates.Find(chainSources, stored).ToList();
 
-        // Map: one blind scan per ChainLink for what a count cannot see — an entity the frequency
-        // finder missed, a first-person voice, a slang register — folded into the same candidate list
-        // under a wall-clock deadline that keeps whatever a partial pass gathered.
-        await ScanLinksAsync(client.Value!, provider, project, chainLinks, chainSources, candidates, cancellationToken);
+        // Map: ChainLinks are scanned in batches for what a count cannot see — an entity the frequency
+        // finder missed, a first-person voice, a slang register. This expensive half honours the caller's
+        // token, so pressing Отмена stops the scan where it is; the cheap half below still runs to the
+        // end, so a stopped pass offers the terms it had already found (ADR 0014).
+        progressTracker.Start(project.Id, scannable.Count);
 
-        if (candidates.Count == 0)
+        try
         {
-            return OperationError.Failure(
-                "no_candidates",
-                "В тексте не нашлось повторяющихся терминов, которые стоило бы внести в глоссарий");
-        }
+            await ScanLinksAsync(
+                client.Value!, provider, project, scannable, chainSources, candidates, project.Id, cancellationToken);
 
-        var answered = new List<GlossaryEntry>();
-
-        foreach (var batch in candidates.Chunk(GlossaryProposalPrompt.CandidatesPerRequest))
-        {
-            if (cancellationToken.IsCancellationRequested)
+            if (candidates.Count == 0)
             {
-                break;
+                return OperationError.Failure(
+                    "no_candidates",
+                    "В тексте не нашлось повторяющихся терминов, которые стоило бы внести в глоссарий");
             }
 
-            var answer = await client.Value!.CompleteAsync(
-                new LlmCompletionRequest(
-                    provider.Type,
-                    provider.ApiUrl,
-                    provider.Model,
-                    GlossaryProposalPrompt.Build(batch, project.SystemPrompt),
-                    // Never Thinking: an answer to read line by line has to stay line by line.
-                    provider.Parameters with { Thinking = false }),
-                cancellationToken);
+            var answered = new List<GlossaryEntry>();
 
-            if (answer.IsSuccess)
+            // Rendering the gathered candidates is bounded by their number, not the Chain length, so it runs
+            // to completion even after a cancel: it is what turns the scanned terms into real proposals.
+            foreach (var batch in candidates.Chunk(GlossaryProposalPrompt.CandidatesPerRequest))
             {
-                answered.AddRange(GlossaryProposalPrompt.ReadAnswer(answer.Value!.Text));
+                var answer = await client.Value!.CompleteAsync(
+                    new LlmCompletionRequest(
+                        provider.Type,
+                        provider.ApiUrl,
+                        provider.Model,
+                        GlossaryProposalPrompt.Build(batch, project.SystemPrompt),
+                        // Never Thinking: an answer to read line by line has to stay line by line.
+                        provider.Parameters with { Thinking = false }),
+                    CancellationToken.None);
+
+                if (answer.IsSuccess)
+                {
+                    answered.AddRange(GlossaryProposalPrompt.ReadAnswer(answer.Value!.Text));
+                }
             }
+
+            var added = Merge(stored, GlossaryProposalPrompt.RankByFrequency(answered, candidates), candidates);
+
+            if (added == 0)
+            {
+                return OperationError.Failure("no_proposals", "Модель не предложила ни одного варианта");
+            }
+
+            project.Glossary = GlossaryText.Write(stored);
+
+            projectsRepository.Update(project);
+            // Saved with a token of its own: a pass the reader stopped still stores the proposals it reached.
+            await unitOfWork.SaveChangesAsync(CancellationToken.None);
+
+            return project.ToDto();
         }
-
-        var added = Merge(stored, GlossaryProposalPrompt.RankByFrequency(answered, candidates), candidates);
-
-        if (added == 0)
+        finally
         {
-            return OperationError.Failure("no_proposals", "Модель не предложила ни одного варианта");
+            // Only now does the pass report itself over, so a cancelled pass still shows as running while the
+            // render and the save finish behind the stopped scan.
+            progressTracker.Complete(project.Id);
         }
-
-        project.Glossary = GlossaryText.Write(stored);
-
-        projectsRepository.Update(project);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return project.ToDto();
     }
 
     // The Map half, run here (not awaited in the caller) so a book of any length stays one command.
+    // ChainLinks are scanned in batches of Provider.GlossaryScanBatchSize, one model request per batch.
     // Only a term that stands whole-word somewhere in the Chain survives the scan: the model is asked
     // what it saw, not what exists, and a term it invented outside the source is dropped (ADR 0008).
     // The first non-empty Note a term earns is kept; a later scan never overwrites it.
-    private static async Task ScanLinksAsync(
+    private async Task ScanLinksAsync(
         ILLMClient client,
         Sartlan.Domain.Entities.Providers.Provider provider,
         Project project,
-        IReadOnlyList<ChainLink> chainLinks,
+        IReadOnlyList<string> scannable,
         IReadOnlyList<string?> chainSources,
         List<GlossaryCandidate> candidates,
+        long projectId,
         CancellationToken cancellationToken)
     {
         var byTerm = candidates
             .Where(candidate => TermMatch.Normalize(candidate.Term) is not null)
             .ToDictionary(candidate => TermMatch.Normalize(candidate.Term)!, StringComparer.Ordinal);
 
-        var deadline = DateTime.UtcNow + PassBudget;
+        var batchSize = provider.GlossaryScanBatchSize < 1 ? 1 : provider.GlossaryScanBatchSize;
+        var scanned = 0;
 
-        foreach (var link in chainLinks)
+        foreach (var batch in scannable.Chunk(batchSize))
         {
-            if (cancellationToken.IsCancellationRequested || DateTime.UtcNow >= deadline)
+            if (cancellationToken.IsCancellationRequested)
             {
                 return;
-            }
-
-            if (string.IsNullOrWhiteSpace(link.Original))
-            {
-                continue;
             }
 
             var scan = await client.CompleteAsync(
@@ -162,10 +175,13 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
                     provider.Type,
                     provider.ApiUrl,
                     provider.Model,
-                    GlossaryScanPrompt.Build(link.Original, project.SystemPrompt),
+                    GlossaryScanPrompt.Build(batch, project.SystemPrompt),
                     // Never Thinking: a scan read back as JSON has to stay JSON.
                     provider.Parameters with { Thinking = false }),
                 cancellationToken);
+
+            scanned += batch.Length;
+            progressTracker.Advance(projectId, scanned);
 
             if (!scan.IsSuccess)
             {

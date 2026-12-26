@@ -95,6 +95,18 @@ public class ProjectsController : ControllerBase
         return Ok(response.Value);
     }
     
+    // How far the running Glossary Map pass has got, so the settings UI can show «X из Y» while the
+    // pass itself is still going in another request. Read from memory, not the database.
+    [HttpGet("{projectId}/glossary/progress")]
+    public async Task<ActionResult<GlossaryScanProgressDto>> GetGlossaryScanProgress(long projectId)
+    {
+        var handler = handlerFactory.GetHandler<IGetGlossaryScanProgressHandler>();
+        
+        var response = await handler.Handle(new GetGlossaryScanProgressQuery(projectId));
+        
+        return Ok(response.Value);
+    }
+    
     // «Перевести всё» is not a browser loop: the server drives the Chain itself, so closing the tab
     // stops nothing. A Project has one Run going at most.
     [HttpPost("{projectId}/run")]

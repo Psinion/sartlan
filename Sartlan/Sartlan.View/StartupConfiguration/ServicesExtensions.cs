@@ -5,6 +5,7 @@ using Sartlan.Application.Data.Providers;
 using Sartlan.Application.Data.Repositories;
 using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Application.Data.Repositories.Providers;
+using Sartlan.Application.Modules.Projects;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.Modules.Projects.Queries.Handlers;
 using Sartlan.Application.Modules.Providers.Commands.Handlers;
@@ -18,6 +19,7 @@ using Sartlan.Data.EF.Access.Repositories.Projects;
 using Sartlan.Data.EF.Access.Repositories.Providers;
 using Sartlan.Llm.Access;
 using Sartlan.View.Factories;
+using Sartlan.View.Services;
 using Sartlan.View.Workers;
 
 namespace Sartlan.View.StartupConfiguration;
@@ -43,6 +45,9 @@ public static class ServicesExtensions
     {
         services.AddTransient<IUnitOfWork, UnitOfWork>();
         services.AddTransient<IHandlerFactory, HandlerFactory>();
+
+        // One live progress readout shared by the request running a Glossary Map pass and the UI polling it.
+        services.AddSingleton<IGlossaryScanProgressTracker, GlossaryScanProgressTracker>();
         
         return services;
     }
@@ -61,6 +66,7 @@ public static class ServicesExtensions
         services.AddScoped<IRewriteChainLinkHandler, RewriteChainLinkHandler>();
         services.AddScoped<IDismissVerdictHandler, DismissVerdictHandler>();
         services.AddScoped<IProposeGlossaryEntriesHandler, ProposeGlossaryEntriesHandler>();
+        services.AddScoped<IGetGlossaryScanProgressHandler, GetGlossaryScanProgressHandler>();
         services.AddScoped<IStartTranslationRunHandler, StartTranslationRunHandler>();
         services.AddScoped<IStopTranslationRunHandler, StopTranslationRunHandler>();
         services.AddScoped<IGetCurrentTranslationRunHandler, GetCurrentTranslationRunHandler>();

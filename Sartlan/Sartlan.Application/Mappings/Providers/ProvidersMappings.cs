@@ -21,6 +21,7 @@ public static class ProvidersMappings
             MaxTokens = entity.MaxTokens,
             Thinking = entity.Thinking,
             ContextTailBudgetChars = entity.ContextTailBudgetChars,
+            GlossaryScanBatchSize = entity.GlossaryScanBatchSize,
             IsCurrent = entity.IsCurrent,
         };
     }

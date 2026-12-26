@@ -68,4 +68,28 @@ public class GlossaryScanPromptTests
         Assert.Empty(GlossaryScanPrompt.ReadAnswer("I could not find any entities in this passage."));
         Assert.Empty(GlossaryScanPrompt.ReadAnswer(null));
     }
+
+    // A batch of ChainLinks is scanned in one request, each kept in its own passage so the entities
+    // still carry the context they came from (ADR 0014).
+    [Fact]
+    public void Builds_one_request_with_a_passage_per_link_when_scanning_a_batch()
+    {
+        var message = Assert.Single(GlossaryScanPrompt.Build(["Xey'sa stands.", "Kessarine sleeps."], null));
+
+        Assert.Contains("<passage n=\"1\">", message.Content);
+        Assert.Contains("<passage n=\"2\">", message.Content);
+        Assert.Contains("Xey'sa stands.", message.Content);
+        Assert.Contains("Kessarine sleeps.", message.Content);
+        Assert.DoesNotContain("<source_text>", message.Content);
+    }
+
+    // A single ChainLink goes through the same batch shape, so the scan sees one passage either way.
+    [Fact]
+    public void Wraps_a_single_link_in_a_passage_too()
+    {
+        var message = Assert.Single(GlossaryScanPrompt.Build("Xey'sa stands.", null));
+
+        Assert.Contains("<passage n=\"1\">", message.Content);
+        Assert.Contains("Xey'sa stands.", message.Content);
+    }
 }

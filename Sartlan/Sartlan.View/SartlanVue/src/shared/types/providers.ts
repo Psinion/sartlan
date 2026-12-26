@@ -20,6 +20,8 @@ export interface IProviderModelSettings {
   thinking: boolean | null;
   // Characters of the previous ChainLink carried into a request.
   contextTailBudgetChars: number;
+  // How many ChainLinks one Glossary scan request covers — a bigger batch is fewer model calls.
+  glossaryScanBatchSize: number;
 }
 
 // Mirrors ModelParameters.Default and Provider.DefaultContextTailBudgetChars in Sartlan.Domain;
@@ -32,7 +34,8 @@ export const DEFAULT_MODEL_SETTINGS: IProviderModelSettings = {
   repeatPenalty: 1.1,
   maxTokens: 3072,
   thinking: false,
-  contextTailBudgetChars: 4000
+  contextTailBudgetChars: 4000,
+  glossaryScanBatchSize: 4
 };
 
 export interface IProvider extends IProviderModelSettings {

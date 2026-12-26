@@ -42,6 +42,15 @@ export interface ITranslationRun
   updatedAt: Date | null;
 }
 
+// How far a running Glossary Map pass has got; the settings UI polls it while the pass runs elsewhere.
+// scanned and total count ChainLinks, not model requests.
+export interface IGlossaryScanProgress
+{
+  scanned: number;
+  total: number;
+  running: boolean;
+}
+
 export enum TranslationCheckSeverity
 {
   Warning = 0,

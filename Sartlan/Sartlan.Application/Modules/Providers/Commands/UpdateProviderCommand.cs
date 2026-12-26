@@ -36,6 +36,9 @@ public record UpdateProviderCommand : ICommand<OperationResult<ProviderDto>>
 
     public int? ContextTailBudgetChars { get; init; }
 
+    // ChainLinks scanned together in one Glossary Map request; a per-run knob, not a sampling one.
+    public int? GlossaryScanBatchSize { get; init; }
+
     public ModelParameters ToModelParameters()
         => new(Temperature, TopK, TopP, MinP, RepeatPenalty, MaxTokens, Thinking);
 
@@ -48,5 +51,6 @@ public record UpdateProviderCommand : ICommand<OperationResult<ProviderDto>>
            && MinP is null or (>= 0 and <= 1)
            && RepeatPenalty is null or >= 1
            && MaxTokens is null or > 0
-           && ContextTailBudgetChars is null or >= 0;
+           && ContextTailBudgetChars is null or >= 0
+           && GlossaryScanBatchSize is null or >= 1;
 }

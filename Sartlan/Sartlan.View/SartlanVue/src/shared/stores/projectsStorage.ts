@@ -1,4 +1,4 @@
-import { type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult, type ITranslationRun } from "../types";
+import { type IGlossaryScanProgress, type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult, type ITranslationRun } from "../types";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { type OperationResult } from "../PsiUI/utils/operationResults";
@@ -49,6 +49,11 @@ export const useProjectsStore = defineStore("projects", () => {
   // Terms the Chain repeats, offered as proposals nobody has confirmed yet.
   async function proposeGlossary(projectId: number, signal?: AbortSignal): Promise<OperationResult<IProject>> {
     return await projectsService.proposeGlossary(projectId, signal);
+  }
+
+  // How far the running Glossary Map pass has got — read by the settings UI while it waits or has stopped.
+  async function getGlossaryScanProgress(projectId: number, signal?: AbortSignal): Promise<OperationResult<IGlossaryScanProgress>> {
+    return await projectsService.getGlossaryScanProgress(projectId, signal);
   }
 
   // «Перевести всё» ведёт сервер: страница запускает Run, останавливает его и смотрит за ним.
@@ -111,6 +116,7 @@ export const useProjectsStore = defineStore("projects", () => {
     createProject,
     updateProject,
     proposeGlossary,
+    getGlossaryScanProgress,
     startTranslationRun,
     stopTranslationRun,
     getCurrentTranslationRun,

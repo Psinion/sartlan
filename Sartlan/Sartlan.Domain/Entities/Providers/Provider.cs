@@ -9,6 +9,9 @@ public class Provider : Entity<long>
     // How much of the previous ChainLink is carried into a request, in characters.
     public const int DefaultContextTailBudgetChars = 4000;
 
+    // How many ChainLinks one Glossary scan request covers; a bigger batch means fewer model calls.
+    public const int DefaultGlossaryScanBatchSize = 4;
+
     [Required]
     public LlmProviderType Type { get; set; }
 
@@ -36,6 +39,10 @@ public class Provider : Entity<long>
 
     [Required]
     public int ContextTailBudgetChars { get; set; } = DefaultContextTailBudgetChars;
+
+    // ChainLinks scanned together in one Glossary Map request (ADR 0014); never sent to the server.
+    [Required]
+    public int GlossaryScanBatchSize { get; set; } = DefaultGlossaryScanBatchSize;
 
     [Required]
     public bool IsCurrent { get; set; }
@@ -66,6 +73,7 @@ public class Provider : Entity<long>
         string? model,
         ModelParameters parameters,
         int contextTailBudgetChars,
+        int glossaryScanBatchSize,
         bool isCurrent)
     {
         var provider = new Provider
@@ -75,17 +83,23 @@ public class Provider : Entity<long>
             CreatedAt = DateTime.UtcNow
         };
 
-        provider.Reconfigure(apiUrl, model, parameters, contextTailBudgetChars);
+        provider.Reconfigure(apiUrl, model, parameters, contextTailBudgetChars, glossaryScanBatchSize);
         provider.UpdatedAt = null;
 
         return provider;
     }
 
-    public void Reconfigure(string apiUrl, string? model, ModelParameters parameters, int contextTailBudgetChars)
+    public void Reconfigure(
+        string apiUrl,
+        string? model,
+        ModelParameters parameters,
+        int contextTailBudgetChars,
+        int glossaryScanBatchSize)
     {
         ApiUrl = apiUrl;
         Model = model;
         ContextTailBudgetChars = contextTailBudgetChars;
+        GlossaryScanBatchSize = glossaryScanBatchSize;
 
         Temperature = parameters.Temperature;
         TopK = parameters.TopK;

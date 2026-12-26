@@ -30,5 +30,8 @@ public partial class ProviderDto
     // How much of the previous ChainLink a request carries, in characters.
     public int ContextTailBudgetChars { get; set; }
 
+    // How many ChainLinks one Glossary Map scan request covers (ADR 0014).
+    public int GlossaryScanBatchSize { get; set; }
+
     public bool IsCurrent { get; set; }
 }

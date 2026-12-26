@@ -46,6 +46,12 @@
       :min="0"
     />
 
+    <PsiInputNumeric
+      v-model="glossaryScanBatchSize"
+      label="Glossary scan, links per request"
+      :min="1"
+    />
+
     <PsiToggle
       v-model="thinking"
       active-label="Thinking"
@@ -59,6 +65,11 @@
     <span class="hint-regular">
       Context tail — сколько символов предыдущего звена передаётся модели, чтобы род, имена и
       обращение не менялись от куска к куску.
+    </span>
+
+    <span class="hint-regular">
+      Glossary scan — сколько звеньев один запрос к модели сканирует для глоссария. Больше — меньше
+      запросов и быстрее проход, но заметки становятся общими для целого батча.
     </span>
 
     <span
@@ -98,6 +109,7 @@ const minP = ref<number | undefined>();
 const repeatPenalty = ref<number | undefined>();
 const maxTokens = ref<number | undefined>();
 const contextTailBudgetChars = ref<number | undefined>();
+const glossaryScanBatchSize = ref<number | undefined>();
 const thinking = ref<boolean>(false);
 
 const isLmStudio = computed<boolean>(() => props.provider === LlmProviderType.LmStudio);
@@ -113,6 +125,7 @@ onMounted(() => {
   repeatPenalty.value = saved.repeatPenalty ?? undefined;
   maxTokens.value = saved.maxTokens ?? undefined;
   contextTailBudgetChars.value = saved.contextTailBudgetChars;
+  glossaryScanBatchSize.value = saved.glossaryScanBatchSize;
   thinking.value = saved.thinking ?? false;
 });
 
@@ -125,7 +138,8 @@ function getSettings(): IProviderModelSettings {
     repeatPenalty: repeatPenalty.value ?? null,
     maxTokens: maxTokens.value ?? null,
     thinking: thinking.value,
-    contextTailBudgetChars: contextTailBudgetChars.value ?? DEFAULT_MODEL_SETTINGS.contextTailBudgetChars
+    contextTailBudgetChars: contextTailBudgetChars.value ?? DEFAULT_MODEL_SETTINGS.contextTailBudgetChars,
+    glossaryScanBatchSize: glossaryScanBatchSize.value ?? DEFAULT_MODEL_SETTINGS.glossaryScanBatchSize
   };
 }
 

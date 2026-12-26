@@ -25,6 +25,11 @@ public static class GlossaryScanPrompt
     };
 
     public static IReadOnlyList<LlmMessage> Build(string sourceText, string? projectSystemPrompt)
+        => Build(new[] { sourceText }, projectSystemPrompt);
+
+    // A batch of ChainLinks scanned in one request (ADR 0014): fewer model calls over a book, each
+    // passage kept in its own <passage> block so the entities still carry the context they came from.
+    public static IReadOnlyList<LlmMessage> Build(IReadOnlyList<string> sourceTexts, string? projectSystemPrompt)
     {
         var body = new List<string>();
 
@@ -34,16 +39,22 @@ public static class GlossaryScanPrompt
         }
 
         body.Add(
-            "Прочитай фрагмент перевода из <source_text>. Выпиши сущности, которые в нём названы: "
-            + "имена, виды, места, артефакты, сленг, устойчивые термины. По каждой напиши короткую "
-            + "заметку на языке перевода о том, что важно переводчику и чего не видно из самого слова: "
-            + "род и число, склоняется ли имя, кто говорит от первого лица, какой регистр или сленг, "
-            + "есть ли игра слов. Термин пиши точно так, как он стоит в тексте. Если сказать нечего — "
-            + "пропусти сущность.\n\n"
+            "Прочитай фрагменты перевода, каждый в своём <passage>. Выпиши сущности, которые в них "
+            + "названы: имена, виды, места, артефакты, сленг, устойчивые термины. По каждой напиши "
+            + "короткую заметку на языке перевода о том, что важно переводчику и чего не видно из самого "
+            + "слова: род и число, склоняется ли имя, кто говорит от первого лица, какой регистр или "
+            + "сленг, есть ли игра слов. Термин пиши точно так, как он стоит в тексте. Если сказать "
+            + "нечего — пропусти сущность. Об одного и того же термина из разных <passage> напиши одну "
+            + "строку.\n\n"
             + "Не переводи текст и не объясняй себя. Ответь одним JSON-массивом объектов «term», «note», "
             + "без пояснений вне массива.");
 
-        body.Add("<source_text>\n" + sourceText.Trim() + "\n</source_text>");
+        var index = 1;
+
+        foreach (var sourceText in sourceTexts)
+        {
+            body.Add($"<passage n=\"{index++}\">\n" + sourceText.Trim() + "\n</passage>");
+        }
 
         return [new LlmMessage("user", string.Join("\n\n", body))];
     }

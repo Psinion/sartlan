@@ -158,6 +158,9 @@ public class MainDbContext : DbContext
                 entity.Property(e => e.ContextTailBudgetChars)
                     .HasDefaultValue(Provider.DefaultContextTailBudgetChars);
                 
+                entity.Property(e => e.GlossaryScanBatchSize)
+                    .HasDefaultValue(Provider.DefaultGlossaryScanBatchSize);
+                
                 // The sampling read back as one record, not a column of its own.
                 entity.Ignore(e => e.Parameters);
                 

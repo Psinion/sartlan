@@ -38,6 +38,7 @@ public class UpdateProviderHandler : IUpdateProviderHandler
 
         var parameters = request.ToModelParameters();
         var contextTailBudgetChars = request.ContextTailBudgetChars ?? Provider.DefaultContextTailBudgetChars;
+        var glossaryScanBatchSize = request.GlossaryScanBatchSize ?? Provider.DefaultGlossaryScanBatchSize;
 
         var providers = await providersRepository.GetAllAsync(cancellationToken);
 
@@ -52,11 +53,12 @@ public class UpdateProviderHandler : IUpdateProviderHandler
                 request.Model,
                 parameters,
                 contextTailBudgetChars,
+                glossaryScanBatchSize,
                 providers.Count == 0), cancellationToken);
         }
         else
         {
-            provider.Reconfigure(apiUrl, request.Model, parameters, contextTailBudgetChars);
+            provider.Reconfigure(apiUrl, request.Model, parameters, contextTailBudgetChars, glossaryScanBatchSize);
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

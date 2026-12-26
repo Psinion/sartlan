@@ -113,14 +113,25 @@
                   </template>
 
                   <PsiButton
+                    v-if="!proposing"
                     variant="secondary"
                     size="small"
-                    :loading="proposing"
-                    :disabled="proposing"
                     @click="onProposeClick"
                   >
                     Предложить термины
                   </PsiButton>
+                  <template v-else>
+                    <span class="proposals-progress caption-regular">
+                      Сканирую: просканировано {{ scanScanned }} из {{ scanTotal }}
+                    </span>
+                    <PsiButton
+                      variant="secondary"
+                      size="small"
+                      @click="onProposeCancelClick"
+                    >
+                      Отмена
+                    </PsiButton>
+                  </template>
                 </div>
               </div>
 
@@ -212,7 +223,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
 import { type IProjectBase } from "@/shared/types";
 import { glossaryEntryToLine, glossaryToJson, glossaryToText, parseGlossary, type IGlossaryEntry } from "@/shared/utils/glossary.ts";
@@ -245,6 +256,14 @@ const usesEditingPass = ref(false);
 // column as the agreed terms, but not in the textarea: a line there is something a person agreed to.
 const proposed = ref<IGlossaryEntry[]>([]);
 const proposing = ref(false);
+
+// A running Glossary Map pass: how far the scan got, plus the handles to poll its progress and to
+// cancel it. scanTotal is the ChainLinks the pass is scanning, not model requests.
+const scanScanned = ref(0);
+const scanTotal = ref(0);
+let proposeController: AbortController | null = null;
+let progressTimer: ReturnType<typeof setInterval> | null = null;
+let passAwaitingSave = false;
 
 // The textarea holds lines; the column holds entries. Parsing runs on every keystroke so a person
 // sees which lines were not read as terms before pressing Сохранить.
@@ -322,16 +341,26 @@ async function onSaveSettings() {
   });
 }
 
-// Terms the Chain repeats, asked of the model one list at a time. The backend stores them as
-// proposals; nothing here changes until a person answers them below.
+// Terms the Chain repeats, asked of the model a batch of ChainLinks at a time. The backend stores them
+// as proposals; nothing here changes until a person answers them below. The reader can cancel: the
+// scan stops where it is, and the backend still renders and saves the terms it had already reached.
 async function onProposeClick() {
   const project = selectedProject.value;
   if (!project) {
     return;
   }
 
-  await Result.withLoading(() => projectsStore.proposeGlossary(project.id), proposing, {
+  proposeController = new AbortController();
+  const signal = proposeController.signal;
+
+  scanScanned.value = 0;
+  scanTotal.value = 0;
+  passAwaitingSave = false;
+  startProgressPolling(project.id);
+
+  await Result.withLoading(() => projectsStore.proposeGlossary(project.id, signal), proposing, {
     success: (value) => {
+      stopProgressPolling();
       projectsStore.selectedProject!.glossary = value.glossary;
       proposed.value = unapprovedOf(value.glossary);
 
@@ -339,9 +368,67 @@ async function onProposeClick() {
         ? `Глоссарий: предложений ${proposed.value.length}`
         : "Новых терминов не нашлось");
     },
-    failure: error => toaster.error("Произошла ошибка при предложении терминов", error.message)
+    failure: (error) => {
+      // Отмена is not a failure. The pass keeps running the cheap render + save behind the stopped
+      // scan; keep polling until it reports over, then show the proposals it saved.
+      if (signal.aborted) {
+        passAwaitingSave = true;
+      }
+      else {
+        stopProgressPolling();
+        toaster.error("Произошла ошибка при предложении терминов", error.message);
+      }
+    }
+  });
+
+  proposeController = null;
+}
+
+function onProposeCancelClick() {
+  proposeController?.abort();
+}
+
+function startProgressPolling(projectId: number) {
+  stopProgressPolling();
+  progressTimer = setInterval(() => void pollScanProgress(projectId), 2000);
+}
+
+function stopProgressPolling() {
+  if (progressTimer !== null) {
+    clearInterval(progressTimer);
+    progressTimer = null;
+  }
+}
+
+async function pollScanProgress(projectId: number) {
+  const progress = await projectsStore.getGlossaryScanProgress(projectId);
+
+  progress.onSuccess((state) => {
+    scanTotal.value = state.total;
+    scanScanned.value = state.scanned;
+
+    if (passAwaitingSave && !state.running) {
+      passAwaitingSave = false;
+      stopProgressPolling();
+      void reloadProposed(projectId);
+      toaster.success("Проход остановлен — сохранены уже найденные термины");
+    }
   });
 }
+
+async function reloadProposed(projectId: number) {
+  const project = await projectsStore.getProject(projectId);
+
+  project.onSuccess((value) => {
+    if (projectsStore.selectedProject) {
+      projectsStore.selectedProject.glossary = value.glossary;
+    }
+
+    proposed.value = unapprovedOf(value.glossary);
+  });
+}
+
+onBeforeUnmount(stopProgressPolling);
 
 // Confirming a term moves it into the lines a person edits, where it can be corrected before saving.
 // The line carries the оговорка too: the note a scan earned is the whole reason to confirm the term,
