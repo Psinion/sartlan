@@ -18,4 +18,7 @@ public record CreateTranslationeseEntryCommand : ICommand<OperationResult<Transl
 
     [Required]
     public string Note { get; init; } = string.Empty;
+
+    // The language this construction is looked for in; empty means "the language we translate into".
+    public string? Language { get; init; }
 }

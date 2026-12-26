@@ -36,4 +36,11 @@
       gap: 8px;
     }
   }
+
+  // A group, so space-between pushes the pair down without splitting it apart.
+  .menu-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
 }

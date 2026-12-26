@@ -23,6 +23,12 @@ public class TranslationeseEntry : Entity<long>
     [Required]
     public string Note { get; set; } = string.Empty;
 
+    // Which language a Translation has to be written in for this construction to be looked for.
+    // The constructions are habits of the target language, so one day a list for another target
+    // joins this table rather than diluting it.
+    [Required]
+    public string Language { get; set; } = "ru";
+
     // A construction that stopped firing is switched off long before it is deleted, so the
     // statistics stay readable while the person decides.
     [Required]

@@ -188,6 +188,11 @@ public class MainDbContext : DbContext
                 entity.Property(e => e.Note)
                     .HasColumnType("TEXT");
 
+                entity.Property(e => e.Language)
+                    .IsRequired()
+                    .HasColumnType("TEXT")
+                    .HasDefaultValue("ru");
+
                 entity.Property(e => e.IsEnabled)
                     .IsRequired()
                     .HasDefaultValue(true);

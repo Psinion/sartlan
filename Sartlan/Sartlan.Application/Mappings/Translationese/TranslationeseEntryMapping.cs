@@ -15,6 +15,7 @@ public static class TranslationeseEntryMapping
             Pattern = entry.Pattern,
             Kind = entry.Kind,
             Note = entry.Note,
+            Language = entry.Language,
             IsEnabled = entry.IsEnabled,
             HitCount = hitCount
         };

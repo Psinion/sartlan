@@ -3,7 +3,6 @@
   flex-direction: column;
   gap: 16px;
   padding: 16px;
-  max-width: 900px;
 
   .header {
     .left-part {
@@ -18,47 +17,57 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: 8px;
+
+    .language-input {
+      width: 90px;
+    }
   }
 
+  // A grid, not a flex row: the columns line up as a table and a long regex wraps inside its
+  // column instead of pushing the controls apart.
   .entries {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 220px) 64px 44px minmax(0, 1fr) 48px 96px 40px 40px;
+    gap: 10px;
+    align-items: center;
 
     li {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 8px 4px;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      display: contents;
+
+      > * {
+        // contents keeps each cell its own grid item; disabled fades all of them.
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 8px 0;
+      }
 
       .pattern {
         font-family: monospace;
-        min-width: 180px;
+        overflow-wrap: anywhere;
       }
 
-      .kind {
-        min-width: 60px;
+      .kind,
+      .language {
+        text-align: center;
       }
 
       .note {
-        flex: 1;
+        overflow-wrap: anywhere;
       }
 
       .hits {
-        min-width: 40px;
-        text-align: right;
+        text-align: center;
 
         &.dead {
           opacity: 0.45;
         }
       }
+    }
 
-      &.disabled {
-        opacity: 0.5;
-      }
+    li.disabled > * {
+      opacity: 0.5;
     }
   }
 }

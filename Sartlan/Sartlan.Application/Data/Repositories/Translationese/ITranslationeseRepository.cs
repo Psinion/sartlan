@@ -6,8 +6,8 @@ public interface ITranslationeseRepository
 {
     Task<List<TranslationeseEntry>> GetAllAsync(CancellationToken cancellationToken = default);
 
-    // The entries a check reads against: enabled only, in the same order the page shows them.
-    Task<List<TranslationeseEntry>> GetEnabledAsync(CancellationToken cancellationToken = default);
+    // The entries a check reads against: enabled and of the language being translated into.
+    Task<List<TranslationeseEntry>> GetEnabledAsync(string language, CancellationToken cancellationToken = default);
 
     Task<TranslationeseEntry?> GetByIdAsync(long id, CancellationToken cancellationToken = default);
 

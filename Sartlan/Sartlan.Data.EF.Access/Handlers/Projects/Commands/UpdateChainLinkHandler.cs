@@ -94,7 +94,7 @@ public class UpdateChainLinkHandler : IUpdateChainLinkHandler
         var project = await projectsRepository.GetProject(chain.ProjectId, cancellationToken);
 
         // A hand edit is checked against the same global Watchlist a model answer is.
-        var watchlist = (await translationeseRepository.GetEnabledAsync(cancellationToken))
+        var watchlist = (await translationeseRepository.GetEnabledAsync(TranslationeseWatchlist.TargetLanguage, cancellationToken))
             .Select(entry => entry.ToConstruction())
             .ToList();
 

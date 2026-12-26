@@ -33,10 +33,18 @@ public class CreateTranslationeseEntryHandler : ICreateTranslationeseEntryHandle
     {
         var pattern = request.Pattern.Trim();
         var note = request.Note.Trim();
+        var language = string.IsNullOrWhiteSpace(request.Language)
+            ? TranslationeseWatchlist.TargetLanguage
+            : request.Language.Trim().ToLowerInvariant();
 
         if (pattern.Length == 0 || note.Length == 0)
         {
             return OperationError.Failure("empty_field", "Нужны и оборот, и что с ним делать");
+        }
+
+        if (language.Length == 0 || language.Length > 8)
+        {
+            return OperationError.Failure("bad_language", "Язык — короткое обозначение, например «ru»");
         }
 
         if (WatchedConstruction.TryCompile(request.Kind, pattern) is null)
@@ -67,6 +75,7 @@ public class CreateTranslationeseEntryHandler : ICreateTranslationeseEntryHandle
                 Pattern = pattern,
                 Kind = request.Kind,
                 Note = note,
+                Language = language,
                 IsEnabled = true,
                 CreatedAt = DateTime.UtcNow
             },

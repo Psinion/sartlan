@@ -27,13 +27,15 @@
       </div>
     </div>
 
-    <PsiButton @click="settingsDialogVisible = true">
-      Settings
-    </PsiButton>
+    <div class="menu-buttons">
+      <PsiButton @click="settingsDialogVisible = true">
+        Settings
+      </PsiButton>
 
-    <PsiButton @click="projectsStore.translationeseRegistryVisible = true">
-      Реестр канцелярита
-    </PsiButton>
+      <PsiButton @click="projectsStore.translationeseRegistryVisible = true">
+        Реестр канцелярита
+      </PsiButton>
+    </div>
 
     <CreateProjectDialog
       v-model:visible="createProjectDialogVisible"

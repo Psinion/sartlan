@@ -9,4 +9,8 @@ namespace Sartlan.Application.Validation;
 public static class TranslationeseWatchlist
 {
     public const int MaxEntries = 100;
+
+    // The language translations are written in today; a Watchlist entry whose Language differs is
+    // stored and shown but never read against a Translation.
+    public const string TargetLanguage = "ru";
 }

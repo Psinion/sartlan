@@ -254,6 +254,12 @@ namespace Sartlan.Data.EF.Access.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("ru");
+
                     b.Property<string>("Note")
                         .IsRequired()
                         .HasColumnType("TEXT");

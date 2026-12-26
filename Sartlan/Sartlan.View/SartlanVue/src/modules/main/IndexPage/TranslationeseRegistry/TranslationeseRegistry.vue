@@ -31,6 +31,12 @@
       />
 
       <PsiInput
+        v-model="language"
+        class="language-input"
+        placeholder="ru"
+      />
+
+      <PsiInput
         v-model="note"
         placeholder="что с ним делать: «на встрече»"
       />
@@ -64,12 +70,16 @@
         >
           регэксп
         </span>
+        <span v-else />
+
+        <span class="language hint-regular">{{ entry.language }}</span>
 
         <span class="note">{{ entry.note }}</span>
 
         <span
           class="hits"
           :class="{ dead: entry.hitCount === 0 }"
+          v-tooltip="{ text: 'Срабатываний во всех вердиктах' }"
         >
           {{ entry.hitCount }}
         </span>
@@ -83,13 +93,13 @@
 
         <PsiButton
           icon="edit"
-          :scale="0.9"
+          :scale="0.85"
           @click="startEdit(entry)"
         />
 
         <PsiButton
           icon="trash-box"
-          :scale="0.9"
+          :scale="0.85"
           @click="removeEntry(entry)"
         />
       </li>
@@ -119,6 +129,7 @@ const loading = ref(false);
 
 const pattern = ref("");
 const note = ref("");
+const language = ref("ru");
 const kind = ref<TranslationeseMatchKind>(TranslationeseMatchKind.Phrase);
 const editingId = ref<number | null>(null);
 
@@ -148,6 +159,7 @@ function cancelEdit(): void {
   editingId.value = null;
   pattern.value = "";
   note.value = "";
+  language.value = "ru";
   kind.value = TranslationeseMatchKind.Phrase;
 }
 
@@ -156,6 +168,7 @@ async function saveEntry(): Promise<void> {
     pattern: pattern.value.trim(),
     kind: kind.value,
     note: note.value.trim(),
+    language: language.value.trim(),
     isEnabled: editingId.value === null ? true : editingEnabled.value
   };
 
@@ -177,6 +190,7 @@ async function toggleEntry(entry: ITranslationeseEntry, enabled: boolean): Promi
     pattern: entry.pattern,
     kind: entry.kind,
     note: entry.note,
+    language: entry.language,
     isEnabled: enabled
   }), loading, {
     success: () => void reload(),
@@ -195,6 +209,7 @@ function startEdit(entry: ITranslationeseEntry): void {
   editingId.value = entry.id;
   pattern.value = entry.pattern;
   note.value = entry.note;
+  language.value = entry.language;
   kind.value = entry.kind;
   editingEnabled.value = entry.isEnabled;
 }

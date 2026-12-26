@@ -98,7 +98,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
         var switchedOff = SwitchedOffChecks.Read(project.SwitchedOffChecks);
 
         // The global Watchlist, read once too: it belongs to no Project, but every check does.
-        var watchlist = (await translationeseRepository.GetEnabledAsync(cancellationToken))
+        var watchlist = (await translationeseRepository.GetEnabledAsync(TranslationeseWatchlist.TargetLanguage, cancellationToken))
             .Select(entry => entry.ToConstruction())
             .ToList();
 

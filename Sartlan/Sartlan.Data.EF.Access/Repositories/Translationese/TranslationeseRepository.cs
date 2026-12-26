@@ -21,10 +21,10 @@ public class TranslationeseRepository : ITranslationeseRepository
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<List<TranslationeseEntry>> GetEnabledAsync(CancellationToken cancellationToken = default)
+    public async Task<List<TranslationeseEntry>> GetEnabledAsync(string language, CancellationToken cancellationToken = default)
     {
         return await context.TranslationeseEntries
-            .Where(entry => entry.IsEnabled)
+            .Where(entry => entry.IsEnabled && entry.Language == language)
             .OrderBy(entry => entry.Id)
             .ToListAsync(cancellationToken);
     }

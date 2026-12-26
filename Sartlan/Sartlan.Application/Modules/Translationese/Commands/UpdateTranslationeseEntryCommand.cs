@@ -22,4 +22,7 @@ public record UpdateTranslationeseEntryCommand : ICommand<OperationResult<Transl
     public string Note { get; init; } = string.Empty;
 
     public bool IsEnabled { get; init; } = true;
+
+    // The language this construction is looked for in; empty means "the language we translate into".
+    public string? Language { get; init; }
 }
