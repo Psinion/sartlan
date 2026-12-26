@@ -1,0 +1,64 @@
+.translationese-registry {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  max-width: 900px;
+
+  .header {
+    .left-part {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+  }
+
+  .entry-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .entries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 4px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+
+      .pattern {
+        font-family: monospace;
+        min-width: 180px;
+      }
+
+      .kind {
+        min-width: 60px;
+      }
+
+      .note {
+        flex: 1;
+      }
+
+      .hits {
+        min-width: 40px;
+        text-align: right;
+
+        &.dead {
+          opacity: 0.45;
+        }
+      }
+
+      &.disabled {
+        opacity: 0.5;
+      }
+    }
+  }
+}

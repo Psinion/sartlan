@@ -2,9 +2,11 @@ using Sartlan.Application.Data.Providers;
 using Sartlan.Application.Data.Repositories;
 using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Application.Data.Repositories.Providers;
+using Sartlan.Application.Data.Repositories.Translationese;
 using Sartlan.Application.DTOs.Projects;
 using Sartlan.Application.Glossary;
 using Sartlan.Application.Mappings.Projects;
+using Sartlan.Application.Mappings.Translationese;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
@@ -28,6 +30,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
     private readonly IChainLinksRepository chainLinksRepository;
     private readonly IProjectsRepository projectsRepository;
     private readonly IProvidersRepository providersRepository;
+    private readonly ITranslationeseRepository translationeseRepository;
     private readonly ILLMClientFactory llmClientFactory;
 
     public TranslateChainLinkHandler(
@@ -35,12 +38,14 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
         IChainLinksRepository chainLinksRepository,
         IProjectsRepository projectsRepository,
         IProvidersRepository providersRepository,
+        ITranslationeseRepository translationeseRepository,
         ILLMClientFactory llmClientFactory)
     {
         this.unitOfWork = unitOfWork;
         this.chainLinksRepository = chainLinksRepository;
         this.projectsRepository = projectsRepository;
         this.providersRepository = providersRepository;
+        this.translationeseRepository = translationeseRepository;
         this.llmClientFactory = llmClientFactory;
     }
 
@@ -92,6 +97,11 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
         // What this Project does not want checked; read once and used for both Answers.
         var switchedOff = SwitchedOffChecks.Read(project.SwitchedOffChecks);
 
+        // The global Watchlist, read once too: it belongs to no Project, but every check does.
+        var watchlist = (await translationeseRepository.GetEnabledAsync(cancellationToken))
+            .Select(entry => entry.ToConstruction())
+            .ToList();
+
         // Persisted before the request: a link left in Translating tells the UI that a
         // translation was interrupted rather than never started.
         MarkAs(chainLink, ChainLinkStatus.Translating);
@@ -134,7 +144,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
         var translation = ModelAnswer.Clean(answer.Value!.Text);
 
         var verdict = TranslationChecks.Verify(
-            Subject(project, sourceText, translation, predecessor, answer.Value!.FinishReason),
+            Subject(project, sourceText, translation, predecessor, answer.Value!.FinishReason, watchlist),
             switchedOff);
 
         // One Repair Pass: the checks say in words what is wrong, and the model gets one more try at
@@ -164,7 +174,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
                 translation = ModelAnswer.Clean(repair.Value!.Text);
 
                 verdict = TranslationChecks.Verify(
-                    Subject(project, sourceText, translation, predecessor, repair.Value!.FinishReason),
+                    Subject(project, sourceText, translation, predecessor, repair.Value!.FinishReason, watchlist),
                     switchedOff);
             }
         }
@@ -191,7 +201,7 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
                 var edited = ModelAnswer.Clean(edit.Value!.Text);
 
                 var verdictOfEdit = TranslationChecks.Verify(
-                    Subject(project, sourceText, edited, predecessor, edit.Value!.FinishReason),
+                    Subject(project, sourceText, edited, predecessor, edit.Value!.FinishReason, watchlist),
                     switchedOff);
 
                 // An edit the checks call wrong is thrown away, findings and all: the link keeps the
@@ -245,13 +255,15 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
         string sourceText,
         string translation,
         ChainLink? predecessor,
-        string? finishReason)
+        string? finishReason,
+        IReadOnlyList<WatchedConstruction> watchlist)
         => new(
             sourceText,
             translation,
             predecessor?.Translate,
             finishReason,
-            GlossaryText.Read(project.Glossary));
+            GlossaryText.Read(project.Glossary),
+            watchlist);
 
     // The Editing Pass never sees the Source Text, so the terms it must not break are recognized by
     // their agreed renderings — the only form of them available in the text it is handed.

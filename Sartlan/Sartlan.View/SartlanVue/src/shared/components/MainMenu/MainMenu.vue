@@ -31,6 +31,10 @@
       Settings
     </PsiButton>
 
+    <PsiButton @click="projectsStore.translationeseRegistryVisible = true">
+      Реестр канцелярита
+    </PsiButton>
+
     <CreateProjectDialog
       v-model:visible="createProjectDialogVisible"
       @confirm="onProjectCreate"

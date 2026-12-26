@@ -1,8 +1,10 @@
 using Sartlan.Application.Data.Repositories;
 using Sartlan.Application.Data.Repositories.Projects;
+using Sartlan.Application.Data.Repositories.Translationese;
 using Sartlan.Application.DTOs.Projects;
 using Sartlan.Application.Glossary;
 using Sartlan.Application.Mappings.Projects;
+using Sartlan.Application.Mappings.Translationese;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
@@ -17,15 +19,18 @@ public class UpdateChainLinkHandler : IUpdateChainLinkHandler
     private readonly IUnitOfWork unitOfWork;
     private readonly IChainLinksRepository chainLinksRepository;
     private readonly IProjectsRepository projectsRepository;
+    private readonly ITranslationeseRepository translationeseRepository;
     
     public UpdateChainLinkHandler(
         IUnitOfWork unitOfWork, 
         IChainLinksRepository chainLinksRepository,
-        IProjectsRepository projectsRepository)
+        IProjectsRepository projectsRepository,
+        ITranslationeseRepository translationeseRepository)
     {
         this.unitOfWork = unitOfWork;
         this.chainLinksRepository = chainLinksRepository;
         this.projectsRepository = projectsRepository;
+        this.translationeseRepository = translationeseRepository;
     }
 
     public async Task<OperationResult<ChainLinkDto>> Handle(UpdateChainLinkCommand request, CancellationToken cancellationToken = default)
@@ -88,13 +93,19 @@ public class UpdateChainLinkHandler : IUpdateChainLinkHandler
 
         var project = await projectsRepository.GetProject(chain.ProjectId, cancellationToken);
 
+        // A hand edit is checked against the same global Watchlist a model answer is.
+        var watchlist = (await translationeseRepository.GetEnabledAsync(cancellationToken))
+            .Select(entry => entry.ToConstruction())
+            .ToList();
+
         var verdict = TranslationChecks.Verify(
             new TranslationSubject(
                 chain.Original ?? string.Empty,
                 chain.Translate,
                 predecessor?.Translate,
                 null,
-                GlossaryText.Read(project?.Glossary)),
+                GlossaryText.Read(project?.Glossary),
+                watchlist),
             SwitchedOffChecks.Read(project?.SwitchedOffChecks));
 
         return verdict.IsEmpty ? null : verdict.ToJson();

@@ -1,13 +1,16 @@
+using System.Text.RegularExpressions;
+
 namespace Sartlan.Application.Validation.Checks;
 
 // Канцелярит and calques: the set turn a model writes when it translates instead of writing Russian.
-// The Translation is read against the Translationese Watchlist; every matched construction is named
-// with its Note, so the Editing Pass this finding triggers is told which turn and which fix, not just
-// that something smells of a form.
+// The Translation is read against the enabled Watched Constructions of the Translationese Watchlist;
+// every matched construction is named with its Note, so the Editing Pass this finding triggers is
+// told which turn and which fix, not just that something smells of a form.
 //
 // A Warning, never a Violation: the translator model that produced the turn cannot be argued out of
 // it by answering the same request again — an editor that sees only the Russian can. The finding
-// names the matched constructions by their codes so the Watchlist can be pruned by their statistics.
+// names the matched constructions by their row ids so the Watchlist can be pruned by their
+// statistics.
 public sealed class TranslationeseCheck : ITranslationCheck
 {
     public const string FindingCode = "translationese";
@@ -16,6 +19,11 @@ public sealed class TranslationeseCheck : ITranslationCheck
 
     public TranslationFinding? Check(TranslationSubject subject)
     {
+        if (subject.Constructions is not { Count: > 0 })
+        {
+            return null;
+        }
+
         var normalized = PlainText.Map(subject.Translation);
 
         if (normalized is null)
@@ -23,18 +31,23 @@ public sealed class TranslationeseCheck : ITranslationCheck
             return null;
         }
 
-        // The Watchlist is written without ё, so the text is read without it too; this cannot move
-        // a character, and the origin map still points at the raw Translation.
+        // The Watchlist is read without ё, so the text is read without it too; this cannot move a
+        // character, and the origin map still points at the raw Translation.
         var text = normalized.Text.Replace('ё', 'е');
 
         var matched = new List<WatchedConstruction>();
         var spans = new List<(int Start, int Length)>();
 
-        foreach (var construction in TranslationeseWatchlist.All)
+        foreach (var construction in subject.Constructions)
         {
-            var match = construction.Regex.Match(text);
+            if (construction.Regex is null)
+            {
+                continue;
+            }
 
-            if (!match.Success)
+            var match = Match(construction, text);
+
+            if (match is null)
             {
                 continue;
             }
@@ -71,7 +84,23 @@ public sealed class TranslationeseCheck : ITranslationCheck
             TranslationCheckSeverity.Warning,
             true,
             quoted.Count > 0 ? quoted : null,
-            // Every construction that fired, for the Watchlist to be judged by how often each fires.
-            [.. matched.Select(construction => construction.Code)]);
+            // Every construction that fired, by its row id, so the Watchlist is judged by how often
+            // each one fires.
+            [.. matched.Select(construction => construction.Id.ToString())]);
+    }
+
+    // A matcher that runs past its timeout is a broken pattern, not a broken link: it is skipped.
+    private static Match? Match(WatchedConstruction construction, string text)
+    {
+        try
+        {
+            var match = construction.Regex!.Match(text);
+
+            return match.Success ? match : null;
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return null;
+        }
     }
 }

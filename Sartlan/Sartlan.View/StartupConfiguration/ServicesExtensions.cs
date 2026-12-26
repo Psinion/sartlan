@@ -5,18 +5,24 @@ using Sartlan.Application.Data.Providers;
 using Sartlan.Application.Data.Repositories;
 using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Application.Data.Repositories.Providers;
+using Sartlan.Application.Data.Repositories.Translationese;
 using Sartlan.Application.Modules.Projects;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.Modules.Projects.Queries.Handlers;
 using Sartlan.Application.Modules.Providers.Commands.Handlers;
 using Sartlan.Application.Modules.Providers.Queries.Handlers;
+using Sartlan.Application.Modules.Translationese.Commands.Handlers;
+using Sartlan.Application.Modules.Translationese.Queries.Handlers;
 using Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 using Sartlan.Data.EF.Access.Handlers.Projects.Queries;
 using Sartlan.Data.EF.Access.Handlers.Providers.Commands;
 using Sartlan.Data.EF.Access.Handlers.Providers.Queries;
+using Sartlan.Data.EF.Access.Handlers.Translationese.Commands;
+using Sartlan.Data.EF.Access.Handlers.Translationese.Queries;
 using Sartlan.Data.EF.Access.Repositories;
 using Sartlan.Data.EF.Access.Repositories.Projects;
 using Sartlan.Data.EF.Access.Repositories.Providers;
+using Sartlan.Data.EF.Access.Repositories.Translationese;
 using Sartlan.Llm.Access;
 using Sartlan.View.Factories;
 using Sartlan.View.Services;
@@ -37,6 +43,7 @@ public static class ServicesExtensions
         services.AddScoped<IChainLinksRepository, ChainLinksRepository>();
         services.AddScoped<ITranslationRunsRepository, TranslationRunsRepository>();
         services.AddScoped<IProvidersRepository, ProvidersRepository>();
+        services.AddScoped<ITranslationeseRepository, TranslationeseRepository>();
         
         return services;
     }
@@ -75,6 +82,11 @@ public static class ServicesExtensions
         services.AddScoped<IUpdateProviderHandler, UpdateProviderHandler>();
         services.AddScoped<ISetCurrentProviderHandler, SetCurrentProviderHandler>();
         services.AddScoped<IGetProviderModelsHandler, GetProviderModelsHandler>();
+
+        services.AddScoped<IGetTranslationeseEntriesHandler, GetTranslationeseEntriesHandler>();
+        services.AddScoped<ICreateTranslationeseEntryHandler, CreateTranslationeseEntryHandler>();
+        services.AddScoped<IUpdateTranslationeseEntryHandler, UpdateTranslationeseEntryHandler>();
+        services.AddScoped<IDeleteTranslationeseEntryHandler, DeleteTranslationeseEntryHandler>();
         
         return services;
     }

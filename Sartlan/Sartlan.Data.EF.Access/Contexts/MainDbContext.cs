@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sartlan.Domain.Entities.Projects;
 using Sartlan.Domain.Entities.Providers;
+using Sartlan.Domain.Entities.Translationese;
 using Sartlan.Domain.Enums;
 
 namespace Sartlan.Data.EF.Access.Contexts;
@@ -11,6 +12,7 @@ public class MainDbContext : DbContext
     public DbSet<ChainLink> ChainLinks { get; set; }
     public DbSet<TranslationRun> TranslationRuns { get; set; }
     public DbSet<Provider> Providers { get; set; }
+    public DbSet<TranslationeseEntry> TranslationeseEntries { get; set; }
     
     public MainDbContext(DbContextOptions<MainDbContext> options)
         : base(options)
@@ -174,6 +176,24 @@ public class MainDbContext : DbContext
                 // One row per provider kind, one of them marked as current.
                 entity.HasIndex(e => e.Type)
                     .IsUnique();
+            });
+
+            modelBuilder.Entity<TranslationeseEntry>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+
+                entity.Property(e => e.Pattern)
+                    .HasColumnType("TEXT");
+
+                entity.Property(e => e.Note)
+                    .HasColumnType("TEXT");
+
+                entity.Property(e => e.IsEnabled)
+                    .IsRequired()
+                    .HasDefaultValue(true);
+
+                entity.Property(e => e.CreatedAt)
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
             });
     }
 }

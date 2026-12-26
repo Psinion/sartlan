@@ -16,6 +16,9 @@ export const useProjectsStore = defineStore("projects", () => {
 
   const projectSettingsVisible = ref(false);
 
+  // Глобальный реестр канцелярита — он не относится к выбранной книге, но панель живёт здесь же.
+  const translationeseRegistryVisible = ref(false);
+
   async function selectProject(projectId?: number): Promise<void> {
     let targetProjectId = projectId;
 
@@ -108,6 +111,7 @@ export const useProjectsStore = defineStore("projects", () => {
     projectsList,
     selectedProject,
     projectSettingsVisible,
+    translationeseRegistryVisible,
 
     selectProject,
 

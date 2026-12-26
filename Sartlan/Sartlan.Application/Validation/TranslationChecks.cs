@@ -32,7 +32,10 @@ public sealed record TranslationSubject(
     string? ContextTailTranslation,
     string? FinishReason,
     // The Project's Glossary; a link translated for a Project without one carries none.
-    IReadOnlyList<GlossaryEntry>? Glossary = null);
+    IReadOnlyList<GlossaryEntry>? Glossary = null,
+    // The enabled entries of the Translationese Watchlist, loaded once per request; no constructions
+    // means the translationese check has nothing to read against.
+    IReadOnlyList<WatchedConstruction>? Constructions = null);
 
 // A mechanical test of a Translation against its Source Text, its Context Tail and the Project's
 // Glossary. It never changes anything, it only reports.

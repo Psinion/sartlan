@@ -1,0 +1,205 @@
+<template>
+  <section class="translationese-registry">
+    <div class="header">
+      <div class="left-part">
+        <PsiButton
+          icon="left"
+          @click="emit('close')"
+        />
+
+        <h3>Реестр канцелярита</h3>
+      </div>
+    </div>
+
+    <p class="hint-regular">
+      Обороты, которые проверка «Канцелярит и кальки» ищет в переводах всех книг. Найденное чинит
+      слепой проход редактуры — заметка это то, что ему говорят про оборот. Число в строке — сколько
+      раз оборот встретился во всех вердиктах; то, что не срабатывает, выключайте и удаляйте.
+    </p>
+
+    <div class="entry-form">
+      <PsiInput
+        v-model="pattern"
+        placeholder="оборот: «в рамках» или основа слова: «представля* собой»"
+      />
+
+      <PsiSelect
+        label=""
+        :model-value="kind"
+        :options="kindOptions"
+        @update:model-value="onKindChange"
+      />
+
+      <PsiInput
+        v-model="note"
+        placeholder="что с ним делать: «на встрече»"
+      />
+
+      <PsiButton
+        :disabled="pattern.trim() === '' || note.trim() === ''"
+        @click="saveEntry"
+      >
+        {{ editingId === null ? "Добавить" : "Сохранить" }}
+      </PsiButton>
+
+      <PsiButton
+        v-if="editingId !== null"
+        @click="cancelEdit"
+      >
+        Отмена
+      </PsiButton>
+    </div>
+
+    <ul class="entries">
+      <li
+        v-for="entry in entries"
+        :key="entry.id"
+        :class="{ disabled: !entry.isEnabled }"
+      >
+        <code class="pattern">{{ entry.pattern }}</code>
+
+        <span
+          v-if="entry.kind === TranslationeseMatchKind.Regex"
+          class="kind hint-regular"
+        >
+          регэксп
+        </span>
+
+        <span class="note">{{ entry.note }}</span>
+
+        <span
+          class="hits"
+          :class="{ dead: entry.hitCount === 0 }"
+        >
+          {{ entry.hitCount }}
+        </span>
+
+        <PsiToggle
+          :model-value="entry.isEnabled"
+          active-label="вкл"
+          inactive-label="выкл"
+          @update:model-value="toggleEntry(entry, $event)"
+        />
+
+        <PsiButton
+          icon="edit"
+          :scale="0.9"
+          @click="startEdit(entry)"
+        />
+
+        <PsiButton
+          icon="trash-box"
+          :scale="0.9"
+          @click="removeEntry(entry)"
+        />
+      </li>
+    </ul>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from "vue";
+import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
+import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
+import PsiSelect from "@/shared/PsiUI/components/PsiSelect/PsiSelect.vue";
+import PsiToggle from "@/shared/PsiUI/components/PsiToggle/PsiToggle.vue";
+import { type PsiSelectIdentifier, type PsiSelectOption } from "@/shared/PsiUI/components/PsiSelect/types.ts";
+import { Result } from "@/shared/PsiUI/utils/operationResults.ts";
+import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
+import translationeseService from "@/shared/services/TranslationeseService.ts";
+import { TranslationeseMatchKind, type ITranslationeseEntry } from "@/shared/types/translationese.ts";
+
+const emit = defineEmits<{ close: [] }>();
+
+const toaster = useToaster();
+
+const entries = ref<ITranslationeseEntry[]>([]);
+
+const loading = ref(false);
+
+const pattern = ref("");
+const note = ref("");
+const kind = ref<TranslationeseMatchKind>(TranslationeseMatchKind.Phrase);
+const editingId = ref<number | null>(null);
+
+// Сохранение правки не должно молча включать то, что человек выключил.
+const editingEnabled = ref(true);
+
+const kindOptions: PsiSelectOption<TranslationeseMatchKind>[] = [{
+  id: TranslationeseMatchKind.Phrase,
+  label: "фраза"
+}, {
+  id: TranslationeseMatchKind.Regex,
+  label: "регэксп"
+}];
+
+async function reload(): Promise<void> {
+  await Result.withLoading(() => translationeseService.getEntries(), loading, {
+    success: value => entries.value = value,
+    failure: error => toaster.error("Реестр не загрузился", error.message)
+  });
+}
+
+function onKindChange(value: PsiSelectIdentifier | undefined): void {
+  kind.value = Number(value) as TranslationeseMatchKind;
+}
+
+function cancelEdit(): void {
+  editingId.value = null;
+  pattern.value = "";
+  note.value = "";
+  kind.value = TranslationeseMatchKind.Phrase;
+}
+
+async function saveEntry(): Promise<void> {
+  const request = {
+    pattern: pattern.value.trim(),
+    kind: kind.value,
+    note: note.value.trim(),
+    isEnabled: editingId.value === null ? true : editingEnabled.value
+  };
+
+  const call = editingId.value === null
+    ? () => translationeseService.createEntry(request)
+    : () => translationeseService.updateEntry(editingId.value as number, request);
+
+  await Result.withLoading(call, loading, {
+    success: () => {
+      cancelEdit();
+      void reload();
+    },
+    failure: error => toaster.error("Реестр не принял запись", error.message)
+  });
+}
+
+async function toggleEntry(entry: ITranslationeseEntry, enabled: boolean): Promise<void> {
+  await Result.withLoading(() => translationeseService.updateEntry(entry.id, {
+    pattern: entry.pattern,
+    kind: entry.kind,
+    note: entry.note,
+    isEnabled: enabled
+  }), loading, {
+    success: () => void reload(),
+    failure: error => toaster.error("Не получилось переключить", error.message)
+  });
+}
+
+async function removeEntry(entry: ITranslationeseEntry): Promise<void> {
+  await Result.withLoading(() => translationeseService.deleteEntry(entry.id), loading, {
+    success: () => void reload(),
+    failure: error => toaster.error("Не получилось удалить", error.message)
+  });
+}
+
+function startEdit(entry: ITranslationeseEntry): void {
+  editingId.value = entry.id;
+  pattern.value = entry.pattern;
+  note.value = entry.note;
+  kind.value = entry.kind;
+  editingEnabled.value = entry.isEnabled;
+}
+
+onMounted(reload);
+</script>
+
+<style scoped lang="scss" src="./TranslationeseRegistry.scss"></style>

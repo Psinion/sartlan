@@ -235,6 +235,41 @@ namespace Sartlan.Data.EF.Access.Migrations
                     b.ToTable("Providers");
                 });
 
+            modelBuilder.Entity("Sartlan.Domain.Entities.Translationese.TranslationeseEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<bool>("IsEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Pattern")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TranslationeseEntries");
+                });
+
             modelBuilder.Entity("Sartlan.Domain.Entities.Projects.ChainLink", b =>
                 {
                     b.HasOne("Sartlan.Domain.Entities.Projects.Project", "Project")
