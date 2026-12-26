@@ -11,6 +11,7 @@ using Sartlan.Application.OperationResults;
 using Sartlan.Application.OperationResults.Base;
 using Sartlan.Application.Prompting;
 using Sartlan.Application.Validation;
+using Sartlan.Application.Validation.Checks;
 using Sartlan.Domain.Entities.Projects;
 using Sartlan.Domain.Enums;
 
@@ -168,9 +169,12 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
             }
         }
 
-        // The Editing Pass: one blind request that rereads the Russian. A Project opts in, because it
-        // costs a second request per link.
-        if (project.UsesEditingPass && !cancellationToken.IsCancellationRequested)
+        // The Editing Pass: one blind request that rereads the Russian. A Project opts in, but the
+        // trigger is the Translation itself — a Watched Construction the checks found. Text the
+        // Watchlist is quiet about does not pay for a second request.
+        var armedForEditing = verdict.Findings.Any(finding => finding.Code == TranslationeseCheck.FindingCode);
+
+        if (project.UsesEditingPass && armedForEditing && !cancellationToken.IsCancellationRequested)
         {
             var edit = await client.Value!.CompleteAsync(
                 new LlmCompletionRequest(
@@ -208,6 +212,9 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
         }
 
         chainLink.Translate = translation;
+        // The Model's own text, so the later hand edit can be measured against it; the Watchlist
+        // grows out of exactly this difference.
+        chainLink.DraftTranslation = translation;
         chainLink.Verdict = verdict.IsEmpty ? null : verdict.ToJson();
         chainLink.IsReviewed = false;
         chainLink.Reattempted = reattempted;

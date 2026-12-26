@@ -11,4 +11,10 @@ public static class PromptRules
         "<context_previous> — это конец уже переведённого фрагмента, который стоит прямо перед "
         + "текущим. Не переводи его, не пересказывай и не продолжай. Используй его только для того, "
         + "чтобы в переводе совпали род, имена, время, обращение и стиль.";
+
+    // Reasoning tokens are paid for out of the same window and the same seconds as the Translation,
+    // and an essay in there fixes nothing this link needs.
+    public const string Thinking =
+        "Размышляй коротко: не пиши черновиков и рассуждений ни о чём. Решай только спорное — "
+        + "термин, имя, род, согласование — одной строкой на место, и сразу переводя.";
 }

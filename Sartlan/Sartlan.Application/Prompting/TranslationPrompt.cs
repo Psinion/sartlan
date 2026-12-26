@@ -63,6 +63,10 @@ public static class TranslationPrompt
             parts.Add(PromptRules.ContextTail);
         }
 
+        // Every translating request carries it: the cost of long Thinking belongs to the Provider's
+        // window, not to the model's self-esteem.
+        parts.Add(PromptRules.Thinking);
+
         return parts.Count == 0 ? null : string.Join("\n\n", parts);
     }
 }

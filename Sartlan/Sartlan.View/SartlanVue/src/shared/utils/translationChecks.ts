@@ -14,5 +14,6 @@ export const TRANSLATION_CHECKS: ITranslationCheckOption[] = [
   { code: "glossary_coverage", label: "Термин переведён не по глоссарию" },
   { code: "register_jump", label: "Скачок обращения ты/вы" },
   { code: "length_ratio", label: "Перевод несоразмерен по объёму" },
-  { code: "sentence_count", label: "Число предложений не совпадает" }
+  { code: "sentence_count", label: "Число предложений не совпадает" },
+  { code: "translationese", label: "Канцелярит и кальки" }
 ];

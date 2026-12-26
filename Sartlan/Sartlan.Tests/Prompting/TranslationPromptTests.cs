@@ -77,8 +77,18 @@ public class TranslationPromptTests
             ContentOf(withTail, "user"));
 
         Assert.DoesNotContain("<context_previous>", ContentOf(withoutTail, "user"));
-        Assert.Single(withoutTail);
+        Assert.DoesNotContain("<context_previous>", ContentOf(withoutTail, "system"));
         Assert.Contains("<context_previous>", ContentOf(withTail, "system"));
+    }
+
+    [Fact]
+    public void Teaches_every_translating_request_to_think_short()
+    {
+        // Reasoning tokens are paid out of the Context window of the Provider; the rule belongs to
+        // every request that translates, with or without a System Prompt of its own.
+        var system = ContentOf(TranslationPrompt.Build(NewProject(), null, "Дальше.", 4000), "system");
+
+        Assert.Contains("Размышляй коротко", system);
     }
 
     [Fact]

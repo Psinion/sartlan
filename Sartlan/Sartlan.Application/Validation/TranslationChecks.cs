@@ -20,7 +20,10 @@ public sealed record TranslationFinding(
     bool Repairable = true,
     // Where in the Translation to look: stretches quoted from it verbatim, null when the finding is
     // about the whole link or about something the Translation does not contain.
-    IReadOnlyList<string>? Excerpts = null);
+    IReadOnlyList<string>? Excerpts = null,
+    // Which entries of a list-valued check fired — today only the Translationese Watchlist: the
+    // codes of the Watched Constructions, kept so the Watchlist is pruned by how each one fires.
+    IReadOnlyList<string>? Entries = null);
 
 // Everything a check looks at for one ChainLink.
 public sealed record TranslationSubject(
@@ -52,7 +55,9 @@ public static class TranslationChecks
         new Checks.GlossaryCoverageCheck(),
         new Checks.RegisterJumpCheck(),
         new Checks.LengthRatioCheck(),
-        new Checks.SentenceCountCheck()
+        new Checks.SentenceCountCheck(),
+        // Style, not correctness: it never asks for a Repair Pass, it arms the Editing Pass.
+        new Checks.TranslationeseCheck()
     ];
 
     public static TranslationVerdict Verify(TranslationSubject subject, IEnumerable<string>? switchedOff = null)

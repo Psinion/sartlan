@@ -103,8 +103,20 @@ The single Attempt that follows a failed Translation Check: it carries a complai
 _Avoid_: Retry, Regeneration, Recheck
 
 **Editing Pass**:
-The second request over one ChainLink: it rereads the Translation as Russian and takes the translationese out of it without ever seeing the Source Text; its result replaces the Translation unless the Translation Checks reject it.
+The second request over one ChainLink: it rereads the Translation as Russian and takes the translationese out of it without ever seeing the Source Text. A Project opting in only permits it — it runs when a Translation Check finds a Watched Construction in the Translation; its result replaces the Translation unless the Translation Checks reject it.
 _Avoid_: Polishing, Post-editing, Proofreader, Rewrite on its own (say Selection Rewrite)
+
+**Watched Construction**:
+One entry of the Translationese Watchlist: a fixed turn of Russian — канцелярит or a calque — that a Translation Check flags wherever a Translation shows it, carrying the one line of fix a Editing Pass is told.
+_Avoid_: Stop phrase, Blacklist entry, Bad word
+
+**Translationese Watchlist**:
+The one app-wide list of Watched Constructions; it belongs to no Project because it describes habits of Russian rather than of a book or a Model, grows and shrinks only by a person's decision, and reaches no prompt.
+_Avoid_: Stop list, Lint config, Style dictionary
+
+**Model Draft**:
+The Translation of a translated ChainLink as the Model last produced it, kept when a person edits over it; shown nowhere, it is what the Model's habits are measured against.
+_Avoid_: Draft (bare — for Glossary terms say Proposed Entry), Backup, Old translation
 
 **Selection Rewrite**:
 A request to rewrite one selected stretch of a Translation, the whole ChainLink staying visible to the Model as context; it is asked for by a person, never by the pipeline.

@@ -12,6 +12,11 @@ public class ChainLink : Entity<long>
         
     public string? Translate { get; set; }
 
+    // The Translation as the Model last produced it, kept when a person edits over it: the only
+    // place where the difference between the draft and the finished text still exists, which is
+    // what recurring constructions are mined from. The UI never shows it.
+    public string? DraftTranslation { get; set; }
+
     [Required] public ChainLinkStatus Status { get; set; } = ChainLinkStatus.Pending;
         
     [Required]

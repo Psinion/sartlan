@@ -28,6 +28,9 @@ namespace Sartlan.Data.EF.Access.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<string>("DraftTranslation")
+                        .HasColumnType("TEXT");
+
                     b.Property<long?>("Duration")
                         .HasColumnType("INTEGER");
 

@@ -41,6 +41,14 @@ public class UpdateChainLinkHandler : IUpdateChainLinkHandler
         // stops covering it because it no longer describes what is on the page.
         var translationChanged = request.Translate != chain.Translate;
 
+        // The first hand edit over a Model's answer keeps that answer: once a person rewords a link,
+        // the pair draft → edit is the only evidence of what the Model habitually gets wrong, and
+        // without it the difference is lost forever. A re-translation overwrites both.
+        if (translationChanged && chain.DraftTranslation is null && !string.IsNullOrWhiteSpace(chain.Translate))
+        {
+            chain.DraftTranslation = chain.Translate;
+        }
+
         chain.OrderIndex = request.OrderIndex;
         chain.Original = request.Original;
         chain.Translate = request.Translate;
