@@ -1,4 +1,5 @@
-﻿using Sartlan.Domain.Entities.Projects;
+﻿using Sartlan.Application.Validation;
+using Sartlan.Domain.Entities.Projects;
 
 namespace Sartlan.Application.Data.Repositories.Projects;
 
@@ -19,4 +20,9 @@ public interface IChainLinksRepository
     Task<ChainLink> CreateAsync(ChainLink item, CancellationToken cancellationToken = default);
     
     Task Delete(ChainLink item);
+
+    // Every link where a Model's draft is still kept under a different hand finish: the pairs the
+    // candidate mining reads. A link nobody edited is not a pair, and a re-edited-to-identical one
+    // says nothing.
+    Task<List<TranslationEdit>> GetHandFinishedDraftsAsync(CancellationToken cancellationToken = default);
 }

@@ -17,6 +17,13 @@ export interface ITranslationeseEntry {
   hitCount: number;
 }
 
+export interface ITranslationeseCandidate {
+  // Оборот, вырезанный из черновика, — уже в нижнем регистре, как его цитирует майнер.
+  phrase: string;
+  occurrences: number;
+  projects: number;
+}
+
 export interface ITranslationeseEntryRequest {
   pattern: string;
   kind: TranslationeseMatchKind;

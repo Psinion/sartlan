@@ -84,6 +84,7 @@ public static class ServicesExtensions
         services.AddScoped<IGetProviderModelsHandler, GetProviderModelsHandler>();
 
         services.AddScoped<IGetTranslationeseEntriesHandler, GetTranslationeseEntriesHandler>();
+        services.AddScoped<IGetTranslationeseCandidatesHandler, GetTranslationeseCandidatesHandler>();
         services.AddScoped<ICreateTranslationeseEntryHandler, CreateTranslationeseEntryHandler>();
         services.AddScoped<IUpdateTranslationeseEntryHandler, UpdateTranslationeseEntryHandler>();
         services.AddScoped<IDeleteTranslationeseEntryHandler, DeleteTranslationeseEntryHandler>();

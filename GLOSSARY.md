@@ -114,6 +114,10 @@ _Avoid_: Stop phrase, Blacklist entry, Bad word
 The one app-wide list of Watched Constructions; it belongs to no Project because it describes habits of Russian rather than of a book or a Model, grows and shrinks only by a person's decision, and reaches no prompt.
 _Avoid_: Stop list, Lint config, Style dictionary
 
+**Candidate**:
+A stretch of Model Draft Russian that a person deleted from their own edits again and again across books, counted by code and offered for judgement; it binds nothing and is stored nowhere until it becomes a Watched Construction.
+_Avoid_: Auto-entry, Suggestion, Rule from diffs
+
 **Model Draft**:
 The Translation of a translated ChainLink as the Model last produced it, kept when a person edits over it; shown nowhere, it is what the Model's habits are measured against.
 _Avoid_: Draft (bare — for Glossary terms say Proposed Entry), Backup, Old translation

@@ -77,9 +77,9 @@
         <span class="note">{{ entry.note }}</span>
 
         <span
+          v-tooltip="{ text: 'Срабатываний во всех вердиктах' }"
           class="hits"
           :class="{ dead: entry.hitCount === 0 }"
-          v-tooltip="{ text: 'Срабатываний во всех вердиктах' }"
         >
           {{ entry.hitCount }}
         </span>
@@ -104,6 +104,50 @@
         />
       </li>
     </ul>
+
+    <div class="candidates">
+      <div class="candidates-header">
+        <h4>Кандидаты из твоих правок</h4>
+
+        <PsiButton
+          :scale="0.85"
+          :disabled="candidatesLoading"
+          @click="reloadCandidates"
+        >
+          Обновить
+        </PsiButton>
+      </div>
+
+      <p class="hint-regular">
+        Обороты, которые ты вырезал из черновиков модели и не вернул. Это ещё не правило: добавляй
+        то, что похоже на конструкцию, — запись подставится в форму выше, заметку допишешь сам.
+      </p>
+
+      <ul class="candidate-list">
+        <li
+          v-if="candidates.length === 0 && !candidatesLoading"
+          class="hint-regular empty"
+        >
+          Пока нечего предлагать: правок поверх черновиков модели ещё нет.
+        </li>
+
+        <li
+          v-for="candidate in candidates"
+          :key="candidate.phrase"
+        >
+          <code class="phrase">{{ candidate.phrase }}</code>
+
+          <span class="count hint-regular">{{ candidateCountLabel(candidate) }}</span>
+
+          <PsiButton
+            :scale="0.85"
+            @click="adoptCandidate(candidate)"
+          >
+            Добавить
+          </PsiButton>
+        </li>
+      </ul>
+    </div>
   </section>
 </template>
 
@@ -117,7 +161,7 @@ import { type PsiSelectIdentifier, type PsiSelectOption } from "@/shared/PsiUI/c
 import { Result } from "@/shared/PsiUI/utils/operationResults.ts";
 import { useToaster } from "@/shared/PsiUI/utils/toaster.ts";
 import translationeseService from "@/shared/services/TranslationeseService.ts";
-import { TranslationeseMatchKind, type ITranslationeseEntry } from "@/shared/types/translationese.ts";
+import { TranslationeseMatchKind, type ITranslationeseCandidate, type ITranslationeseEntry } from "@/shared/types/translationese.ts";
 
 const emit = defineEmits<{ close: [] }>();
 
@@ -126,6 +170,10 @@ const toaster = useToaster();
 const entries = ref<ITranslationeseEntry[]>([]);
 
 const loading = ref(false);
+
+const candidates = ref<ITranslationeseCandidate[]>([]);
+
+const candidatesLoading = ref(false);
 
 const pattern = ref("");
 const note = ref("");
@@ -149,6 +197,42 @@ async function reload(): Promise<void> {
     success: value => entries.value = value,
     failure: error => toaster.error("Реестр не загрузился", error.message)
   });
+}
+
+// Кандидатов не хранят — их пересчитывают по черновикам всякий раз, когда открывают страницу.
+async function reloadCandidates(): Promise<void> {
+  await Result.withLoading(() => translationeseService.getCandidates(), candidatesLoading, {
+    success: value => candidates.value = value,
+    failure: error => toaster.error("Кандидаты не посчитались", error.message)
+  });
+}
+
+function candidateCountLabel(candidate: ITranslationeseCandidate): string {
+  const n = candidate.occurrences;
+  const last = n % 10;
+  const teens = n % 100;
+
+  const times = last === 1 && teens !== 11
+    ? "раз"
+    : last >= 2 && last <= 4 && (teens < 12 || teens > 14)
+      ? "раза"
+      : "раз";
+
+  const books = candidate.projects === 1
+    ? "пока одна книга"
+    : `в ${candidate.projects} книгах`;
+
+  return `${candidate.occurrences} ${times}, ${books}`;
+}
+
+// Кандидат становится обычным черновиком записи: человек решает, достоин ли он реестра.
+function adoptCandidate(candidate: ITranslationeseCandidate): void {
+  editingId.value = null;
+  editingEnabled.value = true;
+  pattern.value = candidate.phrase;
+  kind.value = TranslationeseMatchKind.Phrase;
+  language.value = "ru";
+  note.value = "";
 }
 
 function onKindChange(value: PsiSelectIdentifier | undefined): void {
@@ -214,7 +298,10 @@ function startEdit(entry: ITranslationeseEntry): void {
   editingEnabled.value = entry.isEnabled;
 }
 
-onMounted(reload);
+onMounted(() => {
+  void reload();
+  void reloadCandidates();
+});
 </script>
 
 <style scoped lang="scss" src="./TranslationeseRegistry.scss"></style>

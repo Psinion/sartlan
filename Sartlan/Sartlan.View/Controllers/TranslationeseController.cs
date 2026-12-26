@@ -31,6 +31,17 @@ public class TranslationeseController : ControllerBase
         return Ok(response.Value);
     }
 
+    // Candidates mined from hand-finished Model drafts; never stored, never applied by themselves.
+    [HttpGet("candidates")]
+    public async Task<ActionResult<List<TranslationeseCandidateDto>>> GetCandidates()
+    {
+        var handler = handlerFactory.GetHandler<IGetTranslationeseCandidatesHandler>();
+
+        var response = await handler.Handle(new GetTranslationeseCandidatesQuery(), HttpContext.RequestAborted);
+
+        return Ok(response.Value);
+    }
+
     [HttpPost]
     public async Task<ActionResult<TranslationeseEntryDto>> Create(CreateTranslationeseEntryCommand request)
     {

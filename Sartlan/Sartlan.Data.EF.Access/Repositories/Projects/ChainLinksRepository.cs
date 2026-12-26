@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Sartlan.Application.Data.Repositories.Projects;
+using Sartlan.Application.Validation;
 using Sartlan.Data.EF.Access.Contexts;
 using Sartlan.Domain.Entities.Projects;
 using Sartlan.Domain.Enums;
@@ -60,5 +61,17 @@ public class ChainLinksRepository : IChainLinksRepository
     {
         context.ChainLinks.Remove(item);
         return Task.CompletedTask;
+    }
+
+    public async Task<List<TranslationEdit>> GetHandFinishedDraftsAsync(CancellationToken cancellationToken = default)
+    {
+        return await context.ChainLinks
+            .Where(link => link.DraftTranslation != null
+                           && link.Translate != null
+                           && link.Translate != link.DraftTranslation)
+            .OrderBy(link => link.ProjectId)
+            .ThenBy(link => link.OrderIndex)
+            .Select(link => new TranslationEdit(link.ProjectId, link.DraftTranslation!, link.Translate!))
+            .ToListAsync(cancellationToken);
     }
 }
