@@ -31,6 +31,13 @@ public static class GlossaryProposalPrompt
         {
             var lines = new List<string> { candidate.Term };
 
+            // The Map pass note - gender, declension, register - is shown so the rendering the model
+            // proposes agrees with the one the Translation pass will later have to keep consistent.
+            if (!string.IsNullOrWhiteSpace(candidate.Note))
+            {
+                lines.Add("  - " + candidate.Note!);
+            }
+
             lines.AddRange(candidate.Snippets.Select(snippet => "  " + snippet));
 
             block.Add(string.Join("\n", lines));

@@ -14,10 +14,15 @@ using Sartlan.Domain.Entities.Projects;
 namespace Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 
 // Fills in the Glossary a person never got around to writing: terms the Chain repeats are found by
-// code, the model only says how they should read, and every answer is stored as a proposal that binds
-// nobody until someone confirms it in the Project's settings.
+// code, a model scans each ChainLink for the entities and the gender, voice and register a frequency
+// count cannot see, the model only says how the terms should read, and every answer is stored as a
+// proposal that binds nobody until someone confirms it in the Project's settings (ADR 0008, ADR 0014).
 public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
 {
+    // The whole Map pass runs against a wall-clock deadline, not a link count: a book of any length
+    // starts from the front and saves whatever it gathered when the clock runs out (ADR 0014).
+    private static readonly TimeSpan PassBudget = TimeSpan.FromMinutes(10);
+
     private readonly IUnitOfWork unitOfWork;
     private readonly IProjectsRepository projectsRepository;
     private readonly IProvidersRepository providersRepository;
@@ -62,11 +67,17 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
 
         var stored = GlossaryText.Read(project.Glossary).ToList();
 
-        // Terms are chosen over the whole Chain at once: a term that appears twice is worth a row, and
-        // whether it appears twice is a question about the whole text, not about one link.
-        var candidates = GlossaryCandidates.Find(
-            project.ChainLinks.OrderBy(link => link.OrderIndex).Select(link => link.Original),
-            stored);
+        var chainLinks = project.ChainLinks.OrderBy(link => link.OrderIndex).ToList();
+        var chainSources = chainLinks.Select(link => link.Original).ToList();
+
+        // Floor: terms are chosen over the whole Chain at once — whether a term repeats is a question
+        // about the whole text, not one link. A model never picks which terms exist (ADR 0008).
+        var candidates = GlossaryCandidates.Find(chainSources, stored).ToList();
+
+        // Map: one blind scan per ChainLink for what a count cannot see — an entity the frequency
+        // finder missed, a first-person voice, a slang register — folded into the same candidate list
+        // under a wall-clock deadline that keeps whatever a partial pass gathered.
+        await ScanLinksAsync(client.Value!, provider, project, chainLinks, chainSources, candidates, cancellationToken);
 
         if (candidates.Count == 0)
         {
@@ -115,6 +126,94 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
         return project.ToDto();
     }
 
+    // The Map half, run here (not awaited in the caller) so a book of any length stays one command.
+    // Only a term that stands whole-word somewhere in the Chain survives the scan: the model is asked
+    // what it saw, not what exists, and a term it invented outside the source is dropped (ADR 0008).
+    // The first non-empty Note a term earns is kept; a later scan never overwrites it.
+    private static async Task ScanLinksAsync(
+        ILLMClient client,
+        Sartlan.Domain.Entities.Providers.Provider provider,
+        Project project,
+        IReadOnlyList<ChainLink> chainLinks,
+        IReadOnlyList<string?> chainSources,
+        List<GlossaryCandidate> candidates,
+        CancellationToken cancellationToken)
+    {
+        var byTerm = candidates
+            .Where(candidate => TermMatch.Normalize(candidate.Term) is not null)
+            .ToDictionary(candidate => TermMatch.Normalize(candidate.Term)!, StringComparer.Ordinal);
+
+        var deadline = DateTime.UtcNow + PassBudget;
+
+        foreach (var link in chainLinks)
+        {
+            if (cancellationToken.IsCancellationRequested || DateTime.UtcNow >= deadline)
+            {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(link.Original))
+            {
+                continue;
+            }
+
+            var scan = await client.CompleteAsync(
+                new LlmCompletionRequest(
+                    provider.Type,
+                    provider.ApiUrl,
+                    provider.Model,
+                    GlossaryScanPrompt.Build(link.Original, project.SystemPrompt),
+                    // Never Thinking: a scan read back as JSON has to stay JSON.
+                    provider.Parameters with { Thinking = false }),
+                cancellationToken);
+
+            if (!scan.IsSuccess)
+            {
+                continue;
+            }
+
+            foreach (var found in GlossaryScanPrompt.ReadAnswer(scan.Value!.Text))
+            {
+                var term = TermMatch.Normalize(found.Term);
+
+                if (term is null)
+                {
+                    continue;
+                }
+
+                if (byTerm.TryGetValue(term, out var known))
+                {
+                    // First non-empty note wins: a later scan never overwrites one already earned, and
+                    // byTerm is kept pointing at the object still in the list so a third scan finds it.
+                    if (string.IsNullOrWhiteSpace(known.Note) && !string.IsNullOrWhiteSpace(found.Note))
+                    {
+                        var updated = known with { Note = found.Note };
+                        candidates[candidates.IndexOf(known)] = updated;
+                        byTerm[term] = updated;
+                    }
+
+                    continue;
+                }
+
+                var links = chainSources.Count(source => TermMatch.CountStrict(source, found.Term) > 0);
+
+                if (links == 0)
+                {
+                    continue;
+                }
+
+                var added = new GlossaryCandidate(
+                    found.Term,
+                    links,
+                    GlossaryCandidates.Snippets(chainSources, found.Term),
+                    found.Note);
+
+                candidates.Add(added);
+                byTerm[term] = added;
+            }
+        }
+    }
+
     // What the model was told to translate, not what it said: only a term from the offered list gets a
     // row, so a model that answers with terms it finds in itself cannot fill the Glossary with them.
     // A proposal that collides with an approved term is dropped rather than merged — the rendering a
@@ -126,6 +225,10 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
     {
         var offered = TermsOf(candidates);
         var approved = TermsOf(stored.Where(entry => entry.Approved));
+
+        // A scanned candidate carries what the Map pass learned about the term; it rides into the
+        // stored row as its Note, the first one written for a term being the one kept (ADR 0010).
+        var notes = NotesByTerm(candidates);
 
         var changed = 0;
 
@@ -152,14 +255,15 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
                     Renderings = existing.Renderings
                         .Concat(proposal.Renderings)
                         .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .ToList()
+                        .ToList(),
+                    Note = existing.Note ?? notes.GetValueOrDefault(term)
                 };
 
                 changed += 1;
                 continue;
             }
 
-            stored.Add(proposal);
+            stored.Add(proposal with { Note = notes.GetValueOrDefault(term) });
             changed += 1;
         }
 
@@ -168,6 +272,23 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
 
     private static HashSet<string> TermsOf(IEnumerable<GlossaryEntry> entries) => TermsOf(
         entries.Select(entry => entry.Term));
+
+    private static Dictionary<string, string?> NotesByTerm(IEnumerable<GlossaryCandidate> candidates)
+    {
+        var notes = new Dictionary<string, string?>(StringComparer.Ordinal);
+
+        foreach (var candidate in candidates)
+        {
+            var term = TermMatch.Normalize(candidate.Term);
+
+            if (term is not null && !string.IsNullOrWhiteSpace(candidate.Note))
+            {
+                notes[term] = candidate.Note;
+            }
+        }
+
+        return notes;
+    }
 
     private static HashSet<string> TermsOf(IEnumerable<GlossaryCandidate> candidates) => TermsOf(
         candidates.Select(candidate => candidate.Term));

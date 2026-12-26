@@ -1,5 +1,11 @@
 # Proposed Glossary Entries bind nobody until a person approves them
 
+> Partially revised by [ADR 0014](0014-glossary-terms-are-also-found-by-a-model-scan.md): the model may
+> now also *nominate* Candidate Terms for a person to confirm, not only render terms code found. The
+> guardrails that made 0008 safe still hold — a nominated term is dropped unless it appears whole-word
+> in the Chain, and nothing binds the model or the checks until a person approves it. The rest of this
+> ADR stands.
+
 Writing a Glossary by hand over a whole book is the labour this app exists to remove, but asking the
 model «list the terms of this chunk» per chunk returns common words and renders one name two ways in
 two chunks. So candidate terms are found **by code** over the Source Text of the whole Chain —

@@ -5,10 +5,14 @@ namespace Sartlan.Application.Glossary;
 
 // A term worth asking a person about: it repeats in this text, code found it, nobody has agreed to a
 // rendering for it yet.
+// Note is what the Map half of the Extraction Pass learned about the term (ADR 0014): gender,
+// declension, voice, register — advice the renderings cannot carry. Code-found candidates leave it
+// empty; a scanned one may fill it, and Merge keeps the first note a term earns.
 public sealed record GlossaryCandidate(
     string Term,
     int Occurrences,
-    IReadOnlyList<string> Snippets);
+    IReadOnlyList<string> Snippets,
+    string? Note = null);
 
 // Which words of a text look like terms, found without a model.
 //
@@ -301,6 +305,18 @@ public static class GlossaryCandidates
     }
 
     private static string StripPossessives(string? text) => Possessive.Replace(text ?? string.Empty, string.Empty);
+
+    // A short window around a term for the model to judge it by, taken from the same stripped text the
+    // scan is asked about. The Extraction Pass uses this for the terms a scan named that code missed.
+    public static IReadOnlyList<string> Snippets(IEnumerable<string?> sourceTexts, string term)
+    {
+        var texts = sourceTexts
+            .Where(text => !string.IsNullOrWhiteSpace(text))
+            .Select(StripPossessives)
+            .ToList();
+
+        return SnippetsFor(texts, term);
+    }
 
     // A couple of short windows around the term, so a person can see what it refers to without
     // hunting for it in the text.

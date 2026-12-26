@@ -31,8 +31,12 @@ A Glossary Entry a model suggested and no person has approved yet; it is stored 
 _Avoid_: Draft term, Suggestion, Auto term
 
 **Candidate Term**:
-A stretch of Source Text that code found worth locking — repeated, capitalised or quoted — before a model is asked how to render it.
+A stretch of Source Text worth locking as a term, found either deterministically by code or nominated by an Extraction Pass and verified to occur in the Chain, before a model is asked to render it.
 _Avoid_: Keyword, Phrase, Extracted term
+
+**Extraction Pass**:
+A pass over a Project's Chain that gathers Candidate Terms and their proposed renderings for a person to confirm; it never changes an Approved Entry and binds nobody until confirmed.
+_Avoid_: Scan (as a noun for the pass), Auto-glossary, Term extraction
 
 **Chain**:
 The whole ordered sequence of ChainLinks of one Project — the text as it is being translated.

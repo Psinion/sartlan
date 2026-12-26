@@ -59,6 +59,36 @@ public class GlossaryFilterTests
         Assert.Equal(GlossaryFilter.MaxEntriesPerRequest, GlossaryFilter.ForSource(entries, source).Count);
     }
 
+    // The global ChainLink count is only a tie-break: two terms this chunk names once each are put in
+    // the order the whole Chain leans on them, so a core name is not pushed behind one-off slang.
+    [Fact]
+    public void Breaks_a_tie_by_how_many_chain_links_mention_the_term()
+    {
+        var counts = new Dictionary<string, int> { ["кварк"] = 9, ["сигма"] = 2 };
+
+        var kept = GlossaryFilter.ForSource(
+            [Entry("сигма", "сигма"), Entry("кварк", "кварк")],
+            "Сигма и кварк.",
+            counts);
+
+        Assert.Equal("кварк", kept[0].Term);
+    }
+
+    // A huge global count cannot carry in a term this Source Text never names: the presence gate comes
+    // before the ordering, so a core term stays core and an unrelated one stays out.
+    [Fact]
+    public void Never_carries_a_term_this_chunk_does_not_name_however_global_it_is()
+    {
+        var counts = new Dictionary<string, int> { ["скиталец"] = 500 };
+
+        var kept = GlossaryFilter.ForSource(
+            [Entry("скиталец", "Скиталец"), Entry("сигма", "сигма")],
+            "Только сигма.",
+            counts);
+
+        Assert.Equal(["сигма"], kept.Select(entry => entry.Term));
+    }
+
     [Fact]
     public void Finds_the_terms_of_an_edit_by_their_renderings()
     {
