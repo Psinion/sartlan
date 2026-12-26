@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glossaryToJson, glossaryToText, parseGlossary } from "./glossary.ts";
+import { glossaryEntryToLine, glossaryToJson, glossaryToText, parseGlossary } from "./glossary.ts";
 
 describe("parseGlossary", () => {
   it("reads the lines a person pastes", () => {
@@ -116,5 +116,22 @@ describe("glossaryToText", () => {
 
   it("keeps a line a person wrote as it was written", () => {
     expect(glossaryToText("странник = скиталец # он")).toBe("странник = скиталец # он");
+  });
+});
+
+describe("glossaryEntryToLine", () => {
+  it("renders one entry as the line a person edits it in", () => {
+    expect(glossaryEntryToLine({ term: "Странник", renderings: ["Странник", "Скиталец"], approved: false }))
+      .toBe("Странник = Странник | Скиталец");
+  });
+
+  it("keeps the note a scan earned on that same line", () => {
+    expect(glossaryEntryToLine({ term: "Ксенослут", renderings: ["Ксенослут"], approved: false, note: "он, не склоняется" }))
+      .toBe("Ксенослут = Ксенослут # он, не склоняется");
+  });
+
+  it("drops a duplicate rendering before writing the line", () => {
+    expect(glossaryEntryToLine({ term: "сигма", renderings: ["сигма", "Сигма"], approved: true }))
+      .toBe("сигма = сигма");
   });
 });

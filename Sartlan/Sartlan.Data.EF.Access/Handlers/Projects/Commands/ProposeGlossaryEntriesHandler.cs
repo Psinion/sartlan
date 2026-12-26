@@ -111,7 +111,7 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
             }
         }
 
-        var added = Merge(stored, answered, candidates);
+        var added = Merge(stored, GlossaryProposalPrompt.RankByFrequency(answered, candidates), candidates);
 
         if (added == 0)
         {

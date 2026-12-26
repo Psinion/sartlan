@@ -86,4 +86,32 @@ public static class GlossaryProposalPrompt
             .Select(entry => entry with { Approved = false })
             .ToList();
     }
+
+    // The proposals are stored in the order a person reads them: the terms the Chain repeats most sit at
+    // the top of the list, so answering a long run of them never starts with the one that matters least.
+    // The frequency is code's own Occurrences count, never a number the model was asked to guess, and a
+    // scanned term ranks by how many ChainLinks name it - the same measure the render prompt is ranked by
+    // (ADR 0014). A proposal whose term is not among the candidates keeps the last place and is dropped
+    // by the merge anyway.
+    public static IReadOnlyList<GlossaryEntry> RankByFrequency(
+        IEnumerable<GlossaryEntry> answered,
+        IReadOnlyList<GlossaryCandidate> candidates)
+    {
+        var occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        foreach (var candidate in candidates)
+        {
+            var term = TermMatch.Normalize(candidate.Term);
+
+            if (term is not null)
+            {
+                occurrences[term] = candidate.Occurrences;
+            }
+        }
+
+        return answered
+            .OrderByDescending(entry => occurrences.GetValueOrDefault(TermMatch.Normalize(entry.Term) ?? string.Empty, 0))
+            .ThenBy(entry => entry.Term, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
 }

@@ -99,19 +99,24 @@ export function glossaryToText(stored: string | null | undefined): string {
     return parsed
       .filter(isEntry)
       .filter(entry => entry.approved !== false)
-      .map((entry) => {
-        const line = `${entry.term.trim()} = ${clean(entry.renderings.map(String)).join(" | ")}`;
-        const note = cleanNote(entry.note);
-
-        // Оговорка остаётся на той же строке, что и термин: рвать её на вторую строку значило бы
-        // сделать из одной записи две.
-        return note ? `${line} # ${note}` : line;
-      })
+      .map(glossaryEntryToLine)
       .join("\n");
   }
   catch {
     return stored ?? "";
   }
+}
+
+// Одна запись той самой строкой, в которой её правят: «термин = вариант | вариант # оговорка».
+// Её же разворачивает glossaryToText, и той же строкой подтверждённое предложение попадает в поле
+// ввода - иначе оговорка, которую нашёл скан (род, склонение), терялась бы в момент подтверждения.
+export function glossaryEntryToLine(entry: { term: string; renderings: readonly unknown[]; approved?: boolean; note?: unknown }): string {
+  const line = `${entry.term.trim()} = ${clean(entry.renderings.map(String)).join(" | ")}`;
+  const note = cleanNote(entry.note);
+
+  // Оговорка остаётся на той же строке, что и термин: рвать её на вторую строку значило бы
+  // сделать из одной записи две.
+  return note ? `${line} # ${note}` : line;
 }
 
 function fromJson(stored: string): IGlossaryParsing {

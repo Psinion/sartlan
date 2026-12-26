@@ -8,6 +8,9 @@ public class GlossaryProposalPromptTests
     private static GlossaryCandidate Candidate(string term, params string[] snippets)
         => new(term, 2, snippets);
 
+    private static GlossaryEntry Proposal(string term)
+        => new(term, ["вариант"], false);
+
     [Fact]
     public void Reads_the_lines_the_model_answers_with()
     {
@@ -62,5 +65,47 @@ public class GlossaryProposalPromptTests
 
         Assert.Contains("<project_instructions>\nПереводи вольно.\n</project_instructions>", message.Content);
         Assert.Contains("<candidates>\nУрсум Кал\n  …про Урсум Кал…\n</candidates>", message.Content);
+    }
+
+    [Fact]
+    public void Puts_the_term_the_chain_repeats_most_first()
+    {
+        var candidates = new[]
+        {
+            new GlossaryCandidate("Странник", 2, []),
+            new GlossaryCandidate("Урсум Кал", 7, []),
+        };
+
+        var ranked = GlossaryProposalPrompt.RankByFrequency(
+            [Proposal("Странник"), Proposal("Урсум Кал")],
+            candidates);
+
+        Assert.Equal(["Урсум Кал", "Странник"], ranked.Select(entry => entry.Term));
+    }
+
+    [Fact]
+    public void Keeps_a_proposal_no_candidate_offers_in_the_last_place()
+    {
+        var ranked = GlossaryProposalPrompt.RankByFrequency(
+            [Proposal("Диковинка"), Proposal("Урсум Кал")],
+            [new GlossaryCandidate("Урсум Кал", 3, [])]);
+
+        Assert.Equal(["Урсум Кал", "Диковинка"], ranked.Select(entry => entry.Term));
+    }
+
+    [Fact]
+    public void Breaks_a_frequency_tie_by_the_term_itself()
+    {
+        var candidates = new[]
+        {
+            new GlossaryCandidate("Якорь", 4, []),
+            new GlossaryCandidate("Абордаж", 4, []),
+        };
+
+        var ranked = GlossaryProposalPrompt.RankByFrequency(
+            [Proposal("Якорь"), Proposal("Абордаж")],
+            candidates);
+
+        Assert.Equal(["Абордаж", "Якорь"], ranked.Select(entry => entry.Term));
     }
 }

@@ -94,15 +94,34 @@
               <div class="proposals-header">
                 <span class="caption-regular">Предложенные термины</span>
 
-                <PsiButton
-                  variant="secondary"
-                  size="small"
-                  :loading="proposing"
-                  :disabled="proposing"
-                  @click="onProposeClick"
-                >
-                  Предложить термины
-                </PsiButton>
+                <div class="proposals-actions">
+                  <template v-if="proposed.length">
+                    <PsiButton
+                      variant="primary"
+                      size="small"
+                      @click="onApproveAllClick"
+                    >
+                      Подтвердить все
+                    </PsiButton>
+                    <PsiButton
+                      variant="secondary"
+                      size="small"
+                      @click="onDiscardAllClick"
+                    >
+                      Убрать все
+                    </PsiButton>
+                  </template>
+
+                  <PsiButton
+                    variant="secondary"
+                    size="small"
+                    :loading="proposing"
+                    :disabled="proposing"
+                    @click="onProposeClick"
+                  >
+                    Предложить термины
+                  </PsiButton>
+                </div>
               </div>
 
               <ul
@@ -196,7 +215,7 @@
 import { computed, ref, watch } from "vue";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
 import { type IProjectBase } from "@/shared/types";
-import { glossaryToJson, glossaryToText, parseGlossary, type IGlossaryEntry } from "@/shared/utils/glossary.ts";
+import { glossaryEntryToLine, glossaryToJson, glossaryToText, parseGlossary, type IGlossaryEntry } from "@/shared/utils/glossary.ts";
 import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
 import PsiTextarea from "@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue";
 import PsiForm from "@/shared/PsiUI/components/PsiForm/PsiForm.vue";
@@ -325,8 +344,10 @@ async function onProposeClick() {
 }
 
 // Confirming a term moves it into the lines a person edits, where it can be corrected before saving.
+// The line carries the оговорка too: the note a scan earned is the whole reason to confirm the term,
+// and losing it at the moment of approval would throw the Extraction Pass away.
 function onApproveClick(entry: IGlossaryEntry) {
-  const line = `${entry.term} = ${entry.renderings.join(" | ")}`;
+  const line = glossaryEntryToLine(entry);
 
   glossary.value = glossary.value.trim().length > 0
     ? [glossary.value.trim(), line].join("\n")
@@ -335,9 +356,30 @@ function onApproveClick(entry: IGlossaryEntry) {
   proposed.value = proposed.value.filter(candidate => candidate.term !== entry.term);
 }
 
+// A fresh run offers dozens of proposals at once. Approving them one click each is the toil this
+// replaces: the backend already lists them most-frequent-first, so the ones worth confirming sit on
+// top. Nothing is approved on its own - this only moves them into the editable lines, still unsaved.
+function onApproveAllClick() {
+  if (proposed.value.length === 0) {
+    return;
+  }
+
+  const lines = proposed.value.map(glossaryEntryToLine);
+  const existing = glossary.value.trim();
+
+  glossary.value = existing.length > 0 ? [existing, ...lines].join("\n") : lines.join("\n");
+  proposed.value = [];
+}
+
 // Removing a proposal leaves the term to the model, as it was before it was suggested.
 function onDiscardClick(entry: IGlossaryEntry) {
   proposed.value = proposed.value.filter(candidate => candidate.term !== entry.term);
+}
+
+// Clears every unanswered proposal at once. The terms already in the lines above are untouched - only
+// what nobody has confirmed yet is let go, exactly as the individual Убрать does for one term.
+function onDiscardAllClick() {
+  proposed.value = [];
 }
 </script>
 
