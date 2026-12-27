@@ -56,8 +56,6 @@ public static class TranslationChecks
         new Checks.ContextEchoCheck(),
         new Checks.NotTranslatedCheck(),
         new Checks.GlossaryCoverageCheck(),
-        new Checks.LengthRatioCheck(),
-        new Checks.SentenceCountCheck(),
         // Style, not correctness: it never asks for a Repair Pass, it arms the Editing Pass.
         new Checks.TranslationeseCheck()
     ];

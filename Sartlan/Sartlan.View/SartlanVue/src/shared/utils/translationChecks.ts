@@ -12,7 +12,5 @@ export const TRANSLATION_CHECKS: ITranslationCheckOption[] = [
   { code: "context_echo", label: "Перевод повторяет контекст предыдущего звена" },
   { code: "not_translated", label: "Текст вернулся без перевода" },
   { code: "glossary_coverage", label: "Термин переведён не по глоссарию" },
-  { code: "length_ratio", label: "Перевод несоразмерен по объёму" },
-  { code: "sentence_count", label: "Число предложений не совпадает" },
   { code: "translationese", label: "Канцелярит и кальки" }
 ];

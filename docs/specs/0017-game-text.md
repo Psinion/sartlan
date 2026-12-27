@@ -109,9 +109,10 @@ event per entry.
 ## Checks on an entry
 
 `empty_output`, `truncated`, `context_echo`, `not_translated`, `glossary_coverage` and
-`translationese` apply unchanged. `length_ratio` and `sentence_count` need entry-sized thresholds
-(a 41-character line is not a paragraph) — first run tunes them by hand over Far Away verdicts.
-`not_translated` compares against the Source Language text only. The Glossary block reaches the
+`translationese` apply unchanged. `length_ratio` and `sentence_count` were deleted from the whole
+check set after the first Far Away run: a 41-character line is not a paragraph, the entry-sized
+thresholds would have been a second set of numbers nobody reads, and the person reading verdicts
+ignored both findings as noise. `not_translated` compares against the Source Language text only. The Glossary block reaches the
 prompt through the same `GlossaryFilter` path, matched against the batch's Source Texts; the
 Glossary Proposal machinery works on GameText sources too (Candidate Terms over entries).
 
@@ -141,9 +142,8 @@ SSE Edit (the Skyrim editor) as the person's reference design:
    Far Away translates through the API with no UI.
 2. **Table view**: GameText page, paging, drawer editing, single-entry translate, Rewrite, Run
    controls, review filter.
-3. **Polish**: CSV adapter, scene-boundary packing, tuned entry thresholds for
-   `length_ratio`/`sentence_count`, glossary entry carries the Reference-Language form of a term
-   (model-only, like the Note).
+3. **Polish**: CSV adapter, scene-boundary packing, glossary entry carries the
+   Reference-Language form of a term (model-only, like the Note).
 
 ## Settled after review
 

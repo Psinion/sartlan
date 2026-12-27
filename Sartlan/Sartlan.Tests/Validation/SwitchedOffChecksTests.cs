@@ -7,13 +7,13 @@ public class SwitchedOffChecksTests
     [Fact]
     public void Reads_the_codes_a_project_stopped()
     {
-        Assert.Equal(["length_ratio", "sentence_count"], SwitchedOffChecks.Read("""["length_ratio","sentence_count"]"""));
+        Assert.Equal(["truncated", "translationese"], SwitchedOffChecks.Read("""["truncated","translationese"]"""));
     }
 
     [Fact]
     public void Reads_nothing_from_a_column_that_is_not_a_list_of_codes()
     {
-        Assert.Empty(SwitchedOffChecks.Read("length_ratio"));
+        Assert.Empty(SwitchedOffChecks.Read("truncated"));
         Assert.Empty(SwitchedOffChecks.Read(null));
         Assert.Empty(SwitchedOffChecks.Read("[]"));
     }
@@ -29,8 +29,8 @@ public class SwitchedOffChecksTests
     [Fact]
     public void Writes_each_code_once()
     {
-        var stored = SwitchedOffChecks.Write(["length_ratio", "length_ratio", "truncated"]);
+        var stored = SwitchedOffChecks.Write(["truncated", "truncated", "translationese"]);
 
-        Assert.Equal(["length_ratio", "truncated"], SwitchedOffChecks.Read(stored));
+        Assert.Equal(["truncated", "translationese"], SwitchedOffChecks.Read(stored));
     }
 }

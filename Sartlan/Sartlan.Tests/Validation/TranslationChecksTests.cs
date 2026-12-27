@@ -1,14 +1,13 @@
 using Sartlan.Application.Glossary;
 using Sartlan.Application.Validation;
 using Sartlan.Application.Validation.Checks;
+using Sartlan.Domain.Enums;
 
 namespace Sartlan.Tests.Validation;
 
 public class TranslationChecksTests
 {
     private const string Source = "She looked back once, then walked on. The road was long.";
-
-    private const string ManySentences = "One. Two. Three. Four. Five. Six.";
 
     private static TranslationSubject Subject(
         string translation,
@@ -73,22 +72,6 @@ public class TranslationChecksTests
     }
 
     [Fact]
-    public void Reports_a_translation_grown_out_of_proportion()
-    {
-        Assert.NotNull(Run(new LengthRatioCheck(), Subject("Коротко.")));
-
-        Assert.Null(Run(new LengthRatioCheck(), Subject("Она оглянулась один раз, а потом пошла дальше. Дорога была длинная.")));
-    }
-
-    [Fact]
-    public void Reports_sentences_lost_between_the_source_and_the_translation()
-    {
-        Assert.NotNull(Run(new SentenceCountCheck(), Subject("Она оглянулась.", source: ManySentences)));
-
-        Assert.Null(Run(new SentenceCountCheck(), Subject("Она оглянулась один раз. Потом она пошла дальше.")));
-    }
-
-    [Fact]
     public void A_violation_earns_the_link_one_repair_pass()
     {
         var verdict = TranslationChecks.Verify(Subject(string.Empty));
@@ -101,25 +84,37 @@ public class TranslationChecksTests
     [Fact]
     public void A_warning_does_not_earn_the_link_a_repair_pass()
     {
-        var verdict = TranslationChecks.Verify(Subject("Коротко."));
+        // Style is the only Warning left after the proportion and sentence checks were dropped.
+        var subject = new TranslationSubject(
+            Source,
+            "Она представляла собой уставшую женщину.",
+            null,
+            null,
+            null,
+            [new WatchedConstruction(1, TranslationeseMatchKind.Phrase, "представля* собой", "канцелярит")]);
+
+        var verdict = TranslationChecks.Verify(subject);
 
         Assert.False(verdict.NeedsRepair);
-        Assert.Contains(verdict.Findings, finding => finding.Code == "length_ratio");
+        Assert.Contains(verdict.Findings, finding => finding.Code == "translationese");
     }
 
     [Fact]
     public void A_project_can_switch_a_check_off()
     {
-        var verdict = TranslationChecks.Verify(Subject("Она оглянулась.", source: ManySentences), ["sentence_count", "length_ratio"]);
+        var untranslated = Subject(Source);
 
-        Assert.NotEmpty(TranslationChecks.Verify(Subject("Она оглянулась.", source: ManySentences)).Findings);
-        Assert.Empty(verdict.Findings);
+        Assert.NotEmpty(TranslationChecks.Verify(untranslated).Findings);
+        Assert.Empty(TranslationChecks.Verify(untranslated, ["not_translated"]).Findings);
     }
 
     [Fact]
     public void The_verdict_is_stored_and_read_back_as_the_same_findings()
     {
-        var verdict = TranslationChecks.Verify(Subject("Она оглянулась."));
+        var glossary = new GlossaryEntry[] { new("Wanderer", ["Странник"]) };
+
+        var verdict = TranslationChecks.Verify(
+            Subject("Бродяга пошёл дальше.", source: "The Wanderer walked on.", glossary: glossary));
 
         var restored = TranslationVerdict.Read(verdict.ToJson());
 
