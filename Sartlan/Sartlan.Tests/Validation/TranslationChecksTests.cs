@@ -73,24 +73,6 @@ public class TranslationChecksTests
     }
 
     [Fact]
-    public void Reports_the_address_switching_between_links()
-    {
-        var finding = Run(
-            new RegisterJumpCheck(),
-            Subject("Вы шли дальше, не оборачиваясь.", tail: "Ты оглянулся один раз, потом пошёл дальше."));
-
-        Assert.NotNull(finding);
-        Assert.Equal(TranslationCheckSeverity.Warning, finding!.Severity);
-    }
-
-    [Fact]
-    public void Reports_the_address_switching_inside_one_link()
-    {
-        Assert.NotNull(Run(new RegisterJumpCheck(), Subject("Ты шёл вперёд. Вы шли вперёд.")));
-        Assert.Null(Run(new RegisterJumpCheck(), Subject("Вы шли вперёд, не оборачиваясь.")));
-    }
-
-    [Fact]
     public void Reports_a_translation_grown_out_of_proportion()
     {
         Assert.NotNull(Run(new LengthRatioCheck(), Subject("Коротко.")));

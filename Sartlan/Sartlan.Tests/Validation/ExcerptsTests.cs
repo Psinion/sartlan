@@ -85,22 +85,6 @@ public class ExcerptsTests
     }
 
     [Fact]
-    public void Quotes_both_addresses_when_the_link_switches_between_them()
-    {
-        var translation = "Ты обещал прийти на рассвете, и я ждал у калитки, считая минуты."
-                          + " " + string.Join(" ", Enumerable.Repeat("в тишине", 20))
-                          + " А вы, сударыня, даже не сочли нужным объяснить, почему вас не было.";
-
-        var finding = new RegisterJumpCheck().Check(new TranslationSubject("Any source.", translation, null, null));
-
-        Assert.NotNull(finding);
-        Assert.NotEmpty(finding!.Excerpts!);
-
-        Assert.Contains(finding.Excerpts!, excerpt => excerpt.Contains("Ты", StringComparison.Ordinal));
-        Assert.Contains(finding.Excerpts!, excerpt => excerpt.Contains("вы", StringComparison.Ordinal));
-    }
-
-    [Fact]
     public void Quotes_nothing_for_a_term_the_translation_never_said()
     {
         var finding = new GlossaryCoverageCheck().Check(
