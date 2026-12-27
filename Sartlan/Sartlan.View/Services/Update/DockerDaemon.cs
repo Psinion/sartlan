@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -24,12 +25,20 @@ public sealed class DockerDaemon
         {
             ConnectCallback = async (context, cancellationToken) =>
             {
-                var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.IP);
+                // The socket must be AF_UNIX itself: an AF_INET socket rejects a unix endpoint
+                // (the old Windows-era trick no longer connects on .NET 10 on Linux).
+                var socket = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
                 await socket.ConnectAsync(new UnixDomainSocketEndPoint(settings.SocketPath), cancellationToken);
                 return new NetworkStream(socket, ownsSocket: true);
             }
         })
         {
+            // Every call passes a bare path, so the client needs a base to turn it into a URI;
+            // the authority is never dialed — the handler always connects to the socket.
+            BaseAddress = new Uri("http://docker"),
+            // The daemon speaks HTTP/1.1 only: the .NET default of HTTP/2 over cleartext gets a 505.
+            DefaultRequestVersion = HttpVersion.Version11,
+            DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower,
             // The daemon answers instantly; a long request would only be a stuck container.
             Timeout = TimeSpan.FromSeconds(20)
         };
@@ -139,8 +148,13 @@ public sealed class DockerDaemon
 
         var id = ReadString(created.RootElement, "Id");
         created.Dispose();
+        if (id is null)
+        {
+            return null;
+        }
 
-        return id is not null && await PostJson($"/containers/{id}/start", null, cancellationToken) is not null ? id : null;
+        // start answers 204 with no body — only the status code matters.
+        return (await Post($"/containers/{id}/start", null, cancellationToken)).Ok ? id : null;
     }
 
     // Poll the container record until it stops; the exit code, or null when it never did inside
@@ -202,8 +216,10 @@ public sealed class DockerDaemon
                 at = start + size;
             }
 
+            // The check run prints its machine lines from the first one; a small tail would cut
+            // the GV TIP off before UpdateCheck can read it.
             var tail = text.ToString();
-            return tail.Length > 4000 ? tail[^4000..] : tail;
+            return tail.Length > 64000 ? tail[^64000..] : tail;
         }
         catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
         {
@@ -228,7 +244,8 @@ public sealed class DockerDaemon
             var id = ReadString(item, "Id");
             if (id is not null)
             {
-                result.Add((item, id, item.TryGetProperty("Created", out var created) ? created.GetInt64() : 0));
+                // Clone: the document dies when this method returns, the elements outlive it.
+                result.Add((item.Clone(), id, item.TryGetProperty("Created", out var created) ? created.GetInt64() : 0));
             }
         }
 
@@ -250,7 +267,8 @@ public sealed class DockerDaemon
         }
     }
 
-    private async Task<JsonDocument?> PostJson(string path, object? body, CancellationToken cancellationToken)
+    // A POST against the daemon: success is the status code, the body is whatever the endpoint says.
+    private async Task<(bool Ok, string Body)> Post(string path, object? body, CancellationToken cancellationToken)
     {
         try
         {
@@ -259,11 +277,27 @@ public sealed class DockerDaemon
                 : new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
 
             var response = await http.PostAsync(path, content, cancellationToken);
-            return response.IsSuccessStatusCode
-                ? JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken))
-                : null;
+            return (response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(cancellationToken));
         }
-        catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
+        {
+            return (false, string.Empty);
+        }
+    }
+
+    private async Task<JsonDocument?> PostJson(string path, object? body, CancellationToken cancellationToken)
+    {
+        var (ok, text) = await Post(path, body, cancellationToken);
+        if (!ok)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonDocument.Parse(text);
+        }
+        catch (JsonException)
         {
             return null;
         }
