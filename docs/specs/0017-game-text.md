@@ -31,7 +31,7 @@ Game Text, Text Entry, Entry Batch, Speaker, Source Language, Reference Language
 | `Status` | `TextEntryStatus { Pending = 0, Translating = 1, Completed = 2 }` |
 | `Verdict` | Translation Verdict JSON, same as a ChainLink's |
 | `Reattempted`, `Duration`, `DraftTranslation` | same meanings as on a ChainLink |
-| `DuplicateOf` | entry id whose Source Text this one repeats; null for the representative |
+| `DuplicateOf` | entry id whose Source Text this one repeats; null for the representative; a hand edit clears it |
 
 Rules that fall out of ADR 0017:
 
@@ -40,9 +40,13 @@ Rules that fall out of ADR 0017:
   re-importing replaces Sources and flags a mismatched Completed entry as needing review, the way
   `stale` works in far-away-ru.
 - **Dedup at import**: entries whose normalized `Sources[SourceLanguage]` is equal form a group;
-  the first in reading order is the representative, the rest carry `DuplicateOf` and translate
-  nowhere. Export re-fills them from the representative, so a repeated line reads identically all
-  over the game (≈20% of Far Away). A duplicate whose Reference Text differs from its
+  the first in reading order is the representative, the rest are **Duplicate Entries**. Only the
+  representative is ever sent to the model. When it receives a Model Translation, that Translation
+  is copied into every duplicate the person has not touched yet, right in the table, not at export
+  — translating one line fills its copies in front of the reader. A hand edit never propagates:
+  editing any entry, representative or duplicate, belongs to that entry alone and detaches it from
+  the fill. So a repeated line reads identically all over the game (≈20% of Far Away) unless the
+  person deliberately makes one copy differ. A duplicate whose Reference Text differs from its
   representative's is *not* collapsed — same English over different Chinese may mean different
   things; it gets its own row.
 - **Order at import, once**: an adapter declares whether its file order is reading order;
@@ -62,8 +66,9 @@ keeps its Translation, Verdict and Status and only updates Sources, marking a ch
 entry for review. A new Project of kind GameText can be created from the same endpoint.
 
 Export: `GET api/projects/{id}/gametext/export?format=faraway` — answers the same shape as the
-import file with `ru` filled, duplicates re-filled, and never inventing order. Fail-closed like
-the pcmxiao lesson: pre-check the whole file first (every ExternalId known, no duplicates, every
+import file with the stored `ru` of every entry, and never inventing order. Export writes what the
+table holds — the duplicate filling already happened during translation. Fail-closed like the
+pcmxiao lesson: pre-check the whole file first (every ExternalId known, no duplicates, every
 requested entry translatable), and a failing pre-check writes nothing. Entries whose Translation
 equals their Source Text or is empty are reported as *candidates*, not failures — matching against
 the source is a signal, not a verdict.
@@ -107,12 +112,21 @@ Glossary Proposal machinery works on GameText sources too (Candidate Terms over 
 
 ## The table view (slice 2)
 
-A Project of kind GameText opens `GameText/` instead of `TranslateChain/`: a paged table (page =
-one source file's worth, 500 rows) — columns `#`, Speaker, Source, Translation, state/verdict
-mark. Row click opens the same editor drawer the chain has: both texts, verdict findings with
-Excerpts, the Selection Rewrite dialog pointed at the entry, Dismiss, and a one-entry translate.
-Run start/stop and polling reuse the existing run endpoints and the *На проверке* filter. Paging
-is server-side (`skip/take` + filters); 35k rows never reach the browser at once.
+A Project of kind GameText opens `GameText/` instead of `TranslateChain/`. The shape follows
+SSE Edit (the Skyrim editor) as the person's reference design:
+
+- **Group tree on the left**: the part of the ExternalId before the last segment (the file,
+  `bundle|CAB`, the table name) is the group — our answer to Skyrim's form lists. Selecting a
+  group filters the table to it; the group is also the natural page.
+- **A filter on every column**: state, Speaker, verdict (any / needs Review / clean), and a text
+  search over Source and Translation.
+- **The grid**: `#`, Speaker, Source, Translation, state/verdict mark — a page at a time
+  (server-side `skip/take`); 35k rows never reach the browser at once. Duplicate rows are visible
+  and fill themselves in place when their representative is translated by the Model.
+- **The editor drawer** below the grid, SSE Edit-style: the selected entry's Source Text and
+  Translation as two text areas, verdict findings with Excerpts, the Selection Rewrite dialog
+  pointed at the entry, translate-one-entry, Dismiss. Typing here is a hand edit: it never
+  propagates to duplicates.
 
 ## Slices
 
@@ -125,10 +139,15 @@ is server-side (`skip/take` + filters); 35k rows never reach the browser at once
    `length_ratio`/`sentence_count`, glossary entry carries the Reference-Language form of a term
    (model-only, like the Note).
 
-## Open questions
+## Settled after review
 
-- Where the Chinese reference for Far Away comes from — the CN bundle set of the same game, or
-  the in-game CN text via the extraction script; the model reads zh fine either way.
-- UI strings (`tables/`) as a second small GameText project per game, or flagged rows of the same
-  one; they need stricter length limits and a different System Prompt.
-- Whether duplicate entries stay visible in the table by default or hide behind a filter.
+- **The Chinese Reference Text has no source yet**: getting it means downloading the game's Chinese
+  depot in Steam and teaching the extraction script to merge it into the import JSON by ExternalId.
+  That is game-side scripting, deferred; the Reference Language machinery in this spec does not
+  change when the data arrives.
+- **The `tables/` strings** — achievements, endings, menu labels, keywords, the game's config JSON —
+  are a separate GameText Project, not flagged rows of the story one: they are UI strings with
+  their own length limits, no dialogue context, and a different System Prompt; one Run per Project
+  and separate Verdicts keep them out of the story's Review queue.
+- **Duplicate rows are visible in the table**, not hidden behind a filter — filling them in front
+  of the person is the point.

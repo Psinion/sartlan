@@ -29,7 +29,10 @@ A Text Entry carries its own Translation State, Verdict and Model Draft, so the 
 gains a batch mode instead of a second runner, and Translation Checks run per entry against the
 **Source Language** text only. A second **Reference Language** (the CJK original of a game localized
 through English) may ride into the prompt for disambiguation — names, puns, tone — but nothing is
-ever translated from it, and no check reads it. Duplicate Source Texts across entries are imported
-once and re-filled on export, so a repeated line is translated once and reads identically.
+ever translated from it, and no check reads it. Duplicate Source Texts across entries are one
+**Duplicate Entry** group: the model translates the group's representative once and its answer
+fills the untouched duplicates in front of the person, while a hand edit belongs to one entry
+alone and never propagates — so a repeated line reads identically unless a person deliberately
+makes one copy differ.
 
 The design spec is at `docs/specs/0017-game-text.md`.

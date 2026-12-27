@@ -154,6 +154,10 @@ _Avoid_: Row, String, Cell
 A run of pending Text Entries sent to the model as one request; transport, never the unit of work — a batch that cannot be read back as the same entries in the same order is worth nothing.
 _Avoid_: Chunk, ChainLink, Group
 
+**Duplicate Entry**:
+A Text Entry whose Source Text repeats another entry's; the Model Translation of that other entry fills it as it is translated, but a hand edit of any entry belongs to that entry alone.
+_Avoid_: Copy (as a stored thing), Repeater, Alias
+
 **Speaker**:
 The voice the game gives a Text Entry; it tells the model who is talking and is never itself translated.
 _Avoid_: Author, Character (the name is a label, not the person)
