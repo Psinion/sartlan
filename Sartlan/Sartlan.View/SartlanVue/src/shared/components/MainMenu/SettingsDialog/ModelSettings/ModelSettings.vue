@@ -72,6 +72,25 @@
       запросов и быстрее проход, но заметки становятся общими для целого батча.
     </span>
 
+    <div
+      v-if="recommendedScanBatchSize"
+      class="scan-recommendation"
+    >
+      <span class="hint-regular">
+        Ориентир: при Max tokens {{ maxTokens }} безопасно брать ≈{{ recommendedScanBatchSize }} звена
+        в батче. Оценка грубая и с запасом: звено ~900 токенов, обвязка запроса и ответ ещё ~1000,
+        плюс пятая окна в резерве — точного токенайзера в приложении нет, ошибаемся в безопасную
+        сторону.
+      </span>
+      <PsiButton
+        variant="secondary"
+        :scale="0.85"
+        @click="applyRecommendedScanBatchSize"
+      >
+        Подставить
+      </PsiButton>
+    </div>
+
     <span
       v-if="isLmStudio"
       class="hint-regular"
@@ -85,6 +104,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, type PropType } from "vue";
 import PsiInputNumeric from "@/shared/PsiUI/components/PsiInputNumeric/PsiInputNumeric.vue";
+import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
 import PsiToggle from "@/shared/PsiUI/components/PsiToggle/PsiToggle.vue";
 import { useProvidersStore } from "@/shared/stores/providersStore.ts";
 import {
@@ -113,6 +133,25 @@ const glossaryScanBatchSize = ref<number | undefined>();
 const thinking = ref<boolean>(false);
 
 const isLmStudio = computed<boolean>(() => props.provider === LlmProviderType.LmStudio);
+
+// Max tokens doubles as the server-window figure the person typed in; the guide stays deliberately
+// pessimistic — the app never sees real token counts, so a smaller batch than the window allows is
+// the harmless direction.
+const recommendedScanBatchSize = computed<number | null>(() => {
+  const windowTokens = maxTokens.value;
+
+  if (!windowTokens) {
+    return null;
+  }
+
+  return Math.max(1, Math.floor((windowTokens * 0.85 - 1000) / 900));
+});
+
+function applyRecommendedScanBatchSize() {
+  if (recommendedScanBatchSize.value) {
+    glossaryScanBatchSize.value = recommendedScanBatchSize.value;
+  }
+}
 
 onMounted(() => {
   // A provider kind that has never been saved starts from the sampling the app measured.

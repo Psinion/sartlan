@@ -7,3 +7,14 @@
 .model-settings .hint-regular {
   grid-column: 1 / -1;
 }
+
+.model-settings .scan-recommendation {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.model-settings .scan-recommendation .hint-regular {
+  grid-column: auto;
+}
