@@ -153,3 +153,7 @@ _Avoid_: Engine, Brain, Version
 **Model Parameters**:
 How a Provider tells its Model to sample an answer — Temperature, Top K, Top P, Min P, Repeat penalty, Max tokens, Thinking. An unset one is not sent, leaving the server's own value; Thinking is always answered.
 _Avoid_: Settings, Config, Hyperparameters, Sampling (as a noun for the stored values)
+
+**Max Tokens**:
+The Model Parameter that caps how many tokens a server may generate for one answer; only llama.cpp reads it. The same figure also stands in for the Model server's context window when the app estimates a safe batch size — an estimate, never the window itself.
+_Avoid_: Context window, Response limit_
