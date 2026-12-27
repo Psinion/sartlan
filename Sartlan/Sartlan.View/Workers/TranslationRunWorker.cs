@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Sartlan.Application.Data;
 using Sartlan.Application.Data.Repositories;
 using Sartlan.Application.Data.Repositories.Projects;
+using Sartlan.Application.GameText;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Domain.Entities.Projects;
@@ -106,10 +107,10 @@ public class TranslationRunWorker : BackgroundService
 
                 var runsRepository = scope.ServiceProvider.GetRequiredService<ITranslationRunsRepository>();
                 var chainLinksRepository = scope.ServiceProvider.GetRequiredService<IChainLinksRepository>();
+                var projectsRepository = scope.ServiceProvider.GetRequiredService<IProjectsRepository>();
                 var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-                var translateHandler = scope.ServiceProvider
-                    .GetRequiredService<IHandlerFactory>()
-                    .GetHandler<ITranslateChainLinkHandler>();
+                var handlerFactory = scope.ServiceProvider.GetRequiredService<IHandlerFactory>();
+                var translateHandler = handlerFactory.GetHandler<ITranslateChainLinkHandler>();
 
                 // Stopped from outside while this loop was between links.
                 var run = await runsRepository.GetRunningRunAsync(projectId, stoppingToken);
@@ -117,6 +118,68 @@ public class TranslationRunWorker : BackgroundService
                 if (run == null)
                 {
                     break;
+                }
+
+                // A Game Text Run drives the same loop a batch at a time (ADR 0017): the next run of
+                // Pending lines packed into one Entry Batch, translated by the ordinary batch
+                // command — the Run changes only who asks, never how a line is translated.
+                var project = await projectsRepository.GetProject(projectId, stoppingToken);
+
+                if (project != null && project.Kind == ProjectKind.GameText)
+                {
+                    var textEntriesRepository = scope.ServiceProvider.GetRequiredService<ITextEntriesRepository>();
+                    var translateBatchHandler = handlerFactory.GetHandler<ITranslateTextEntryBatchHandler>();
+
+                    // Duplicates never surface here: they wait on their representative and are
+                    // filled as it lands. Nothing Pending means the table is done.
+                    var pending = await textEntriesRepository.GetNextPendingAsync(
+                        projectId, GametextBatchPacker.MaxEntries * 3, stoppingToken);
+
+                    if (pending.Count == 0)
+                    {
+                        run.Status = TranslationRunStatus.Completed;
+                        run.LastError = null;
+                        run.UpdatedAt = DateTime.UtcNow;
+
+                        await unitOfWork.SaveChangesAsync(stoppingToken);
+
+                        break;
+                    }
+
+                    var batch = GametextBatchPacker.Pack(pending, project.SourceLanguage)[0];
+
+                    var batchResult = await translateBatchHandler.Handle(
+                        new TranslateTextEntryBatchCommand
+                        {
+                            EntryIds = batch.Select(entry => entry.Id).ToList()
+                        },
+                        cancellation.Token);
+
+                    if (cancellation.IsCancellationRequested)
+                    {
+                        break;
+                    }
+
+                    if (!batchResult.IsSuccess)
+                    {
+                        run.LastError = string.IsNullOrWhiteSpace(batchResult.Error.Description)
+                            ? "Перевод пачки строк не получился"
+                            : batchResult.Error.Description;
+                        run.UpdatedAt = DateTime.UtcNow;
+
+                        await unitOfWork.SaveChangesAsync(stoppingToken);
+
+                        try
+                        {
+                            await Task.Delay(RetryPause, cancellation.Token);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            break;
+                        }
+                    }
+
+                    continue;
                 }
 
                 // Every Pending link with Source Text, oldest first; a link without text is passed

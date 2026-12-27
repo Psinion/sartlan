@@ -1,6 +1,8 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Text;
+using Microsoft.AspNetCore.Mvc;
 using Sartlan.Application.Data;
 using Sartlan.Application.DTOs.Projects;
+using Sartlan.Application.GameText;
 using Sartlan.Application.Modules.Projects.Commands;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.Modules.Projects.Queries;
@@ -204,5 +206,84 @@ public class ProjectsController : ControllerBase
         }
         
         return Ok(response.Value);
+    }
+
+    // A game file arriving as it is on disk: the extraction script POSTs the file it wrote, and the
+    // format adapter reads the shape. The body is the raw file, not a JSON-wrapped copy of it.
+    [HttpPost("{projectId}/gametext/import")]
+    [DisableRequestSizeLimit]
+    public async Task<ActionResult<GametextImportResultDto>> ImportGametext(
+        long projectId, [FromQuery] string format = "faraway")
+    {
+        using var reader = new StreamReader(Request.Body);
+        var fileJson = await reader.ReadToEndAsync();
+        
+        var handler = handlerFactory.GetHandler<IGametextImportHandler>();
+        
+        var response = await handler.Handle(
+            new GametextImportCommand { ProjectId = projectId, Format = format, FileJson = fileJson },
+            HttpContext.RequestAborted);
+        
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+        
+        if (!response.IsSuccess)
+        {
+            return BadRequest(response.Error);
+        }
+        
+        return Ok(response.Value);
+    }
+    
+    // One page of the Game Text table in reading order.
+    [HttpGet("{projectId}/gametext")]
+    public async Task<ActionResult<TextEntryPageDto>> GetGametextEntries(
+        long projectId, [FromQuery] int skip = 0, [FromQuery] int take = 500)
+    {
+        var handler = handlerFactory.GetHandler<IGetGametextEntriesHandler>();
+        
+        var response = await handler.Handle(
+            new GetGametextEntriesQuery { ProjectId = projectId, Skip = skip, Take = take });
+        
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+        
+        if (!response.IsSuccess)
+        {
+            return BadRequest(response.Error);
+        }
+        
+        return Ok(response.Value);
+    }
+    
+    // The whole table written back in the game's own file order. The candidate count — lines whose
+    // Translation is missing or equal to the Source Text — travels in a header so a script can
+    // check it without parsing the file back.
+    [HttpGet("{projectId}/gametext/export")]
+    public async Task<IActionResult> ExportGametext(long projectId, [FromQuery] string format = "faraway")
+    {
+        var handler = handlerFactory.GetHandler<IGametextExportHandler>();
+        
+        var response = await handler.Handle(new GametextExportQuery { ProjectId = projectId, Format = format });
+        
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+        
+        if (!response.IsSuccess)
+        {
+            return BadRequest(response.Error);
+        }
+        
+        var json = GametextFormats.Write(format, response.Value!.Entries);
+        
+        Response.Headers["X-Gametext-Candidates"] = response.Value.Candidates.Count.ToString();
+        
+        return File(Encoding.UTF8.GetBytes(json), "application/json", $"gametext_{projectId}.json");
     }
 }

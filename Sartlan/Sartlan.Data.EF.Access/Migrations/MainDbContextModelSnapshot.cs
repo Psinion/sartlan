@@ -92,6 +92,16 @@ namespace Sartlan.Data.EF.Access.Migrations
                     b.Property<string>("Glossary")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ReferenceLanguage")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceLanguage")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SwitchedOffChecks")
                         .HasColumnType("TEXT");
 
@@ -122,6 +132,85 @@ namespace Sartlan.Data.EF.Access.Migrations
                     b.HasIndex("CreatedAt");
 
                     b.ToTable("Projects");
+                });
+
+            modelBuilder.Entity("Sartlan.Domain.Entities.Projects.TextEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("DraftTranslation")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("DuplicateOfId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("Duration")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GroupLabel")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsReviewed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<long>("OrderIndex")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ProjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Reattempted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Sources")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Speaker")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("Translation")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Verdict")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "ExternalId")
+                        .IsUnique();
+
+                    b.HasIndex("ProjectId", "OrderIndex");
+
+                    b.HasIndex("ProjectId", "Status");
+
+                    b.ToTable("TextEntries");
                 });
 
             modelBuilder.Entity("Sartlan.Domain.Entities.Projects.TranslationRun", b =>
@@ -293,6 +382,17 @@ namespace Sartlan.Data.EF.Access.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("Sartlan.Domain.Entities.Projects.TextEntry", b =>
+                {
+                    b.HasOne("Sartlan.Domain.Entities.Projects.Project", "Project")
+                        .WithMany("TextEntries")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Project");
+                });
+
             modelBuilder.Entity("Sartlan.Domain.Entities.Projects.TranslationRun", b =>
                 {
                     b.HasOne("Sartlan.Domain.Entities.Projects.Project", "Project")
@@ -307,6 +407,8 @@ namespace Sartlan.Data.EF.Access.Migrations
             modelBuilder.Entity("Sartlan.Domain.Entities.Projects.Project", b =>
                 {
                     b.Navigation("ChainLinks");
+
+                    b.Navigation("TextEntries");
                 });
 #pragma warning restore 612, 618
         }

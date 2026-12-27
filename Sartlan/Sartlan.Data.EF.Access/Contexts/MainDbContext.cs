@@ -10,6 +10,7 @@ public class MainDbContext : DbContext
 {
     public DbSet<Project> Projects { get; set; }
     public DbSet<ChainLink> ChainLinks { get; set; }
+    public DbSet<TextEntry> TextEntries { get; set; }
     public DbSet<TranslationRun> TranslationRuns { get; set; }
     public DbSet<Provider> Providers { get; set; }
     public DbSet<TranslationeseEntry> TranslationeseEntries { get; set; }
@@ -48,6 +49,69 @@ public class MainDbContext : DbContext
                     .HasDefaultValueSql("CURRENT_TIMESTAMP");
                 
                 entity.HasIndex(e => e.CreatedAt);
+            });
+
+            modelBuilder.Entity<TextEntry>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+
+                entity.Property(e => e.ProjectId)
+                    .IsRequired();
+
+                // The game's own key: Export writes back by it, so it must survive every round trip
+                // exactly once per Project.
+                entity.Property(e => e.ExternalId)
+                    .IsRequired()
+                    .HasMaxLength(500);
+
+                entity.Property(e => e.GroupLabel)
+                    .HasMaxLength(500);
+
+                entity.Property(e => e.Speaker)
+                    .HasMaxLength(200);
+
+                entity.Property(e => e.OrderIndex)
+                    .IsRequired();
+
+                entity.Property(e => e.Sources)
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                entity.Property(e => e.Translation)
+                    .HasColumnType("TEXT");
+
+                entity.Property(e => e.DraftTranslation)
+                    .HasColumnType("TEXT");
+
+                entity.Property(e => e.Status)
+                    .IsRequired()
+                    .HasDefaultValue(TextEntryStatus.Pending);
+
+                entity.Property(e => e.Verdict)
+                    .HasColumnType("TEXT");
+
+                entity.Property(e => e.IsReviewed)
+                    .IsRequired()
+                    .HasDefaultValue(false);
+
+                entity.Property(e => e.Reattempted)
+                    .IsRequired()
+                    .HasDefaultValue(false);
+
+                entity.Property(e => e.CreatedAt)
+                    .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                entity.HasIndex(e => new { e.ProjectId, e.ExternalId })
+                    .IsUnique();
+
+                entity.HasIndex(e => new { e.ProjectId, e.OrderIndex });
+
+                entity.HasIndex(e => new { e.ProjectId, e.Status });
+
+                entity.HasOne(e => e.Project)
+                    .WithMany(p => p.TextEntries)
+                    .HasForeignKey(e => e.ProjectId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
             
             modelBuilder.Entity<ChainLink>(entity =>

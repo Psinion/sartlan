@@ -41,6 +41,7 @@ public static class ServicesExtensions
     {
         services.AddScoped<IProjectsRepository, ProjectsRepository>();
         services.AddScoped<IChainLinksRepository, ChainLinksRepository>();
+        services.AddScoped<ITextEntriesRepository, TextEntriesRepository>();
         services.AddScoped<ITranslationRunsRepository, TranslationRunsRepository>();
         services.AddScoped<IProvidersRepository, ProvidersRepository>();
         services.AddScoped<ITranslationeseRepository, TranslationeseRepository>();
@@ -80,6 +81,14 @@ public static class ServicesExtensions
         services.AddScoped<IStartTranslationRunHandler, StartTranslationRunHandler>();
         services.AddScoped<IStopTranslationRunHandler, StopTranslationRunHandler>();
         services.AddScoped<IGetCurrentTranslationRunHandler, GetCurrentTranslationRunHandler>();
+
+        // Game Text (ADR 0017): import and export at the boundary, the table read, a hand edit of
+        // one line, and the batch the Run drives.
+        services.AddScoped<IGametextImportHandler, GametextImportHandler>();
+        services.AddScoped<IGetGametextEntriesHandler, GetGametextEntriesHandler>();
+        services.AddScoped<IGametextExportHandler, GametextExportHandler>();
+        services.AddScoped<IUpdateTextEntryHandler, UpdateTextEntryHandler>();
+        services.AddScoped<ITranslateTextEntryBatchHandler, TranslateTextEntryBatchHandler>();
         
         services.AddScoped<IGetProvidersHandler, GetProvidersHandler>();
         services.AddScoped<IUpdateProviderHandler, UpdateProviderHandler>();

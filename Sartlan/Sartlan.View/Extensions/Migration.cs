@@ -41,6 +41,12 @@ public static class Migration
 
         db.Database.ExecuteSqlRaw($"UPDATE ChainLinks SET Status = {pending} WHERE Status <> {completed}");
 
+        // The same rule for game lines: a batch interrupted mid-request goes back to Pending whole.
+        var entryPending = (int)TextEntryStatus.Pending;
+        var entryCompleted = (int)TextEntryStatus.Completed;
+
+        db.Database.ExecuteSqlRaw($"UPDATE TextEntries SET Status = {entryPending} WHERE Status <> {entryCompleted}");
+
         return webHost;
     }
 }
