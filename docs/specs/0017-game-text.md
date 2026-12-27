@@ -50,9 +50,13 @@ Rules that fall out of ADR 0017:
   representative's is *not* collapsed — same English over different Chinese may mean different
   things; it gets its own row.
 - **Order at import, once**: an adapter declares whether its file order is reading order;
-  far-away chunks are reversed (`storyText` ids ascend against the reading direction). Scene
-  boundaries come from a change of the `bundle|CAB` part of the ExternalId and are kept so batches
-  never mix two scenes when it can be avoided.
+  far-away chunks are reversed (`storyText` ids ascend against the reading direction).
+- **The line is opaque.** Nothing in the core classifies what a line *is* — dialogue, label, item
+  name. `Speaker` and `group` are labels the adapter may attach, and nothing reads their meaning;
+  the Project's System Prompt is the only channel that tells the model what kind of text it is
+  translating. Scene awareness is only packing advice: where the adapter supplies a group
+  (faraway: `bundle|CAB`), an Entry Batch does not cross group boundaries when it can; a format
+  that says nothing is one flat run of 1500-character batches.
 
 ## Import and Export are the boundary
 
@@ -60,10 +64,11 @@ Extraction from an engine, font patching and injection stay per-game scripts out
 Sartlan takes keyed text and gives keyed text back.
 
 Import: `POST api/projects/{id}/gametext/import` — body `{ format, entries }`, where an entry is
-`{ externalId, speaker?, sources: { lang: text } }`. The format adapter (`"faraway"` first, CSV
+`{ externalId, speaker?, group?, sources: { lang: text } }`. The format adapter (`"faraway"` first, CSV
 next) normalizes order, reverses when declared, deduplicates and merges: an existing ExternalId
 keeps its Translation, Verdict and Status and only updates Sources, marking a changed Completed
-entry for review. A new Project of kind GameText can be created from the same endpoint.
+entry for review. `speaker` and `group` are optional advice from the adapter, never read as meaning.
+A new Project of kind GameText can be created from the same endpoint.
 
 Export: `GET api/projects/{id}/gametext/export?format=faraway` — answers the same shape as the
 import file with the stored `ru` of every entry, and never inventing order. Export writes what the
@@ -115,9 +120,10 @@ Glossary Proposal machinery works on GameText sources too (Candidate Terms over 
 A Project of kind GameText opens `GameText/` instead of `TranslateChain/`. The shape follows
 SSE Edit (the Skyrim editor) as the person's reference design:
 
-- **Group tree on the left**: the part of the ExternalId before the last segment (the file,
-  `bundle|CAB`, the table name) is the group — our answer to Skyrim's form lists. Selecting a
-  group filters the table to it; the group is also the natural page.
+- **Group tree on the left**: the adapter's `group` label per entry (faraway: the file,
+  `bundle|CAB`, the table name) — our answer to Skyrim's form lists. Where the adapter had
+  nothing to say, the import file name is the group. Selecting a group filters the table to it;
+  the group is also the natural page.
 - **A filter on every column**: state, Speaker, verdict (any / needs Review / clean), and a text
   search over Source and Translation.
 - **The grid**: `#`, Speaker, Source, Translation, state/verdict mark — a page at a time
@@ -146,8 +152,8 @@ SSE Edit (the Skyrim editor) as the person's reference design:
   That is game-side scripting, deferred; the Reference Language machinery in this spec does not
   change when the data arrives.
 - **The `tables/` strings** — achievements, endings, menu labels, keywords, the game's config JSON —
-  are a separate GameText Project, not flagged rows of the story one: they are UI strings with
-  their own length limits, no dialogue context, and a different System Prompt; one Run per Project
-  and separate Verdicts keep them out of the story's Review queue.
+  are a separate GameText Project, not flagged rows of the story one. That is the faraway adapter's
+  choice at import time, not a core concept: the core cannot tell UI from dialogue, and splitting
+  is what gives each kind its own length limits, context, System Prompt and Review queue.
 - **Duplicate rows are visible in the table**, not hidden behind a filter — filling them in front
   of the person is the point.

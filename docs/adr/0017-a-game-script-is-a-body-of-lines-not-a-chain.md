@@ -25,6 +25,12 @@ back (with fonts, CRCs, bundles) is per-game scripting; Sartlan receives entries
 entries, keyed by the game's own External Id. Import and Export are the boundary, and Export is
 fail-closed — a batch with nothing to write or with ids that do not round-trip writes nothing.
 
+The service never knows what a line *is* — dialogue, menu label, item name. A Text Entry is an
+opaque string with a position; whatever meaning exists comes as advice: the adapter's optional
+Speaker and group label, and the Project's System Prompt, which is the only thing that tells the
+model what kind of text it is translating. Nothing in the core inspects or infers line kinds,
+and a format that cannot say them simply says nothing.
+
 A Text Entry carries its own Translation State, Verdict and Model Draft, so the Translation Run
 gains a batch mode instead of a second runner, and Translation Checks run per entry against the
 **Source Language** text only. A second **Reference Language** (the CJK original of a game localized
