@@ -163,13 +163,21 @@
             Сохранить
           </PsiButton>
           <PsiButton
+            v-if="selectedLink.isLoading"
+            variant="secondary"
+            size="small"
+            @click="stopSingleTranslation"
+          >
+            Стоп
+          </PsiButton>
+          <PsiButton
+            v-else
             variant="primary"
             size="small"
-            :loading="selectedLink.isLoading"
-            :disabled="selectedLink.isLoading || isRunActive || !selectedLink.original"
+            :disabled="isRunActive || !selectedLink.original"
             @click="onTranslateSingleClick"
           >
-            {{ selectedLink.isLoading ? 'Перевод...' : 'Перевести звено' }}
+            Перевести звено
           </PsiButton>
         </div>
       </div>
@@ -618,6 +626,12 @@ async function onTranslateSingleClick() {
   await translateLink(selectedLink.value, controller.signal);
 
   singleLinkController = null;
+}
+
+// Одиночный перевод звена — локальный запрос, его можно оборвать на месте: увидев обрыв,
+// бэкенд сам вернёт звено в Pending со старым переводом и ничего не потеряет.
+function stopSingleTranslation() {
+  singleLinkController?.abort();
 }
 
 // «Перевести всё» запускает серверной Run: дальше цепочку ведёт бэкенд, а страница смотрит.
