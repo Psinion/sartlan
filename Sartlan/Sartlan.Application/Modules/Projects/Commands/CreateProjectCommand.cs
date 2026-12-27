@@ -31,4 +31,10 @@ public record UpdateProjectCommand : ICommand<OperationResult<ProjectDto>>
 
     // Whether every finished Translation of this Project gets an Editing Pass.
     public bool UsesEditingPass { get; init; }
+
+    // The hand-editable card about the story; the Synopsis Pass rewrites it wholesale.
+    public string? Synopsis { get; init; }
+
+    // The instruction for the Synopsis Pass; empty selects the built-in template.
+    public string? SynopsisPrompt { get; init; }
 }

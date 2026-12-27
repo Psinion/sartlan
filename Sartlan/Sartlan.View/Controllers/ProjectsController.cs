@@ -106,6 +106,42 @@ public class ProjectsController : ControllerBase
         
         return Ok(response.Value);
     }
+
+    // The card about the story — plot, characters, how explicit the book is and whether it ends.
+    // A person reads it to decide whether the book is worth translating at all; it follows their own
+    // instruction when one is set. Cancelling the request stops the Map, the notes already read still
+    // compose the card.
+    [HttpPost("{projectId}/synopsis")]
+    public async Task<ActionResult<ProjectDto>> ComposeSynopsis(long projectId)
+    {
+        var handler = handlerFactory.GetHandler<IComposeSynopsisHandler>();
+
+        var response = await handler.Handle(
+            new ComposeSynopsisCommand { ProjectId = projectId },
+            HttpContext.RequestAborted);
+
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+
+        if (!response.IsSuccess)
+        {
+            return BadRequest(response.Error);
+        }
+
+        return Ok(response.Value);
+    }
+
+    [HttpGet("{projectId}/synopsis/progress")]
+    public async Task<ActionResult<SynopsisProgressDto>> GetSynopsisProgress(long projectId)
+    {
+        var handler = handlerFactory.GetHandler<IGetSynopsisProgressHandler>();
+
+        var response = await handler.Handle(new GetSynopsisProgressQuery(projectId));
+
+        return Ok(response.Value);
+    }
     
     // «Перевести всё» is not a browser loop: the server drives the Chain itself, so closing the tab
     // stops nothing. A Project has one Run going at most.

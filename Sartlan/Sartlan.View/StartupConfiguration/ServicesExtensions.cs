@@ -55,6 +55,7 @@ public static class ServicesExtensions
 
         // One live progress readout shared by the request running a Glossary Map pass and the UI polling it.
         services.AddSingleton<IGlossaryScanProgressTracker, GlossaryScanProgressTracker>();
+        services.AddSingleton<ISynopsisProgressTracker, SynopsisProgressTracker>();
         
         return services;
     }
@@ -74,6 +75,8 @@ public static class ServicesExtensions
         services.AddScoped<IDismissVerdictHandler, DismissVerdictHandler>();
         services.AddScoped<IProposeGlossaryEntriesHandler, ProposeGlossaryEntriesHandler>();
         services.AddScoped<IGetGlossaryScanProgressHandler, GetGlossaryScanProgressHandler>();
+        services.AddScoped<IComposeSynopsisHandler, ComposeSynopsisHandler>();
+        services.AddScoped<IGetSynopsisProgressHandler, GetSynopsisProgressHandler>();
         services.AddScoped<IStartTranslationRunHandler, StartTranslationRunHandler>();
         services.AddScoped<IStopTranslationRunHandler, StopTranslationRunHandler>();
         services.AddScoped<IGetCurrentTranslationRunHandler, GetCurrentTranslationRunHandler>();

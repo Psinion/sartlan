@@ -95,6 +95,12 @@ namespace Sartlan.Data.EF.Access.Migrations
                     b.Property<string>("SwitchedOffChecks")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Synopsis")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SynopsisPrompt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("SystemPrompt")
                         .HasColumnType("TEXT");
 

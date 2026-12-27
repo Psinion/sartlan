@@ -33,6 +33,8 @@ public class UpdateProjectHandler : IUpdateProjectHandler
         project.Glossary = request.Glossary;
         project.SwitchedOffChecks = SwitchedOffChecks.Write(request.SwitchedOffChecks);
         project.UsesEditingPass = request.UsesEditingPass;
+        project.Synopsis = request.Synopsis;
+        project.SynopsisPrompt = request.SynopsisPrompt;
         
         projectsRepository.Update(project);
         await unitOfWork.SaveChangesAsync(cancellationToken);

@@ -21,6 +21,12 @@ public class Project : Entity<long>
     // that rereads the Russian. Off by default — it doubles the cost of a link.
     [Required]
     public bool UsesEditingPass { get; set; }
+
+    // What the Synopsis Pass composed last: the card about the story, read before and during translation.
+    public string? Synopsis { get; set; }
+
+    // The person's instruction for the Synopsis Pass; empty means the built-in template.
+    public string? SynopsisPrompt { get; set; }
     
     public DateTime? UpdatedAt { get; set; }
     

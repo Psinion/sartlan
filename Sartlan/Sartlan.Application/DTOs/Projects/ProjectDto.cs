@@ -12,4 +12,10 @@ public partial class ProjectDto
 
     // Whether every finished Translation of this Project gets an Editing Pass.
     public bool UsesEditingPass { get; set; }
+
+    // The card about the story, composed by the Synopsis Pass; a person may edit it by hand.
+    public string? Synopsis { get; set; }
+
+    // The instruction the Synopsis Pass follows; empty means the built-in template.
+    public string? SynopsisPrompt { get; set; }
 }
