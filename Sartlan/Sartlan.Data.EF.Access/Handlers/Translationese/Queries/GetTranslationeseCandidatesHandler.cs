@@ -15,7 +15,9 @@ namespace Sartlan.Data.EF.Access.Handlers.Translationese.Queries;
 public class GetTranslationeseCandidatesHandler : IGetTranslationeseCandidatesHandler
 {
     // A phrase has to be deleted at least this often to be a habit rather than one rewording.
-    private const int MinOccurrences = 3;
+    // Two, not three: fragments of one habit split around different kept words already thin the
+    // count, and a candidate binds nothing anyway — the Watchlist only gains what a person accepts.
+    private const int MinOccurrences = 2;
 
     // And it has to repeat in this many Projects — unless the corpus itself is that narrow, in
     // which case the page labels what it shows.

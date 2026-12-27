@@ -23,7 +23,8 @@ public static class TranslationeseCandidates
 
     public static IReadOnlyList<TranslationeseCandidate> Mine(IEnumerable<TranslationEdit> edits)
     {
-        var found = new Dictionary<string, (int Occurrences, HashSet<long> Projects)>();
+        var found = new Dictionary<string, CandidateAggregation>();
+        var editIndex = 0;
 
         foreach (var edit in edits)
         {
@@ -54,17 +55,106 @@ public static class TranslationeseCandidates
 
                 found.TryGetValue(phrase, out var seen);
 
-                var projects = seen.Projects ?? [];
-                projects.Add(edit.ProjectId);
-                found[phrase] = (seen.Occurrences + 1, projects);
+                if (seen is null)
+                {
+                    seen = new CandidateAggregation([.. draftWords[start..(start + length)].Select(word => word.Text)]);
+                    found[phrase] = seen;
+                }
+
+                seen.Occurrences.Add((editIndex, edit.ProjectId));
             }
+
+            editIndex += 1;
         }
 
+        MergeContainedFragments(found);
+
         return found
-            .Select(pair => new TranslationeseCandidate(pair.Key, pair.Value.Occurrences, pair.Value.Projects.Count))
+            .Where(pair => pair.Value.Occurrences.Count > 0)
+            .Select(pair => new TranslationeseCandidate(
+                pair.Key,
+                pair.Value.Occurrences.Count,
+                pair.Value.Occurrences.Select(occurrence => occurrence.Project).Distinct().Count()))
             .OrderByDescending(candidate => candidate.Occurrences)
             .ThenBy(candidate => candidate.Phrase)
             .ToList();
+    }
+
+    // One habit is chopped into fragments by whichever word the person happened to keep: one link
+    // keeps "щёки" and loses "слегка закрасил", the next keeps "закрасил" and loses "щёки слегка".
+    // Those fragments are the same deletion seen through different anchors, so a fragment whose
+    // words sit wholly inside a longer candidate is not an observation of its own — every time it
+    // came from a link the longer candidate did not come from, it counts into the longer one.
+    private static void MergeContainedFragments(Dictionary<string, CandidateAggregation> found)
+    {
+        var longestFirst = found.OrderByDescending(pair => pair.Value.Words.Length).ToList();
+
+        foreach (var (phrase, fragment) in longestFirst)
+        {
+            if (fragment.Occurrences.Count == 0)
+            {
+                continue;
+            }
+
+            var container = longestFirst
+                .Where(pair => !ReferenceEquals(pair.Value, fragment)
+                               && pair.Value.Words.Length > fragment.Words.Length
+                               && pair.Value.Occurrences.Count > 0
+                               && ContainsSequence(pair.Value.Words, fragment.Words))
+                .OrderByDescending(pair => pair.Value.Words.Length)
+                .ThenBy(pair => pair.Key, StringComparer.Ordinal)
+                .FirstOrDefault();
+
+            if (container.Value is null)
+            {
+                continue;
+            }
+
+            // A fragment inside the very same link is an artifact of repeated words, not a habit
+            // observed elsewhere — that one stays where it is.
+            var movable = fragment.Occurrences
+                .Where(occurrence => !container.Value.Occurrences.Any(other => other.Edit == occurrence.Edit))
+                .ToList();
+
+            foreach (var occurrence in movable)
+            {
+                container.Value.Occurrences.Add(occurrence);
+                fragment.Occurrences.Remove(occurrence);
+            }
+        }
+    }
+
+    private static bool ContainsSequence(string[] container, string[] sequence)
+    {
+        for (var at = 0; at + sequence.Length <= container.Length; at += 1)
+        {
+            var matches = true;
+
+            for (var word = 0; word < sequence.Length; word += 1)
+            {
+                if (container[at + word] != sequence[word])
+                {
+                    matches = false;
+                    break;
+                }
+            }
+
+            if (matches)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A candidate while it is still only a count: the phrase's normalized words, for containment,
+    // and the links it was deleted in, so an occurrence moves at most once.
+    private sealed class CandidateAggregation(string[] words)
+    {
+        public string[] Words { get; } = words;
+
+        public List<(int Edit, long Project)> Occurrences { get; } = [];
     }
 
     // A word of normalized text: its text plus its place, so the candidate can be quoted from the

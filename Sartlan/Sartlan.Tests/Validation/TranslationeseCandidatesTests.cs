@@ -73,4 +73,23 @@ public class TranslationeseCandidatesTests
         Assert.Equal("в себе", candidates[1].Phrase);
         Assert.Equal(1, candidates[1].Occurrences);
     }
+
+    [Fact]
+    public void Merges_a_fragment_whose_words_sit_inside_a_longer_candidate()
+    {
+        // The same habit seen through different kept words: the first link drops "щеки слегка
+        // закрасил" whole, the second keeps "щеки" and so only "слегка закрасил" registers.
+        var edits = new[]
+        {
+            new TranslationEdit(1, "Щеки слегка закрасил румянец.", "Румянец коснулся лица."),
+            new TranslationEdit(2, "Румянец слегка закрасил щеки.", "Румянец коснулся щеки."),
+        };
+
+        var candidates = TranslationeseCandidates.Mine(edits);
+
+        Assert.Single(candidates);
+        Assert.Equal("щеки слегка закрасил", candidates[0].Phrase);
+        Assert.Equal(2, candidates[0].Occurrences);
+        Assert.Equal(2, candidates[0].Projects);
+    }
 }
