@@ -86,7 +86,7 @@
               v-else
               class="glossary-hint hint-regular"
             >
-              Терминов: {{ glossaryParsing.entries.length }} — термин = вариант | вариант # оговорка
+              Терминов: {{ glossaryParsing.entries.length }} — термин @форма_из_языка_оригинала = вариант | вариант # оговорка
               для модели
             </p>
 

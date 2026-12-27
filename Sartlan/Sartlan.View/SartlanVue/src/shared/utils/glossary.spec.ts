@@ -135,3 +135,40 @@ describe("glossaryEntryToLine", () => {
       .toBe("сигма = сигма");
   });
 });
+
+describe("the Reference Language form of a term", () => {
+  it("reads the form riding behind the term", () => {
+    const { entries, unparsable } = parseGlossary("Gein @凯恩 = Гейн | Кэйн");
+
+    expect(unparsable).toEqual([]);
+    expect(entries[0].term).toBe("Gein");
+    expect(entries[0].referenceForm).toBe("凯恩");
+    expect(entries[0].renderings).toEqual(["Гейн", "Кэйн"]);
+  });
+
+  it("carries the form through JSON and back", () => {
+    const { entries } = parseGlossary("Gein @凯恩 = Гейн # он, не склоняется");
+    const stored = glossaryToJson(entries);
+    const again = parseGlossary(stored);
+
+    expect(stored).toContain("\"referenceForm\":\"凯恩\"");
+    expect(again.entries[0].referenceForm).toBe("凯恩");
+    expect(again.entries[0].note).toBe("он, не склоняется");
+  });
+
+  it("shows the form on the line a person edits", () => {
+    const stored = "[{\"term\":\"Gein\",\"renderings\":[\"Гейн\"],\"referenceForm\":\"凯恩\"}]";
+
+    expect(glossaryToText(stored)).toBe("Gein @凯恩 = Гейн");
+    expect(glossaryEntryToLine({ term: "Gein", renderings: ["Гейн"], referenceForm: "凯恩" }))
+      .toBe("Gein @凯恩 = Гейн");
+  });
+
+  it("keeps the first form when a term is written twice", () => {
+    const { entries } = parseGlossary("Gein @凯恩 = Гейн\nGein @基恩 = Гейн | Кэйн");
+
+    expect(entries).toHaveLength(1);
+    expect(entries[0].referenceForm).toBe("凯恩");
+    expect(entries[0].renderings).toEqual(["Гейн", "Кэйн"]);
+  });
+});

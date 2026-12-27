@@ -154,4 +154,39 @@ public class GlossaryTextTests
         Assert.Equal(["скиталец", "бродяга"], entries[0].Renderings);
         Assert.Equal("он", entries[0].Note);
     }
+
+    // The Reference form is the term's name in the Project's Reference Language — the Chinese
+    // "Gein" behind the Romanized one. The model reads it, no check does.
+    [Fact]
+    public void Reads_the_reference_form_riding_behind_the_term()
+    {
+        var entries = GlossaryText.Read("Gein @凯恩 = Гейн");
+
+        Assert.Equal("Gein", entries[0].Term);
+        Assert.Equal("凯恩", entries[0].ReferenceForm);
+        Assert.Equal(["Гейн"], entries[0].Renderings);
+    }
+
+    [Fact]
+    public void Renders_and_stores_the_reference_form()
+    {
+        var entry = new GlossaryEntry("Gein", ["Гейн"], true, "он, не склоняется", "凯恩");
+
+        Assert.Equal("Gein @凯恩 = Гейн # он, не склоняется", GlossaryText.Render([entry]));
+
+        var back = GlossaryText.Read(GlossaryText.Write([entry]));
+
+        Assert.Equal("凯恩", back[0].ReferenceForm);
+        Assert.Equal("он, не склоняется", back[0].Note);
+    }
+
+    [Fact]
+    public void Keeps_the_first_reference_form_when_a_term_is_written_twice()
+    {
+        var entries = GlossaryText.Read("Gein @凯恩 = Гейн\nGein @基恩 = Гейн | Кэйн");
+
+        Assert.Single(entries);
+        Assert.Equal("凯恩", entries[0].ReferenceForm);
+        Assert.Equal(["Гейн", "Кэйн"], entries[0].Renderings);
+    }
 }

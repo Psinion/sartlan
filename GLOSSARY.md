@@ -28,6 +28,9 @@ _Avoid_: Term pair, Dictionary line, Rule
 
 **Glossary Note**:
 One line of free text attached to a Glossary Entry, saying what the renderings cannot say; it binds the Model and no Translation Check.
+
+**Reference Form**:
+The way a Glossary Entry's term reads in the Project's Reference Language — the Chinese name behind a Romanized one; it travels into the prompt beside the term, binds the Model and no Translation Check.
 _Avoid_: Comment, Hint, Explanation
 
 **Proposed Entry**:

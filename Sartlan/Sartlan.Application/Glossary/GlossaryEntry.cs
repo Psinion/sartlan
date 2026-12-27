@@ -8,8 +8,12 @@ namespace Sartlan.Application.Glossary;
 //
 // The Note says what a rendering cannot say — gender, whether a name declines, when an abbreviation is
 // spelled out. It is advice to the model and travels into the prompt; no Translation Check reads it.
+//
+// The ReferenceForm is the same term in the Project's Reference Language — the Chinese name behind
+// a Romanized one. The model reads it to tie a Reference Text to a term; no check reads it either.
 public sealed record GlossaryEntry(
     string Term,
     IReadOnlyList<string> Renderings,
     bool Approved = true,
-    string? Note = null);
+    string? Note = null,
+    string? ReferenceForm = null);

@@ -10,6 +10,9 @@ export interface IGlossaryEntry {
   // Что нельзя сказать парой «термин = вариант»: род, склоняется ли имя. Оговорка обязательна только
   // для модели — ни одна проверка её не читает.
   note?: string;
+  // Форма термина на Reference Language проекта — китайское «Gein» за латинской записью. Её тоже
+  // читает только модель: она помогает найти имя в китайской справке, но ничего не проверяет.
+  referenceForm?: string;
 }
 
 export interface IGlossaryParsing {
@@ -22,6 +25,9 @@ const LINE_BREAKS = /[\r\n]+/;
 
 // Строка оканчивается оговоркой после вариантов — там, где человек уже закончил с терминами.
 const NOTE_LIMIT = 200;
+
+// Форма на языке оригинала — имя, а не предложение; она едет сразу за термином, после «@».
+const REFERENCE_LIMIT = 100;
 
 export function parseGlossary(text: string | null | undefined): IGlossaryParsing {
   const stored = (text ?? "").trim();
@@ -41,7 +47,12 @@ export function parseGlossary(text: string | null | undefined): IGlossaryParsing
     }
 
     const separator = value.indexOf("=");
-    const term = separator > 0 ? value.slice(0, separator).trim() : "";
+    const termPart = separator > 0 ? value.slice(0, separator) : "";
+
+    // Форму оригинала ищем только до «=»: в варианте знак «@» возможен — та же сделка, что и с «#».
+    const referenceAt = termPart.indexOf("@");
+    const term = referenceAt < 0 ? termPart.trim() : termPart.slice(0, referenceAt).trim();
+    const referenceForm = referenceAt < 0 ? undefined : cleanReference(termPart.slice(referenceAt + 1));
     const rest = separator > 0 ? value.slice(separator + 1) : "";
 
     // Оговорку ищем только после термина: в самом термине знак решётки возможен.
@@ -57,7 +68,8 @@ export function parseGlossary(text: string | null | undefined): IGlossaryParsing
       term,
       renderings,
       approved: true,
-      note: noteAt < 0 ? undefined : cleanNote(rest.slice(noteAt + 1))
+      note: noteAt < 0 ? undefined : cleanNote(rest.slice(noteAt + 1)),
+      referenceForm
     });
   }
 
@@ -74,7 +86,8 @@ export function glossaryToJson(entries: IGlossaryEntry[]): string {
     term: entry.term,
     renderings: entry.renderings,
     approved: entry.approved,
-    ...(entry.note ? { note: entry.note } : {})
+    ...(entry.note ? { note: entry.note } : {}),
+    ...(entry.referenceForm ? { referenceForm: entry.referenceForm } : {})
   })));
 }
 
@@ -107,11 +120,18 @@ export function glossaryToText(stored: string | null | undefined): string {
   }
 }
 
-// Одна запись той самой строкой, в которой её правят: «термин = вариант | вариант # оговорка».
+// Одна запись той самой строкой, в которой её правят: «термин @форма = вариант | вариант # оговорка».
 // Её же разворачивает glossaryToText, и той же строкой подтверждённое предложение попадает в поле
 // ввода - иначе оговорка, которую нашёл скан (род, склонение), терялась бы в момент подтверждения.
-export function glossaryEntryToLine(entry: { term: string; renderings: readonly unknown[]; approved?: boolean; note?: unknown }): string {
-  const line = `${entry.term.trim()} = ${clean(entry.renderings.map(String)).join(" | ")}`;
+export function glossaryEntryToLine(entry: {
+  term: string;
+  renderings: readonly unknown[];
+  approved?: boolean;
+  note?: unknown;
+  referenceForm?: unknown;
+}): string {
+  const reference = cleanReference(entry.referenceForm);
+  const line = `${entry.term.trim()}${reference ? ` @${reference}` : ""} = ${clean(entry.renderings.map(String)).join(" | ")}`;
   const note = cleanNote(entry.note);
 
   // Оговорка остаётся на той же строке, что и термин: рвать её на вторую строку значило бы
@@ -138,7 +158,8 @@ function fromJson(stored: string): IGlossaryParsing {
         term: candidate.term.trim(),
         renderings: clean(candidate.renderings.map(String)),
         approved: candidate.approved !== false,
-        note: cleanNote(candidate.note)
+        note: cleanNote(candidate.note),
+        referenceForm: cleanReference(candidate.referenceForm)
       });
     }
 
@@ -150,7 +171,13 @@ function fromJson(stored: string): IGlossaryParsing {
   }
 }
 
-function isEntry(candidate: unknown): candidate is { term: string; renderings: unknown[]; approved?: boolean; note?: unknown } {
+function isEntry(candidate: unknown): candidate is {
+  term: string;
+  renderings: unknown[];
+  approved?: boolean;
+  note?: unknown;
+  referenceForm?: unknown;
+} {
   if (!candidate || typeof candidate !== "object") {
     return false;
   }
@@ -171,6 +198,17 @@ function cleanNote(value: unknown): string | undefined {
   const note = value.replace(/[\r\n]+/g, " ").trim();
 
   return note.length === 0 ? undefined : note.slice(0, NOTE_LIMIT);
+}
+
+// Форма оригинала — одно имя в одну строку.
+function cleanReference(value: unknown): string | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+
+  const reference = value.split(/\s+/).filter(Boolean).join(" ");
+
+  return reference.length === 0 ? undefined : reference.slice(0, REFERENCE_LIMIT);
 }
 
 function clean(values: string[]): string[] {
@@ -207,4 +245,5 @@ function merge(entries: IGlossaryEntry[], entry: IGlossaryEntry): void {
 
   existing.renderings = clean([...existing.renderings, ...entry.renderings]);
   existing.note = existing.note ?? entry.note;
+  existing.referenceForm = existing.referenceForm ?? entry.referenceForm;
 }

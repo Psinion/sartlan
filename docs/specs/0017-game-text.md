@@ -144,8 +144,9 @@ SSE Edit (the Skyrim editor) as the person's reference design:
    Far Away translates through the API with no UI.
 2. **Table view**: GameText page, paging, drawer editing, single-entry translate, Rewrite, Run
    controls, review filter.
-3. **Polish**: the `entries` contract format, glossary entry carries the
-   Reference-Language form of a term (model-only, like the Note).
+3. **Polish**: the `entries` contract format and the Glossary's Reference Form are done; the
+   Batch Packer has respected group boundaries since slice 1; the entry-sized `length_ratio`/
+   `sentence_count` thresholds were dropped instead (see "Checks on an entry").
 
 ## Settled after review
 
