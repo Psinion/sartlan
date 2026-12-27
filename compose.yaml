@@ -24,8 +24,9 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       ASPNETCORE_URLS: http://+:5000
-      # GitVerse integration (docs/adr/0018): a read token in the .env next to this file,
-      # e.g. GITVERSE_TOKEN=<токен с правами Чтение на репозиторий>.
+      # GitVerse integration (docs/adr/0018): the watched repo and branch. The token is optional —
+      # the check and the fetch go through plain git, and only a private checkout needs a read
+      # token in the .env next to this file, e.g. GITVERSE_TOKEN=<токен с правами Чтение>.
       GITVERSE_REPO: ${GITVERSE_REPO:-psinion/sartlan}
       GITVERSE_BRANCH: ${GITVERSE_BRANCH:-main}
       GITVERSE_TOKEN: ${GITVERSE_TOKEN:-}

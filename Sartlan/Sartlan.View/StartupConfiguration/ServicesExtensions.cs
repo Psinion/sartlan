@@ -116,11 +116,11 @@ public static class ServicesExtensions
         var settings = new UpdateSettings(configuration);
 
         services.AddSingleton(settings);
-        services.AddSingleton<GitVerseClient>();
         services.AddSingleton<DockerDaemon>();
         services.AddSingleton<SelfUpdateService>();
 
         services.AddScoped<IGetUpdateStatusHandler, GetUpdateStatusHandler>();
+        services.AddScoped<ICheckUpdateHandler, CheckUpdateHandler>();
         services.AddScoped<IStartUpdateHandler, StartUpdateHandler>();
 
         return services;

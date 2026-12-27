@@ -81,6 +81,11 @@
     .running {
       color: #e6c07b;
     }
+
+    .checked-at {
+      opacity: 0.6;
+      font-size: 13px;
+    }
   }
 
   .last-run {

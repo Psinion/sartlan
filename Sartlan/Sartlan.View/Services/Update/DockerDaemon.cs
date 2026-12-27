@@ -8,8 +8,9 @@ using Sartlan.Application.Modules.Updates;
 namespace Sartlan.View.Services.Update;
 
 // A hand-rolled client for the Docker Engine HTTP API over its unix socket — no SDK, no package
-// (docs/adr/0018). It does exactly four things: look at this very container to learn where the
-// repository and the socket live on the host, list updater containers, run one, and read its log.
+// (docs/adr/0018). It does exactly this: look at this very container to learn where the
+// repository and the socket live on the host, list the service's one-shot containers, run one,
+// wait for it, read its log and throw it away.
 public sealed class DockerDaemon
 {
     private readonly UpdateSettings settings;
@@ -53,10 +54,11 @@ public sealed class DockerDaemon
         return dataMount is null ? null : UpdateHost.HostDirectoryOf(dataMount);
     }
 
-    // The newest updater container, running or finished: name, state and the tail of its log.
-    public async Task<UpdateRunDto?> DescribeLatestUpdater(CancellationToken cancellationToken)
+    // The newest run container of the given kind, running or finished: name, state and the tail
+    // of its log. Kind is an UpdateNamePrefix/CheckNamePrefix style prefix.
+    public async Task<UpdateRunDto?> DescribeLatestRun(string prefix, CancellationToken cancellationToken)
     {
-        var entries = await ListUpdaters(cancellationToken);
+        var entries = await ListRuns(prefix, cancellationToken);
         if (entries.Count == 0)
         {
             return null;
@@ -92,18 +94,29 @@ public sealed class DockerDaemon
             state,
             exitCode,
             startedAt,
-            UpdateHost.RedactCredentials(await TailLog(id, cancellationToken)));
+            UpdateHost.RedactCredentials(await ReadLog(id, 60, cancellationToken)));
     }
 
-    public async Task<string?> FindRunningUpdaterId(CancellationToken cancellationToken)
+    public async Task<string?> FindRunningId(string prefix, CancellationToken cancellationToken)
     {
-        var entries = await ListUpdaters(cancellationToken);
+        var entries = await ListRuns(prefix, cancellationToken);
         return entries.FirstOrDefault(e => ReadString(e.Element, "State") == "running").Id;
     }
 
-    // One-shot updater: the checkout mounted at the same absolute path it has on the host, so the
-    // compose run inside it resolves its relative bind mounts to the real host folders.
-    public async Task<string?> CreateUpdater(string name, IReadOnlyList<string> env, string repoDir, CancellationToken cancellationToken)
+    // Finished one-shots of this kind — check containers pile up by the second otherwise.
+    public async Task<List<string>> ListFinishedRunIds(string prefix, CancellationToken cancellationToken)
+    {
+        var entries = await ListRuns(prefix, cancellationToken);
+        return entries
+            .Where(e => ReadString(e.Element, "State") is not "running" and not "restarting")
+            .Select(e => e.Id)
+            .ToList();
+    }
+
+    // One-shot container of the updater image: the checkout mounted at the same absolute path it
+    // has on the host, so the compose run inside it resolves its relative bind mounts to the
+    // real host folders. Update and check modes differ only by name and environment.
+    public async Task<string?> CreateRun(string name, IReadOnlyList<string> env, string repoDir, CancellationToken cancellationToken)
     {
         var body = new
         {
@@ -130,35 +143,48 @@ public sealed class DockerDaemon
         return id is not null && await PostJson($"/containers/{id}/start", null, cancellationToken) is not null ? id : null;
     }
 
-    private async Task<List<(JsonElement Element, string Id, long Created)>> ListUpdaters(CancellationToken cancellationToken)
+    // Poll the container record until it stops; the exit code, or null when it never did inside
+    // the wait. The check run is seconds — a long wait means the fetch or the daemon is sick.
+    public async Task<int?> WaitExit(string id, TimeSpan wait, CancellationToken cancellationToken)
     {
-        // The name filter is a substring match — the shared prefix is what marks these containers.
-        var filters = Uri.EscapeDataString($"{{\"name\":[\"{settings.UpdateNamePrefix}\"]}}");
-
-        using var document = await GetJson($"/containers/json?all=true&filters={filters}", cancellationToken);
-        var result = new List<(JsonElement, string, long)>();
-        if (document?.RootElement.ValueKind != JsonValueKind.Array)
+        var until = DateTime.UtcNow + wait;
+        while (DateTime.UtcNow < until)
         {
-            return result;
-        }
-
-        foreach (var item in document.RootElement.EnumerateArray())
-        {
-            var id = ReadString(item, "Id");
-            if (id is not null)
+            using var inspect = await GetJson($"/containers/{id}/json", cancellationToken);
+            if (inspect?.RootElement.TryGetProperty("State", out var state) == true)
             {
-                result.Add((item, id, item.TryGetProperty("Created", out var created) ? created.GetInt64() : 0));
+                var status = ReadString(state, "Status");
+                if (status is "exited" or "dead")
+                {
+                    return state.TryGetProperty("ExitCode", out var code) && code.TryGetInt32(out var value)
+                        ? value
+                        : null;
+                }
             }
+
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
         }
 
-        return result;
+        return null;
     }
 
-    private async Task<string> TailLog(string id, CancellationToken cancellationToken)
+    // Throw a finished one-shot away; a leftover is not worth a failed call.
+    public async Task Remove(string id, CancellationToken cancellationToken)
     {
         try
         {
-            var response = await http.GetAsync($"/containers/{id}/logs?stdout=1&stderr=1&tail=60", cancellationToken);
+            using var response = await http.DeleteAsync($"/containers/{id}?v=0", cancellationToken);
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
+        {
+        }
+    }
+
+    public async Task<string> ReadLog(string id, int tailLines, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await http.GetAsync($"/containers/{id}/logs?stdout=1&stderr=1&tail={tailLines}", cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
                 return string.Empty;
@@ -183,6 +209,30 @@ public sealed class DockerDaemon
         {
             return string.Empty;
         }
+    }
+
+    private async Task<List<(JsonElement Element, string Id, long Created)>> ListRuns(string prefix, CancellationToken cancellationToken)
+    {
+        // The name filter is a substring match — the shared prefix is what marks these containers.
+        var filters = Uri.EscapeDataString($"{{\"name\":[\"{prefix}\"]}}");
+
+        using var document = await GetJson($"/containers/json?all=true&filters={filters}", cancellationToken);
+        var result = new List<(JsonElement, string, long)>();
+        if (document?.RootElement.ValueKind != JsonValueKind.Array)
+        {
+            return result;
+        }
+
+        foreach (var item in document.RootElement.EnumerateArray())
+        {
+            var id = ReadString(item, "Id");
+            if (id is not null)
+            {
+                result.Add((item, id, item.TryGetProperty("Created", out var created) ? created.GetInt64() : 0));
+            }
+        }
+
+        return result;
     }
 
     private async Task<JsonDocument?> GetJson(string path, CancellationToken cancellationToken)

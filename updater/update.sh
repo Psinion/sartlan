@@ -1,8 +1,11 @@
 #!/bin/sh
 # Pull the watched branch and rebuild the service around this very container (docs/adr/0018).
 # REPO_DIR is the checkout at its host path, so the compose run below resolves its relative
-# bind mounts against the real host folders.
+# bind mounts against the real host folders. MODE=check stops after the fetch and answers the
+# branch's newest commits as machine lines — no token, no API, the same git the update uses.
 set -eu
+
+MODE=${MODE:-update}
 
 echo "Sartlan updater: fetching $GIT_BRANCH from GitVerse"
 
@@ -12,6 +15,14 @@ cd "$REPO_DIR"
 if ! git fetch --quiet "$GIT_URL_PLAIN" "$GIT_BRANCH"; then
     echo "Anonymous fetch failed — retrying with the read token"
     git fetch --quiet "$GIT_URL_TOKEN" "$GIT_BRANCH"
+fi
+
+# The check touches nothing but the object store: the tip, then up to 30 newest commits, fields
+# separated by %x1f so no subject can forge a line. SelfUpdateService parses exactly these.
+if [ "$MODE" = "check" ]; then
+    echo "GV TIP $(git rev-parse FETCH_HEAD)"
+    git log --max-count=30 --format="GV C %H%x1f%an%x1f%aI%x1f%s" FETCH_HEAD
+    exit 0
 fi
 
 git reset --hard FETCH_HEAD

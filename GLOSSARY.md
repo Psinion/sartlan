@@ -198,5 +198,5 @@ The Model Parameter that caps how many tokens a server may generate for one answ
 _Avoid_: Context window, Response limit_
 
 **Service Update**:
-A deployed Sartlan build replaced by a newer one from GitVerse — read over the API, started by the person, carried out by a one-shot updater container, because a service cannot rebuild the image it runs from.
+A deployed Sartlan build replaced by a newer one from GitVerse — compared over git in a check container, started by the person, carried out by a one-shot updater container, because a service cannot rebuild the image it runs from.
 _Avoid_: Deploy (as the page action), Auto-update, Self-restart

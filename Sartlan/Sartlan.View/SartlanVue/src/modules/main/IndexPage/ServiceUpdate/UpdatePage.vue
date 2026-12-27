@@ -21,11 +21,12 @@
       v-if="status && !status.configured"
       class="notice"
     >
-      Интеграция не включена. Нужны токен GitVerse на чтение репозитория в
+      Интеграция не включена. Нужен примонтированный docker.sock и
+      <span class="mono">GITVERSE_REPO</span>
+      в
       <span class="mono">.env</span>
-      рядом с compose.yaml
-      (<span class="mono">GITVERSE_TOKEN=...</span>) и примонтированный docker.sock — оба уже в
-      compose.yaml; в dev-режиме обновления нет.
+      рядом с compose.yaml — всё это уже там; в dev-режиме обновлений нет. Для публичного
+      репозитория токены не нужны: и проверка, и обновление идут через git.
     </div>
 
     <template v-else-if="status">
@@ -65,7 +66,27 @@
       <div class="actions">
         <PsiButton
           v-if="!running"
-          :disabled="status.commitsBehind === 0"
+          :disabled="checking"
+          @click="runCheck"
+        >
+          {{ checking ? "Проверяю ветку…" : "Проверить" }}
+        </PsiButton>
+
+        <span
+          v-if="status.checkedAt"
+          class="checked-at"
+        >проверено {{ formatDate(status.checkedAt) }}</span>
+
+        <span
+          v-else-if="!checking"
+          class="checked-at"
+        >ветку ещё не проверяли</span>
+      </div>
+
+      <div class="actions">
+        <PsiButton
+          v-if="!running"
+          :disabled="status.commitsBehind === 0 || status.checkedAt === null"
           @click="onUpdateClick"
         >
           {{ confirmation ? "Подтвердить обновление" : "Обновить сервис" }}
@@ -129,8 +150,11 @@ const toaster = useToaster();
 
 const status = ref<IUpdateStatus | null>(null);
 const confirmation = ref(false);
+const checking = ref(false);
 // Коммит, на котором сервер стоял до запуска обновления: по его смене понимаем об успехе.
 let shaBeforeUpdate = "";
+// Автопроверка при загрузке страницы — одна на просмотр, неудачу не долбит.
+let autoChecked = false;
 
 let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -151,6 +175,37 @@ async function refresh(): Promise<void> {
   });
 
   keepPolling();
+  maybeAutoCheck();
+}
+
+// Открытая страница без результата проверки за ней не смотрит: гоняем check сами, один раз.
+function maybeAutoCheck(): void {
+  if (status.value?.configured
+    && status.value.checkedAt === null
+    && !running.value
+    && !checking.value
+    && !autoChecked) {
+    void runCheck();
+  }
+}
+
+async function runCheck(): Promise<void> {
+  if (checking.value) {
+    return;
+  }
+
+  autoChecked = true;
+  checking.value = true;
+
+  const checked = await UpdateService.checkUpdate();
+  checked.matchObjective({
+    success: (value) => {
+      status.value = value;
+    },
+    failure: error => toaster.error("Не удалось проверить обновления:", error.message)
+  });
+
+  checking.value = false;
 }
 
 // Poll only while an update run is going; a finished one is read once.
@@ -176,7 +231,11 @@ async function onUpdateClick(): Promise<void> {
 
   const started = await UpdateService.startUpdate();
   started.matchObjective({
-    success: () => void refresh(),
+    success: () => {
+      // Новый процесс после пересборки проверки ещё не делал — страница проверит заново.
+      autoChecked = false;
+      void refresh();
+    },
     failure: error => toaster.error("Не удалось запустить обновление:", error.message)
   });
 }

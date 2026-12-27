@@ -202,7 +202,8 @@ On the server (Ubuntu + Docker is the setup this is shaped for):
 
 ```bash
 git clone git@gitverse.ru:psinion/sartlan.git && cd sartlan
-echo 'GITVERSE_TOKEN=<read-only token for the repo>' >> .env
+# a public repo needs no token at all; only a private checkout adds one:
+# echo 'GITVERSE_TOKEN=<read-only token for the repo>' >> .env
 docker build -t sartlan-updater updater/
 GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
 ```
@@ -213,9 +214,10 @@ LAN only, there is no auth. The database lives in `./data` next to `compose.yaml
 rebuilds and restarts; a Translation Run that was going resumes after a restart.
 
 After this first run you do not need the server console again: the *Обновление* page compares the
-service with the branch on GitVerse and the button pulls, rebuilds and restarts the container
-through a one-shot updater container (docs/adr/0018). `GIT_SHA=` at deploy time is what stamps
-the build so that comparison works.
+service with the branch on GitVerse through plain git (a check container — no token needed for a
+public repo) and the button pulls, rebuilds and restarts the container through a one-shot updater
+container (docs/adr/0018). `GIT_SHA=` at deploy time is what stamps the build so that comparison
+works.
 
 For local development the old way still works: `npm run build` in
 `Sartlan/Sartlan.View/SartlanVue`, copy `dist/*` into `Sartlan/Sartlan.View/wwwroot`, then

@@ -8,9 +8,9 @@ using Sartlan.Application.Modules.Updates.Queries.Handlers;
 
 namespace Sartlan.View.Controllers;
 
-// Self-update from GitVerse (docs/adr/0018): read where the service stands, start an update run.
-// Only the button is exposed — the update itself happens in a one-shot container that outlives
-// this process.
+// Self-update from GitVerse (docs/adr/0018): read where the service stands, ask the branch what
+// it has on top, start an update run. Only the buttons are exposed — the reading and the
+// rebuilding itself happen in one-shot containers that outlive any single request.
 [Route("api/[controller]")]
 [ApiController]
 public class UpdateController : ControllerBase
@@ -30,6 +30,17 @@ public class UpdateController : ControllerBase
         var response = await handler.Handle(new GetUpdateStatusQuery(), HttpContext.RequestAborted);
 
         return Ok(response.Value);
+    }
+
+    // Runs the updater image in check mode and answers the refreshed status; seconds, not a build.
+    [HttpPost("check")]
+    public async Task<ActionResult<UpdateStatusDto>> Check()
+    {
+        var handler = handlerFactory.GetHandler<ICheckUpdateHandler>();
+
+        var response = await handler.Handle(new CheckUpdateCommand(), HttpContext.RequestAborted);
+
+        return response.IsSuccess ? Ok(response.Value) : BadRequest(response.Error);
     }
 
     [HttpPost]
