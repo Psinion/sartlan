@@ -174,7 +174,8 @@
 
               <p class="hint-regular">
                 Предложенный термин не действует, пока вы его не подтвердите; подтверждённый попадёт
-                в список выше. Решения сохраняются вместе с настройками.
+                в список выше. Решение по предложению сохраняется сразу, чтобы ни реимпорт текста,
+                ни перезагрузка страницы не вернули убранное и не забыли подтверждённое.
               </p>
             </div>
           </div>
@@ -372,6 +373,13 @@ function onBackButtonClick() {
 }
 
 async function onSaveSettings() {
+  await persistSettings();
+}
+
+// Writes the settings as they stand. Every answer to a proposal runs through it too: a decision that
+// lives only in this page's memory dies when the reader leaves for a text reimport or a reload, and
+// the next Propose pass brings an unremoved proposal back from the column as though it were new.
+async function persistSettings() {
   const project = selectedProject.value;
   if (!project) {
     return;
@@ -587,10 +595,10 @@ async function reloadSynopsis(projectId: number) {
   });
 }
 
-// Confirming a term moves it into the lines a person edits, where it can be corrected before saving.
-// The line carries the оговорка too: the note a scan earned is the whole reason to confirm the term,
-// and losing it at the moment of approval would throw the Extraction Pass away.
-function onApproveClick(entry: IGlossaryEntry) {
+// Confirming a term moves it into the lines a person edits, where it can be corrected later, and is
+// stored at once. The line carries the оговорка too: the note a scan earned is the whole reason to
+// confirm the term, and losing it at the moment of approval would throw the Extraction Pass away.
+async function onApproveClick(entry: IGlossaryEntry) {
   const line = glossaryEntryToLine(entry);
 
   glossary.value = glossary.value.trim().length > 0
@@ -598,6 +606,7 @@ function onApproveClick(entry: IGlossaryEntry) {
     : line;
 
   proposed.value = proposed.value.filter(candidate => candidate.term !== entry.term);
+  await persistSettings();
 }
 
 // A fresh run offers dozens of proposals at once. Approving them one click each is the toil this
@@ -613,17 +622,21 @@ function onApproveAllClick() {
 
   glossary.value = existing.length > 0 ? [existing, ...lines].join("\n") : lines.join("\n");
   proposed.value = [];
+  void persistSettings();
 }
 
-// Removing a proposal leaves the term to the model, as it was before it was suggested.
-function onDiscardClick(entry: IGlossaryEntry) {
+// Removing a proposal leaves the term to the model, as it was before it was suggested, and is stored
+// at once — otherwise the term simply comes back with the next pass.
+async function onDiscardClick(entry: IGlossaryEntry) {
   proposed.value = proposed.value.filter(candidate => candidate.term !== entry.term);
+  await persistSettings();
 }
 
 // Clears every unanswered proposal at once. The terms already in the lines above are untouched - only
 // what nobody has confirmed yet is let go, exactly as the individual Убрать does for one term.
 function onDiscardAllClick() {
   proposed.value = [];
+  void persistSettings();
 }
 </script>
 

@@ -87,7 +87,8 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
         try
         {
             await ScanLinksAsync(
-                client.Value!, provider, project, scannable, chainSources, candidates, project.Id, cancellationToken);
+                client.Value!, provider, project, scannable, chainSources, candidates, TermsOf(stored), project.Id,
+                cancellationToken);
 
             if (candidates.Count == 0)
             {
@@ -145,6 +146,9 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
     // ChainLinks are scanned in batches of Provider.GlossaryScanBatchSize, one model request per batch.
     // Only a term that stands whole-word somewhere in the Chain survives the scan: the model is asked
     // what it saw, not what exists, and a term it invented outside the source is dropped (ADR 0008).
+    // A term the Glossary already carries — approved or still an unanswered proposal — is never offered
+    // again: Find left it out on purpose, and a rediscovery by the scan would put the old row back in
+    // front of the person and grow its renderings one pass at a time.
     // The first non-empty Note a term earns is kept; a later scan never overwrites it.
     private async Task ScanLinksAsync(
         ILLMClient client,
@@ -153,6 +157,7 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
         IReadOnlyList<string> scannable,
         IReadOnlyList<string?> chainSources,
         List<GlossaryCandidate> candidates,
+        HashSet<string> storedTerms,
         long projectId,
         CancellationToken cancellationToken)
     {
@@ -208,6 +213,11 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
                         byTerm[term] = updated;
                     }
 
+                    continue;
+                }
+
+                if (storedTerms.Contains(term))
+                {
                     continue;
                 }
 
