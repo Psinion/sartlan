@@ -61,11 +61,13 @@ Rules that fall out of ADR 0017:
 ## Import and Export are the boundary
 
 Extraction from an engine, font patching and injection stay per-game scripts outside the service.
-Sartlan takes keyed text and gives keyed text back.
+Sartlan takes keyed text and gives keyed text back. The neutral shape is the `entries` contract —
+`docs/gametext-contract.md` states it for an extraction script, and the Game Text page shows it
+copyable under «Контракт».
 
 Import: `POST api/projects/{id}/gametext/import` — body `{ format, entries }`, where an entry is
-`{ externalId, speaker?, group?, sources: { lang: text } }`. The format adapter (`"faraway"` first, CSV
-next) normalizes order, reverses when declared, deduplicates and merges: an existing ExternalId
+`{ externalId, speaker?, group?, sources: { lang: text } }`. The format adapter (`"faraway"` first,
+the neutral `"entries"` contract next) normalizes order, reverses when declared, deduplicates and merges: an existing ExternalId
 keeps its Translation, Verdict and Status and only updates Sources, marking a changed Completed
 entry for review. `speaker` and `group` are optional advice from the adapter, never read as meaning.
 A new Project of kind GameText can be created from the same endpoint.
@@ -142,7 +144,7 @@ SSE Edit (the Skyrim editor) as the person's reference design:
    Far Away translates through the API with no UI.
 2. **Table view**: GameText page, paging, drawer editing, single-entry translate, Rewrite, Run
    controls, review filter.
-3. **Polish**: CSV adapter, scene-boundary packing, glossary entry carries the
+3. **Polish**: the `entries` contract format, glossary entry carries the
    Reference-Language form of a term (model-only, like the Note).
 
 ## Settled after review

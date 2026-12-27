@@ -322,3 +322,44 @@
 		}
 	}
 }
+
+// Формат выбирают там же, где грузят файл; контракт — образец для скрипта и агента.
+.format-select {
+	min-width: 120px;
+}
+
+.gt-contract {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 8px 0;
+	padding: 10px 12px;
+	border: 1px solid var(--border-color);
+	border-radius: 8px;
+	background: var(--background-header);
+
+	.contract-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.contract-rules {
+		margin: 0;
+		padding-left: 18px;
+	}
+
+	.contract-json {
+		margin: 0;
+		padding: 8px 10px;
+		border: 1px solid var(--border-color);
+		border-radius: 6px;
+		background: var(--background-elevated);
+		color: var(--text-primary);
+		font-size: 12px;
+		line-height: 1.4;
+		overflow-x: auto;
+		white-space: pre;
+	}
+}

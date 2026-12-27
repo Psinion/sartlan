@@ -127,12 +127,17 @@ export const useProjectsStore = defineStore("projects", () => {
     return await gametextService.getEntries(projectId, skip, take);
   }
 
-  async function importGametext(projectId: number, fileText: string, signal?: AbortSignal): Promise<OperationResult<IGametextImportResult>> {
-    return await gametextService.importEntries(projectId, fileText, "faraway", signal);
+  async function importGametext(
+    projectId: number,
+    fileText: string,
+    format = "faraway",
+    signal?: AbortSignal
+  ): Promise<OperationResult<IGametextImportResult>> {
+    return await gametextService.importEntries(projectId, fileText, format, signal);
   }
 
-  async function exportGametext(projectId: number): Promise<OperationResult<string>> {
-    return await gametextService.exportEntries(projectId);
+  async function exportGametext(projectId: number, format = "faraway"): Promise<OperationResult<string>> {
+    return await gametextService.exportEntries(projectId, format);
   }
 
   async function translateTextEntry(entryId: number, signal?: AbortSignal): Promise<OperationResult<ITextEntry[]>> {

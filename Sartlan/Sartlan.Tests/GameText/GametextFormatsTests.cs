@@ -66,4 +66,63 @@ public class GametextFormatsTests
 
         Assert.Empty(entries);
     }
+
+    // The neutral contract: reading order as written, `group` as the adapter names it, every
+    // language the extraction script could offer, and a Translation riding along when there is one.
+    private const string ContractFile = """
+        {
+          "entries": [
+            { "externalId": "ch1|1", "group": "chapter1", "speaker": "Gein",
+              "sources": { "en": "Second read.", "zh": "\u7b2c\u4e8c\u904d" }, "translation": "\u0412\u0442\u043e\u0440\u043e\u0435." },
+            { "externalId": "ch1|2", "sources": { "en": "First read.", "zh": "" } }
+          ]
+        }
+        """;
+
+    [Fact]
+    public void Reads_the_contract_file_in_its_own_order()
+    {
+        var entries = GametextFormats.Read(GametextFormats.Entries, ContractFile);
+
+        Assert.Equal(2, entries.Count);
+        Assert.Equal("ch1|1", entries[0].ExternalId);
+        Assert.Equal("chapter1", entries[0].GroupLabel);
+        Assert.Equal("Gein", entries[0].Speaker);
+        Assert.Equal("Second read.", entries[0].Sources["en"]);
+        Assert.Equal("第二遍", entries[0].Sources["zh"]);
+        Assert.Equal("Второе.", entries[0].Translation);
+    }
+
+    [Fact]
+    public void Writes_the_contract_file_back_in_the_same_order()
+    {
+        var entries = GametextFormats.Read(GametextFormats.Entries, ContractFile);
+
+        entries[1].Translation = "Первое прочитанное.";
+
+        var written = GametextFormats.Write(GametextFormats.Entries, entries);
+        var again = GametextFormats.Read(GametextFormats.Entries, written);
+
+        Assert.Equal(2, again.Count);
+        Assert.Equal("ch1|1", again[0].ExternalId);
+        Assert.Equal("Первое прочитанное.", again[1].Translation);
+        Assert.Equal("First read.", again[1].Sources["en"]);
+        // The blank zh was left out on the way in, so it never comes back.
+        Assert.False(again[1].Sources.ContainsKey("zh"));
+    }
+
+    [Fact]
+    public void Leaves_contract_lines_without_id_or_any_source_text_out()
+    {
+        var entries = GametextFormats.Read(GametextFormats.Entries, """
+            {
+              "entries": [
+                { "externalId": "", "sources": { "en": "No id." } },
+                { "externalId": "ch1|3", "sources": { "en": "", "zh": "  " } }
+              ]
+            }
+            """);
+
+        Assert.Empty(entries);
+    }
 }

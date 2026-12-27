@@ -11,15 +11,25 @@ public static class GametextFormats
 {
     public const string Faraway = "faraway";
 
+    // The neutral contract every extraction script can aim at: the entry as the service itself
+    // stores it, in reading order, no game shape around it. `group` and `speaker` are labels,
+    // `sources` is { language: text }, and a Translation may ride along on the way in.
+    public const string Entries = "entries";
+
     // Far Away's chunks: a JSON array of { id, speaker, src, ru }. The id is
     // "bundle|CAB|<number>|storyText", and within a file the numbers ascend against the game's
     // reading direction — the story is read bottom up — so reading order is the reversed file.
     private const string StoryText = "storyText";
 
-    public static bool Supports(string? format) => format == Faraway;
+    public static bool Supports(string? format) => format is Faraway or Entries;
 
     public static List<GametextEntryDto> Read(string? format, string fileJson)
     {
+        if (format == Entries)
+        {
+            return ReadEntries(fileJson);
+        }
+
         if (format != Faraway)
         {
             throw new ArgumentException($"Unknown Game Text format '{format}'", nameof(format));
@@ -56,6 +66,11 @@ public static class GametextFormats
     // The faraway file rebuilt from entries, back in the game's own file order.
     public static string Write(string? format, IReadOnlyList<GametextEntryDto> entries)
     {
+        if (format == Entries)
+        {
+            return WriteEntries(entries);
+        }
+
         if (format != Faraway)
         {
             throw new ArgumentException($"Unknown Game Text format '{format}'", nameof(format));
@@ -90,6 +105,56 @@ public static class GametextFormats
             : null;
     }
 
+    // The contract file: { "entries": [...] } in reading order, kept as written — the service
+    // never reverses or sorts this format. A line without an id or without any source text is out.
+    private static List<GametextEntryDto> ReadEntries(string fileJson)
+    {
+        var file = JsonSerializer.Deserialize<EntriesFile>(fileJson, JsonOptions) ?? new EntriesFile();
+        var entries = new List<GametextEntryDto>();
+
+        foreach (var row in file.Entries ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(row.ExternalId))
+            {
+                continue;
+            }
+
+            var sources = (row.Sources ?? [])
+                .Where(pair => !string.IsNullOrWhiteSpace(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value))
+                .ToDictionary(pair => pair.Key, pair => pair.Value);
+
+            if (sources.Count == 0)
+            {
+                continue;
+            }
+
+            entries.Add(new GametextEntryDto
+            {
+                ExternalId = row.ExternalId,
+                GroupLabel = string.IsNullOrWhiteSpace(row.Group) ? null : row.Group,
+                Speaker = string.IsNullOrWhiteSpace(row.Speaker) ? null : row.Speaker,
+                Sources = sources,
+                Translation = string.IsNullOrWhiteSpace(row.Translation) ? null : row.Translation
+            });
+        }
+
+        return entries;
+    }
+
+    private static string WriteEntries(IReadOnlyList<GametextEntryDto> entries) => JsonSerializer.Serialize(
+        new EntriesFile
+        {
+            Entries = entries.Select(entry => new EntriesRow
+            {
+                ExternalId = entry.ExternalId,
+                Group = entry.GroupLabel,
+                Speaker = entry.Speaker,
+                Sources = entry.Sources,
+                Translation = entry.Translation
+            }).ToList()
+        },
+        JsonOptions);
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -110,5 +175,29 @@ public static class GametextFormats
 
         [JsonPropertyName("ru")]
         public string? Ru { get; set; }
+    }
+
+    private sealed class EntriesFile
+    {
+        [JsonPropertyName("entries")]
+        public List<EntriesRow>? Entries { get; set; }
+    }
+
+    private sealed class EntriesRow
+    {
+        [JsonPropertyName("externalId")]
+        public string? ExternalId { get; set; }
+
+        [JsonPropertyName("group")]
+        public string? Group { get; set; }
+
+        [JsonPropertyName("speaker")]
+        public string? Speaker { get; set; }
+
+        [JsonPropertyName("sources")]
+        public Dictionary<string, string>? Sources { get; set; }
+
+        [JsonPropertyName("translation")]
+        public string? Translation { get; set; }
     }
 }

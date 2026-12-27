@@ -15,6 +15,23 @@
       </div>
 
       <div class="gt-actions">
+        <!-- Формат общий для импорта и экспорта: faraway — файл игры, entries — наш контракт. -->
+        <PsiSelect
+          label=""
+          class="format-select"
+          :model-value="format"
+          :options="formatOptions"
+          @update:model-value="onFormatChange"
+        />
+
+        <PsiButton
+          variant="secondary"
+          size="small"
+          @click="contractOpen = !contractOpen"
+        >
+          Контракт
+        </PsiButton>
+
         <PsiButton
           variant="secondary"
           size="small"
@@ -62,6 +79,38 @@
           @change="onFileChosen"
         />
       </div>
+    </div>
+
+    <!-- Контракт открыт глазами: файл составляет скрипт или агент, и ему нужен образец. -->
+    <div
+      v-if="contractOpen"
+      class="gt-contract"
+    >
+      <div class="contract-head">
+        <span class="hint-bold">Формат «Контракт» — строки как их хранит сервис</span>
+
+        <PsiButton
+          variant="secondary"
+          size="small"
+          @click="copyContract"
+        >
+          Копировать
+        </PsiButton>
+      </div>
+
+      <ul class="contract-rules hint-regular">
+        <li>строки идут в порядке чтения — сервис их не переставляет;</li>
+        <li><code>externalId</code> — ключ строки в игре, обязателен и уникален в файле;</li>
+        <li><code>sources</code> — тексты строки по языкам, хотя бы один непустой;</li>
+        <li><code>group</code> и <code>speaker</code> — метки сцены и говорящего, сервис их не трактует;</li>
+        <li><code>translation</code> — уже готовый перевод, если он есть.</li>
+      </ul>
+
+      <pre class="contract-json">{{ CONTRACT_EXAMPLE }}</pre>
+
+      <p class="hint-regular">
+        Импорт — кнопка «Импорт» с этим файлом; экспорт возвращает ту же форму с переводом каждой строки.
+      </p>
     </div>
 
     <!-- Run принадлежит серверу: страница только смотрит за ним и говорит, что он нашёл. -->
@@ -344,6 +393,50 @@ const importing = ref(false);
 
 const fileInput = ref<HTMLInputElement | null>(null);
 
+// Формат файла игры: faraway — выгрузка Far Away, entries — нейтральный контракт, который
+// составляет скрипт-экстрактор под любую игру.
+const format = ref<string>("faraway");
+const contractOpen = ref(false);
+
+const formatOptions = [{
+  id: "faraway",
+  label: "Far Away"
+}, {
+  id: "entries",
+  label: "Контракт"
+}];
+
+const CONTRACT_EXAMPLE = `{
+  "entries": [
+    {
+      "externalId": "ch1|0001",
+      "group": "chapter1",
+      "speaker": "Gein",
+      "sources": {
+        "en": "This password is too strange and hard to remember.",
+        "zh": "这个密码太奇怪了，很难记住。"
+      },
+      "translation": "Пароль слишком странный — не запомнить."
+    }
+  ]
+}`;
+
+function onFormatChange(value: string | number | undefined): void {
+  if (value !== undefined) {
+    format.value = String(value);
+  }
+}
+
+async function copyContract(): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(CONTRACT_EXAMPLE);
+    toaster.success("Контракт скопирован — вставьте его в задание агенту.");
+  }
+  catch {
+    toaster.error("Браузер не дал скопировать.");
+  }
+}
+
 const groupFilter = ref<string>("");
 const search = ref("");
 const reviewOnly = ref(false);
@@ -501,7 +594,7 @@ function onPageSelect(newPage: number) {
   void loadEntries();
 }
 
-// Импорт: файл игры уходит на бэкенд как есть, целиком; формат пока один.
+// Импорт: файл игры уходит на бэкенд как есть, целиком; формат выбирается рядом.
 async function onFileChosen(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -513,7 +606,7 @@ async function onFileChosen(event: Event) {
   const text = await file.text();
   const projectId = currentProjectId.value!;
 
-  (await projectsStore.importGametext(projectId, text)).matchObjective({
+  (await projectsStore.importGametext(projectId, text, format.value)).matchObjective({
     success: (result) => {
       toastImport(result);
       page.value = 1;
@@ -537,7 +630,7 @@ async function onExportClick() {
   const projectId = currentProjectId.value;
   if (!projectId) return;
 
-  (await projectsStore.exportGametext(projectId)).matchObjective({
+  (await projectsStore.exportGametext(projectId, format.value)).matchObjective({
     success: fileName => toaster.success(`Файл сохранён: ${fileName}`),
     failure: error => toaster.error("Не удалось выгрузить файл:", error.message)
   });
