@@ -17,6 +17,14 @@
         label="Название"
         :max-length="64"
       />
+
+      <!-- Тип выбирается один раз: цепочка прозы и таблица игровых реплик не смешиваются в одном
+           проекте и не превращаются друг в друга. -->
+      <PsiSelect
+        v-model="projectKind"
+        label="Материал"
+        :options="kindOptions"
+      />
     </div>
   </PsiDialog>
 </template>
@@ -25,6 +33,8 @@
 import PsiDialog from "@/shared/PsiUI/components/PsiDialog/PsiDialog.vue";
 import { ref } from "vue";
 import PsiInput from "@/shared/PsiUI/components/PsiInput/PsiInput.vue";
+import PsiSelect from "@/shared/PsiUI/components/PsiSelect/PsiSelect.vue";
+import { ProjectKind } from "@/shared/types";
 
 defineProps({
   visible: {
@@ -35,17 +45,24 @@ defineProps({
 
 const emit = defineEmits({
   "update:visible": (value: boolean) => true,
-  "confirm": (title: string) => true
+  "confirm": (title: string, kind: ProjectKind) => true
 });
 
 const projectTitle = ref("");
+const projectKind = ref<ProjectKind>(ProjectKind.Prose);
+
+const kindOptions = [
+  { id: ProjectKind.Prose, label: "Сплошной текст (книга)" },
+  { id: ProjectKind.GameText, label: "Игровые реплики (таблица строк)" }
+];
 
 function onOpen() {
   projectTitle.value = "";
+  projectKind.value = ProjectKind.Prose;
 }
 
 const onConfirm = () => {
-  emit("confirm", projectTitle.value);
+  emit("confirm", projectTitle.value, projectKind.value);
   emit("update:visible", false);
 };
 </script>

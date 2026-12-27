@@ -4,6 +4,9 @@ export interface IProjectBase {
 }
 
 export interface IProject extends IProjectBase {
+  // What the Project carries: a Chain of prose links or a table of game lines. Chosen at creation,
+  // never changed afterwards.
+  kind: ProjectKind;
   systemPrompt: string;
   glossary: string;
   // The Translation Checks this Project switches off, by their code.
@@ -19,6 +22,20 @@ export interface IProject extends IProjectBase {
 }
 
 export enum ChainLinkStatus
+{
+  Pending = 0,
+  Translating = 1,
+  Completed = 2
+}
+
+// What kind of material a Project translates. The two never mix inside one Project (ADR 0017).
+export enum ProjectKind
+{
+  Prose = 0,
+  GameText = 1
+}
+
+export enum TextEntryStatus
 {
   Pending = 0,
   Translating = 1,
@@ -108,4 +125,48 @@ export interface IProjectChainLink {
 
   // VM fields
   isLoading: boolean;
+}
+
+// One line of a Game Text Project, as the table view sees it (ADR 0017).
+export interface ITextEntry {
+  id: number;
+  projectId: number;
+  // The game's own key; Export writes back by it.
+  externalId: string;
+  // Adapter-supplied labels; null when the format had nothing to say.
+  groupLabel: string | null;
+  speaker: string | null;
+  orderIndex: number;
+  // The source texts by language, as a plain map.
+  sources: Record<string, string>;
+  translation: string | null;
+  status: TextEntryStatus;
+  duration: number | null;
+  verdict: ITranslationFinding[];
+  isReviewed: boolean;
+  reattempted: boolean;
+  // Set when this entry repeats another's Source Text and was filled from it; a hand edit clears it.
+  duplicateOfId: number | null;
+  createdAt: Date;
+  updatedAt: Date | null;
+
+  // VM fields
+  isLoading: boolean;
+}
+
+// One page of a Game Text table, with the whole count for paging.
+export interface ITextEntryPage {
+  items: ITextEntry[];
+  total: number;
+}
+
+// What one Game Text import did to the Project's table.
+export interface IGametextImportResult {
+  added: number;
+  updated: number;
+  // Entries collapsed onto another entry's Source Text; they wait for the representative's fill.
+  duplicates: number;
+  // Completed entries whose Source Text changed at re-extract: their Translation now stands over
+  // different words and should be looked at again.
+  stale: number;
 }

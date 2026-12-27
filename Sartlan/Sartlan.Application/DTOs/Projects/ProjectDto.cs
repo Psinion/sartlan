@@ -1,9 +1,15 @@
+using Sartlan.Domain.Enums;
+
 namespace Sartlan.Application.DTOs.Projects;
 
 public partial class ProjectDto
 {
     public long Id { get; set; }
     public string Title { get; set; } = "";
+
+    // What the Project carries: a Chain of prose links or a table of game lines. Chosen at creation,
+    // never changed afterwards — the two kinds of material never mix inside one Project.
+    public ProjectKind Kind { get; set; }
     public string? SystemPrompt { get; set; }
     public string? Glossary { get; set; }
 

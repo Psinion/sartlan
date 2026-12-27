@@ -13,6 +13,7 @@ public static class ProjectsMappings
         {
             Id = entity.Id,
             Title = entity.Title,
+            Kind = entity.Kind,
             SystemPrompt = entity.SystemPrompt,
             Glossary = entity.Glossary,
             SwitchedOffChecks = SwitchedOffChecks.Read(entity.SwitchedOffChecks).ToList(),

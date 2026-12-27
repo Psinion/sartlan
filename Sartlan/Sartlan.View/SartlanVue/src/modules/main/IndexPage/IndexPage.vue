@@ -15,7 +15,15 @@
     >
       <h3>{{ selectedProject.title }}</h3>
 
-      <TranslateChain class="translate-chain" />
+      <!-- Игровые реплики — таблица строк, а не цепочка: материал выбирается при создании проекта. -->
+      <GameTextPage
+        v-if="selectedProject.kind === ProjectKind.GameText"
+        class="translate-chain"
+      />
+      <TranslateChain
+        v-else
+        class="translate-chain"
+      />
     </div>
   </MenuLayout>
 </template>
@@ -25,9 +33,10 @@ import { computed } from "vue";
 import MenuLayout from "@/layouts/MenuLayout/MenuLayout.vue";
 import MainMenu from "@/shared/components/MainMenu/MainMenu.vue";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
-import { type IProject } from "@/shared/types";
+import { type IProject, ProjectKind } from "@/shared/types";
 import ProjectSettings from "@/modules/main/IndexPage/ProjectSettings/ProjectSettings.vue";
 import TranslateChain from "@/modules/main/IndexPage/TranslateChain/TranslateChain.vue";
+import GameTextPage from "@/modules/main/IndexPage/GameText/GameTextPage.vue";
 import TranslationeseRegistry from "@/modules/main/IndexPage/TranslationeseRegistry/TranslationeseRegistry.vue";
 
 const projectsStore = useProjectsStore();

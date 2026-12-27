@@ -1,0 +1,324 @@
+.game-text {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	height: 100%;
+	background: var(--background-body);
+	border-radius: var(--radius-lg);
+	overflow: hidden;
+}
+
+.gt-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 16px 20px;
+	background: var(--background-header);
+	border-bottom: 1px solid var(--border-color);
+}
+
+.gt-title {
+	display: flex;
+	gap: 12px;
+	align-items: baseline;
+	font-weight: 500;
+	font-size: 16px;
+	color: var(--text-primary);
+
+	.gt-stats {
+		font-size: 12px;
+		color: var(--text-secondary);
+		font-weight: normal;
+	}
+}
+
+.gt-actions {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+}
+
+// Файл выбирает кнопка «Импорт», само поле никто не видит.
+.file-input {
+	display: none;
+}
+
+.run-status {
+	color: var(--text-secondary);
+}
+
+.gt-filters {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	padding: 0 20px;
+}
+
+.gt-scroll {
+	overflow: auto;
+	background: var(--background-body);
+	border-bottom: 1px solid var(--border-color);
+
+	&::-webkit-scrollbar {
+		width: 12px;
+		height: 12px;
+	}
+
+	&::-webkit-scrollbar-track {
+		background: var(--scrollbar-track);
+	}
+
+	&::-webkit-scrollbar-thumb {
+		background: var(--scrollbar-thumb);
+		border-radius: var(--radius-sm);
+
+		&:hover {
+			background: var(--scrollbar-thumb-hover);
+		}
+	}
+}
+
+.gt-table {
+	width: 100%;
+	border-collapse: collapse;
+	table-layout: fixed;
+
+	th,
+	td {
+		padding: 8px 12px;
+		text-align: left;
+		vertical-align: top;
+		font-size: 13px;
+		color: var(--text-primary);
+		border-bottom: 1px solid var(--border-color);
+	}
+
+	th {
+		position: sticky;
+		top: 0;
+		background: var(--background-header);
+		font-size: 12px;
+		color: var(--text-secondary);
+	}
+
+	.col-num {
+		width: 56px;
+	}
+
+	.col-ext {
+		width: 160px;
+		word-break: break-all;
+	}
+
+	.col-speaker {
+		width: 120px;
+	}
+
+	.col-status {
+		width: 96px;
+	}
+
+	tbody tr {
+		cursor: pointer;
+		transition: background var(--default-transition);
+
+		&:hover {
+			background: var(--background-elevated);
+		}
+
+		&.selected {
+			background: var(--background-elevated);
+			box-shadow: inset 3px 0 0 var(--primary);
+		}
+
+		&.duplicate td {
+			color: var(--text-secondary);
+		}
+
+		&.loading {
+			cursor: default;
+			opacity: 0.7;
+		}
+	}
+
+	.cell-src,
+	.cell-tr {
+		word-break: break-word;
+	}
+
+	.cell-tr {
+		color: var(--text-primary);
+	}
+
+	.col-status {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+}
+
+.duration {
+	color: var(--text-secondary);
+}
+
+.status-badge {
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 12px;
+
+	&.done {
+		background: var(--success);
+		color: white;
+		box-shadow: var(--success-glow);
+	}
+
+	&.review {
+		background: var(--critical);
+		color: white;
+		font-weight: 700;
+	}
+
+	&.pending {
+		border: 2px solid var(--warning);
+		background: transparent;
+	}
+}
+
+.spinner {
+	width: 14px;
+	height: 14px;
+	border: 2px solid var(--border-color);
+	border-top-color: var(--primary);
+	border-radius: 50%;
+	animation: gt-spin 0.8s linear infinite;
+}
+
+@keyframes gt-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.empty-state {
+	padding: 32px 20px;
+	color: var(--text-secondary);
+	font-size: 13px;
+}
+
+.entry-editor {
+	margin: 0 20px 16px;
+	padding: 16px;
+	background: var(--background-elevated);
+	border: 1px solid var(--border-color);
+	border-radius: var(--radius-md);
+}
+
+.editor-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 12px;
+
+	h4 {
+		display: flex;
+		gap: 8px;
+		align-items: baseline;
+		color: var(--text-primary);
+	}
+
+	.actions {
+		display: flex;
+		gap: 8px;
+	}
+}
+
+.fields {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.source-fields {
+	display: flex;
+	gap: 12px;
+
+	> * {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
+.reattempted {
+	margin-top: 8px;
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--warning);
+}
+
+.verdict {
+	margin-top: 12px;
+	padding: 10px 12px;
+	border-radius: 8px;
+	border: 1px solid var(--critical);
+
+	&.dismissed {
+		border-color: var(--secondary);
+		opacity: 0.7;
+	}
+
+	.verdict-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		margin-bottom: 8px;
+	}
+
+	.verdict-findings {
+		margin: 0;
+		padding-left: 18px;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		font-size: 13px;
+		line-height: 1.4;
+
+		.violation {
+			color: var(--critical);
+		}
+
+		.warning {
+			color: var(--warning);
+		}
+
+		// Куски перевода, на которые указывает находка. Клик по ним ставит курсор на это место.
+		.finding-excerpts {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 6px;
+			margin-top: 4px;
+
+			.excerpt {
+				max-width: 100%;
+				padding: 2px 6px;
+				border: 1px solid var(--border-color);
+				border-radius: 6px;
+				background: var(--background-header);
+				color: var(--text-secondary);
+				font-size: 12px;
+				line-height: 1.35;
+				text-align: left;
+				cursor: pointer;
+
+				&:hover {
+					border-color: var(--secondary);
+					color: var(--text-primary);
+				}
+			}
+		}
+	}
+}

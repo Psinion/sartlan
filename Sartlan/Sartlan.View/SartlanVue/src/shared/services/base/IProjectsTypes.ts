@@ -1,5 +1,9 @@
+import type { ProjectKind } from "@/shared/types/projects.ts";
+
 export interface IProjectCreateRequest {
   title: string;
+  // Chosen at creation and never changed: a Chain of prose links or a table of game lines.
+  kind: ProjectKind;
 }
 
 export interface IProjectUpdateRequest {

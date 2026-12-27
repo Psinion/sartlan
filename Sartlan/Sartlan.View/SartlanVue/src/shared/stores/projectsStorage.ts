@@ -1,4 +1,4 @@
-import { type IGlossaryScanProgress, type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult, type ISynopsisProgress, type ITranslationRun } from "../types";
+import { type IGametextImportResult, type IGlossaryScanProgress, type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult, type ISynopsisProgress, type ITextEntry, type ITextEntryPage, type ITranslationRun } from "../types";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { type OperationResult } from "../PsiUI/utils/operationResults";
@@ -6,10 +6,13 @@ import ProjectsServiceInstance from "@/shared/services/ProjectsService.ts";
 import type { IProjectCreateRequest, IProjectUpdateRequest } from "@/shared/services/base";
 import ChainLinksServiceInstance from "@/shared/services/ChainLinksService.ts";
 import type { IChainLinkCreateRequest, IChainLinkRewriteRequest, IChainLinkUpdateRequest } from "@/shared/services/base/IChainLinksTypes.ts";
+import type { ITextEntryUpdateRequest } from "@/shared/services/base/IGametextTypes.ts";
+import GametextServiceInstance from "@/shared/services/GametextService.ts";
 
 export const useProjectsStore = defineStore("projects", () => {
   const projectsService = ProjectsServiceInstance;
   const chainLinksService = ChainLinksServiceInstance;
+  const gametextService = GametextServiceInstance;
 
   const projectsList = ref<IProjectBase[]>([]);
   const selectedProject = ref<IProject>();
@@ -118,6 +121,28 @@ export const useProjectsStore = defineStore("projects", () => {
     return await chainLinksService.restoreVerdict(chainLinkId);
   }
 
+  // Game Text: the table arrives and leaves as files, one line is edited or translated on its own,
+  // and the Run that fills the table is the same server-side Run the Chain uses.
+  async function getGametextEntries(projectId: number, skip: number, take: number): Promise<OperationResult<ITextEntryPage>> {
+    return await gametextService.getEntries(projectId, skip, take);
+  }
+
+  async function importGametext(projectId: number, fileText: string, signal?: AbortSignal): Promise<OperationResult<IGametextImportResult>> {
+    return await gametextService.importEntries(projectId, fileText, "faraway", signal);
+  }
+
+  async function exportGametext(projectId: number): Promise<OperationResult<string>> {
+    return await gametextService.exportEntries(projectId);
+  }
+
+  async function translateTextEntry(entryId: number, signal?: AbortSignal): Promise<OperationResult<ITextEntry[]>> {
+    return await gametextService.translateEntry(entryId, signal);
+  }
+
+  async function updateTextEntry(entryId: number, params: ITextEntryUpdateRequest): Promise<OperationResult<ITextEntry>> {
+    return await gametextService.updateEntry(entryId, params);
+  }
+
   return {
     projectsList,
     selectedProject,
@@ -145,6 +170,12 @@ export const useProjectsStore = defineStore("projects", () => {
     translateChainLink,
     rewriteChainLink,
     dismissVerdict,
-    restoreVerdict
+    restoreVerdict,
+
+    getGametextEntries,
+    importGametext,
+    exportGametext,
+    translateTextEntry,
+    updateTextEntry
   };
 });

@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Sartlan.Application.Data;
 using Sartlan.Application.DTOs.Projects;
 using Sartlan.Application.OperationResults;
+using Sartlan.Domain.Enums;
 
 namespace Sartlan.Application.Modules.Projects.Commands;
 
@@ -11,6 +12,10 @@ public record CreateProjectCommand : ICommand<OperationResult<ProjectDto>>
     [Required]
     [StringLength(64)] 
     public string Title { get; init; } = "";
+
+    // Chosen once, at creation: what kind of material the Project will carry. The Update command
+    // never touches it — a Chain never becomes a table of game lines.
+    public ProjectKind Kind { get; init; } = ProjectKind.Prose;
 }
 
 public record UpdateProjectCommand : ICommand<OperationResult<ProjectDto>>
