@@ -1,0 +1,134 @@
+# Game Text — design spec (ADR 0017)
+
+A second kind of Project whose material is a keyed table of lines rather than a prose Chain.
+Everything a line needs to survive a round trip into the game and back: its id, its speaker, its
+source texts, its translation, its verdict. This spec is the contract; the slices at the end say
+what gets built in what order.
+
+## Terms (see GLOSSARY.md)
+
+Game Text, Text Entry, Entry Batch, Speaker, Source Language, Reference Language, Reference Text.
+
+## Shape of the data
+
+`Project` gains:
+
+- `Kind` — `ProjectKind { Prose = 0, GameText = 1 }`, as an int over the wire (+ TS mirror).
+  A Prose project keeps Chain/ChainLinks untouched; a GameText project has TextEntries and no Chain.
+- `SourceLanguage` — code of the language being translated from (`"en"`). Default `"en"`.
+  The Glossary, the deduplication and every Translation Check read only this text.
+- `ReferenceLanguage` — optional code of the original language (`"zh"`). Null means no reference.
+
+`TextEntry` (new entity, one per game line):
+
+| field | meaning |
+| --- | --- |
+| `ProjectId`, `OrderIndex` | position in the game's reading order, fixed at import |
+| `ExternalId` | the game's own key (`bundle\|CAB\|4036\|storyText`), unique per Project |
+| `Speaker` | display name of the voice, may be empty |
+| `Sources` | JSON object `{ "en": "…", "zh": "…" }`; the `SourceLanguage` key must exist and is what everything else reads |
+| `Translation` | the Russian line, empty until translated |
+| `Status` | `TextEntryStatus { Pending = 0, Translating = 1, Completed = 2 }` |
+| `Verdict` | Translation Verdict JSON, same as a ChainLink's |
+| `Reattempted`, `Duration`, `DraftTranslation` | same meanings as on a ChainLink |
+| `DuplicateOf` | entry id whose Source Text this one repeats; null for the representative |
+
+Rules that fall out of ADR 0017:
+
+- The Source Text of an entry is **never hand-edited** — it is the game's text and inject matches
+  on it. A hand edit is legal on the Translation and the Speaker only. Re-extracting the game and
+  re-importing replaces Sources and flags a mismatched Completed entry as needing review, the way
+  `stale` works in far-away-ru.
+- **Dedup at import**: entries whose normalized `Sources[SourceLanguage]` is equal form a group;
+  the first in reading order is the representative, the rest carry `DuplicateOf` and translate
+  nowhere. Export re-fills them from the representative, so a repeated line reads identically all
+  over the game (≈20% of Far Away). A duplicate whose Reference Text differs from its
+  representative's is *not* collapsed — same English over different Chinese may mean different
+  things; it gets its own row.
+- **Order at import, once**: an adapter declares whether its file order is reading order;
+  far-away chunks are reversed (`storyText` ids ascend against the reading direction). Scene
+  boundaries come from a change of the `bundle|CAB` part of the ExternalId and are kept so batches
+  never mix two scenes when it can be avoided.
+
+## Import and Export are the boundary
+
+Extraction from an engine, font patching and injection stay per-game scripts outside the service.
+Sartlan takes keyed text and gives keyed text back.
+
+Import: `POST api/projects/{id}/gametext/import` — body `{ format, entries }`, where an entry is
+`{ externalId, speaker?, sources: { lang: text } }`. The format adapter (`"faraway"` first, CSV
+next) normalizes order, reverses when declared, deduplicates and merges: an existing ExternalId
+keeps its Translation, Verdict and Status and only updates Sources, marking a changed Completed
+entry for review. A new Project of kind GameText can be created from the same endpoint.
+
+Export: `GET api/projects/{id}/gametext/export?format=faraway` — answers the same shape as the
+import file with `ru` filled, duplicates re-filled, and never inventing order. Fail-closed like
+the pcmxiao lesson: pre-check the whole file first (every ExternalId known, no duplicates, every
+requested entry translatable), and a failing pre-check writes nothing. Entries whose Translation
+equals their Source Text or is empty are reported as *candidates*, not failures — matching against
+the source is a signal, not a verdict.
+
+## The batch and the Run
+
+`TranslationRun` keeps its shape (one active Run per Project, resumes after restart, no locks).
+For a GameText project the worker takes the next Pending entries in OrderIndex order, skipping
+duplicates, and packs them into one request of at most `BatchChars = 1500` source characters and
+at most 40 entries — one Entry Batch. Context for the batch is the previous batch's Translations
+(whole prior scene lines, trimmed by the same `ContextTailBudgetChars`).
+
+Request contract (one system message as usual + user message):
+
+```
+<l n="1" who="Gein">This password is too strange and hard to remember.</l>
+<l n="2" who="Woman">What's the point of saying the password after you enter the house?!</l>
+```
+
+with `<source_original lang="zh">` blocks for the same numbers when the project has a Reference
+Language, and the standing rule: translate the numbered lines; answer the same tags in the same
+order, one line each; the Reference Text is for names and meaning, not for translating from.
+
+Answer parsing: exact `n`-tag match. Counts disagree, a tag is missing or duplicated, or a tag body
+is empty ⇒ the **whole batch fails closed** — nothing is stored, the batch is retried like a failed
+link Attempt (`Attempts = 3`), and the reason goes to the Run's `LastError`. The Repair Pass runs
+over the batch as one subject when the failure is repairable; structural mismatch is not.
+
+Per-entry after a good batch: checks run against `Sources[SourceLanguage]` (see below), Verdicts
+stored per entry, `DraftTranslation` semantics unchanged. A batch of ~30 lines is one Model Draft
+event per entry.
+
+## Checks on an entry
+
+`empty_output`, `truncated`, `context_echo`, `not_translated`, `glossary_coverage` and
+`translationese` apply unchanged. `length_ratio` and `sentence_count` need entry-sized thresholds
+(a 41-character line is not a paragraph) — first run tunes them by hand over Far Away verdicts.
+`not_translated` compares against the Source Language text only. The Glossary block reaches the
+prompt through the same `GlossaryFilter` path, matched against the batch's Source Texts; the
+Glossary Proposal machinery works on GameText sources too (Candidate Terms over entries).
+
+## The table view (slice 2)
+
+A Project of kind GameText opens `GameText/` instead of `TranslateChain/`: a paged table (page =
+one source file's worth, 500 rows) — columns `#`, Speaker, Source, Translation, state/verdict
+mark. Row click opens the same editor drawer the chain has: both texts, verdict findings with
+Excerpts, the Selection Rewrite dialog pointed at the entry, Dismiss, and a one-entry translate.
+Run start/stop and polling reuse the existing run endpoints and the *На проверке* filter. Paging
+is server-side (`skip/take` + filters); 35k rows never reach the browser at once.
+
+## Slices
+
+1. **Backend end-to-end**: `ProjectKind`, `TextEntry`, migration, import (`faraway` adapter,
+   reverse, dedup), batch mode of the Run, answer parsing, per-entry checks, export fail-closed.
+   Far Away translates through the API with no UI.
+2. **Table view**: GameText page, paging, drawer editing, single-entry translate, Rewrite, Run
+   controls, review filter.
+3. **Polish**: CSV adapter, scene-boundary packing, tuned entry thresholds for
+   `length_ratio`/`sentence_count`, glossary entry carries the Reference-Language form of a term
+   (model-only, like the Note).
+
+## Open questions
+
+- Where the Chinese reference for Far Away comes from — the CN bundle set of the same game, or
+  the in-game CN text via the extraction script; the model reads zh fine either way.
+- UI strings (`tables/`) as a second small GameText project per game, or flagged rows of the same
+  one; they need stricter length limits and a different System Prompt.
+- Whether duplicate entries stay visible in the table by default or hide behind a filter.

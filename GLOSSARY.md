@@ -4,6 +4,10 @@ Translating long texts with a local LLM: the reader's material is broken into a
 chain of translatable pieces, each piece is translated once, and the whole chain
 belongs to one Project that carries the translation instructions.
 
+A Game Text Project holds a game's lines instead of a running text: every line is a
+Text Entry that travels to the model in a batch with its neighbours but is stored,
+checked, reviewed and returned to the game one line at a time.
+
 ## Language
 
 **Project**:
@@ -47,15 +51,15 @@ One piece of a Chain: a stretch of source text paired with its translation, at a
 _Avoid_: Chunk, Segment, Paragraph, Piece
 
 **Source Text**:
-The untranslated text of a ChainLink.
+The untranslated text of a ChainLink or a Text Entry; for a Game Text Project, always in the Source Language.
 _Avoid_: Original (used in code, but it collides with "untranslated" and "first version")
 
 **Translation**:
-The translated text of a ChainLink; empty until that link has been translated.
+The translated text of a ChainLink or a Text Entry; empty until that link or entry has been translated.
 _Avoid_: Result, Answer
 
 **Translation State**:
-Where a ChainLink stands: Pending, Translating, Completed.
+Where a ChainLink or a Text Entry stands: Pending, Translating, Completed.
 _Avoid_: Status (as a bare noun — say Translation State)
 
 **Translation Run**:
@@ -79,7 +83,7 @@ A Translation Check that a Project has turned off by its Code; its findings stop
 _Avoid_: Disabled validator, Suppressed error, Ignored warning
 
 **Verdict**:
-What the Translation Checks found on one ChainLink; empty when they found nothing.
+What the Translation Checks found on one ChainLink or Text Entry; empty when they found nothing.
 _Avoid_: Status, Error, Score, Warning
 
 **Excerpt**:
@@ -137,6 +141,34 @@ _Avoid_: Retried, Flaky, Problem link
 **Duration**:
 How long translating one ChainLink took, counting every Attempt including an Editing Pass and excluding any Selection Rewrite; it exists only while that ChainLink has a Translation.
 _Avoid_: Latency, Speed, Time spent
+
+**Game Text**:
+A Project whose material is a game's separate lines rather than a running text; every line keeps the game's own key, so a finished Translation returns to exactly the place it came from.
+_Avoid_: Localization patch, String table, Mod
+
+**Text Entry**:
+One line of a Game Text: its Source Texts, its Translation and its place in the game's reading order, under the game's own key.
+_Avoid_: Row, String, Cell
+
+**Entry Batch**:
+A run of pending Text Entries sent to the model as one request; transport, never the unit of work — a batch that cannot be read back as the same entries in the same order is worth nothing.
+_Avoid_: Chunk, ChainLink, Group
+
+**Speaker**:
+The voice the game gives a Text Entry; it tells the model who is talking and is never itself translated.
+_Avoid_: Author, Character (the name is a label, not the person)
+
+**Source Language**:
+The language a Project translates from; the Glossary, the repeated-line collapsing and every Translation Check read only this one.
+_Avoid_: Original language (that is the Reference Language)
+
+**Reference Language**:
+The language a game was first written in when the Project translates from another; its text comes to the model to settle names, wordplay and tone, but nothing is ever translated from it and no check reads it.
+_Avoid_: Original language as the translation source, Native language
+
+**Reference Text**:
+A Text Entry written in the Reference Language, carried beside the Source Text for disambiguation.
+_Avoid_: Backtranslation, Second source
 
 **Provider**:
 A model server the app can translate with (llama.cpp, LM Studio), together with the address, Model and model parameters the app has stored for it.
