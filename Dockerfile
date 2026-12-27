@@ -25,12 +25,18 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 
 WORKDIR /src
 
+# The build knows which commit it serves: the Update page compares this stamp against GitVerse.
+# compose passes GIT_SHA=$(git rev-parse HEAD) of the checkout it builds from.
+ARG GIT_SHA=unknown
+
 COPY Sartlan/ ./Sartlan/
 
 # The built page rides into the backend as static files.
 COPY --from=spa /spa/dist ./Sartlan/Sartlan.View/wwwroot/
 
 RUN dotnet publish Sartlan/Sartlan.View/Sartlan.View.csproj -c Release -o /app/publish
+
+RUN printf '%s' "$GIT_SHA" > /app/publish/version.txt
 
 # --- The image ---
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime

@@ -1,0 +1,103 @@
+.service-update {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+
+  .header {
+    .left-part {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+  }
+
+  .mono {
+    font-family: monospace;
+  }
+
+  .notice {
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+  }
+
+  .version-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: baseline;
+
+    .version-sha {
+      font-weight: 600;
+    }
+
+    .up-to-date {
+      opacity: 0.7;
+    }
+
+    .behind {
+      color: #e6c07b;
+    }
+  }
+
+  .commits {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr) 120px 96px;
+    gap: 10px;
+
+    li {
+      display: contents;
+
+      > * {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 8px 0;
+      }
+
+      .commit-sha {
+        opacity: 0.8;
+      }
+
+      .commit-message {
+        overflow-wrap: anywhere;
+      }
+
+      .commit-author,
+      .commit-date {
+        opacity: 0.6;
+        font-size: 13px;
+      }
+    }
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    .running {
+      color: #e6c07b;
+    }
+  }
+
+  .last-run {
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 12px;
+
+    pre {
+      margin: 8px 0 0;
+      font-size: 12px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      opacity: 0.8;
+    }
+
+    &.ok p {
+      margin: 0;
+    }
+  }
+}

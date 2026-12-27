@@ -13,6 +13,8 @@ using Sartlan.Application.Modules.Providers.Commands.Handlers;
 using Sartlan.Application.Modules.Providers.Queries.Handlers;
 using Sartlan.Application.Modules.Translationese.Commands.Handlers;
 using Sartlan.Application.Modules.Translationese.Queries.Handlers;
+using Sartlan.Application.Modules.Updates.Commands.Handlers;
+using Sartlan.Application.Modules.Updates.Queries.Handlers;
 using Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 using Sartlan.Data.EF.Access.Handlers.Projects.Queries;
 using Sartlan.Data.EF.Access.Handlers.Providers.Commands;
@@ -25,7 +27,9 @@ using Sartlan.Data.EF.Access.Repositories.Providers;
 using Sartlan.Data.EF.Access.Repositories.Translationese;
 using Sartlan.Llm.Access;
 using Sartlan.View.Factories;
+using Sartlan.View.Handlers.Updates;
 using Sartlan.View.Services;
+using Sartlan.View.Services.Update;
 using Sartlan.View.Workers;
 
 namespace Sartlan.View.StartupConfiguration;
@@ -104,6 +108,24 @@ public static class ServicesExtensions
         return services;
     }
     
+    // Self-update from GitVerse (docs/adr/0018). It touches no data and no database: the status
+    // arithmetic and the updater container live with the composition root, hence its handlers
+    // are registered here rather than in AddHandlers.
+    public static IServiceCollection AddSelfUpdate(this IServiceCollection services, IConfiguration configuration)
+    {
+        var settings = new UpdateSettings(configuration);
+
+        services.AddSingleton(settings);
+        services.AddSingleton<GitVerseClient>();
+        services.AddSingleton<DockerDaemon>();
+        services.AddSingleton<SelfUpdateService>();
+
+        services.AddScoped<IGetUpdateStatusHandler, GetUpdateStatusHandler>();
+        services.AddScoped<IStartUpdateHandler, StartUpdateHandler>();
+
+        return services;
+    }
+
     // The Chain is translated by the server for itself: one driver per Running Translation Run,
     // resumed after a restart because the Run itself lives in the database.
     public static IServiceCollection AddTranslationRunWorker(this IServiceCollection services)

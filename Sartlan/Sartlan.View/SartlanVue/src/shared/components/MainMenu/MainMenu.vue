@@ -35,6 +35,10 @@
       <PsiButton @click="projectsStore.translationeseRegistryVisible = true">
         Реестр канцелярита
       </PsiButton>
+
+      <PsiButton @click="projectsStore.updatePageVisible = true">
+        Обновление
+      </PsiButton>
     </div>
 
     <CreateProjectDialog

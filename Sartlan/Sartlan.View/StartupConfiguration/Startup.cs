@@ -86,7 +86,8 @@ public class Startup
             .AddServices()
             .AddHandlers()
             .AddTranslationRunWorker()
-            .AddLlmClients(configuration);
+            .AddLlmClients(configuration)
+            .AddSelfUpdate(configuration);
     }
 
     public void Configure(IApplicationBuilder app, IWebHostEnvironment env)

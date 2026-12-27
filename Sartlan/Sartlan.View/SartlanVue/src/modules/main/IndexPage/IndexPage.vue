@@ -9,6 +9,10 @@
       v-else-if="registryVisible"
       @close="projectsStore.translationeseRegistryVisible = false"
     />
+    <UpdatePage
+      v-else-if="updateVisible"
+      @close="projectsStore.updatePageVisible = false"
+    />
     <div
       v-else-if="selectedProject"
       class="index-page"
@@ -38,12 +42,14 @@ import ProjectSettings from "@/modules/main/IndexPage/ProjectSettings/ProjectSet
 import TranslateChain from "@/modules/main/IndexPage/TranslateChain/TranslateChain.vue";
 import GameTextPage from "@/modules/main/IndexPage/GameText/GameTextPage.vue";
 import TranslationeseRegistry from "@/modules/main/IndexPage/TranslationeseRegistry/TranslationeseRegistry.vue";
+import UpdatePage from "@/modules/main/IndexPage/ServiceUpdate/UpdatePage.vue";
 
 const projectsStore = useProjectsStore();
 
 const selectedProject = computed<IProject | undefined>(() => projectsStore.selectedProject);
 const projectSettingsVisible = computed(() => projectsStore.projectSettingsVisible);
 const registryVisible = computed(() => projectsStore.translationeseRegistryVisible);
+const updateVisible = computed(() => projectsStore.updatePageVisible);
 </script>
 
 <style scoped lang="scss" src="./IndexPage.scss"></style>

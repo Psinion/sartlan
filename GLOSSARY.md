@@ -196,3 +196,7 @@ _Avoid_: Settings, Config, Hyperparameters, Sampling (as a noun for the stored v
 **Max Tokens**:
 The Model Parameter that caps how many tokens a server may generate for one answer; only llama.cpp reads it. The same figure also stands in for the Model server's context window when the app estimates a safe batch size — an estimate, never the window itself.
 _Avoid_: Context window, Response limit_
+
+**Service Update**:
+A deployed Sartlan build replaced by a newer one from GitVerse — read over the API, started by the person, carried out by a one-shot updater container, because a service cannot rebuild the image it runs from.
+_Avoid_: Deploy (as the page action), Auto-update, Self-restart

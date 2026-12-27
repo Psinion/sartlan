@@ -4,7 +4,12 @@
 
 services:
   sartlan:
-    build: .
+    build:
+      context: .
+      args:
+        # The stamp the Update page compares against GitVerse — set it when deploying:
+        # GIT_SHA=$(git rev-parse HEAD) docker compose up -d --build
+        GIT_SHA: ${GIT_SHA:-unknown}
     container_name: sartlan
     restart: unless-stopped
     ports:
@@ -14,8 +19,17 @@ services:
     volumes:
       # The connection string says data/sartlan.db; inside the container that is /app/data/sartlan.db.
       - ./data:/app/data
+      # The Update button works because the service can ask the daemon next door to run a
+      # one-shot updater container (docs/adr/0018). Read-only: connecting is not writing.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       ASPNETCORE_URLS: http://+:5000
+      # GitVerse integration (docs/adr/0018): a read token in the .env next to this file,
+      # e.g. GITVERSE_TOKEN=<токен с правами Чтение на репозиторий>.
+      GITVERSE_REPO: ${GITVERSE_REPO:-psinion/sartlan}
+      GITVERSE_BRANCH: ${GITVERSE_BRANCH:-main}
+      GITVERSE_TOKEN: ${GITVERSE_TOKEN:-}
+      SARTLAN_UPDATER_IMAGE: sartlan-updater
     extra_hosts:
       # The model server runs on this same machine: the Provider's ApiUrl in the Settings points at
       # host.docker.internal, e.g. http://host.docker.internal:8080 for llama.cpp.
