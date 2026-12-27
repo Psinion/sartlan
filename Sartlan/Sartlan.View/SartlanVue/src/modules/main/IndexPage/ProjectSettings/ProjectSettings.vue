@@ -196,6 +196,56 @@
             </p>
           </div>
         </div>
+        <div class="synopsis">
+          <div class="synopsis-header">
+            <h4>Краткое содержание</h4>
+
+            <div class="synopsis-actions">
+              <PsiButton
+                v-if="!composing"
+                variant="secondary"
+                size="small"
+                @click="onComposeClick"
+              >
+                Составить
+              </PsiButton>
+              <template v-else>
+                <span class="synopsis-progress caption-regular">
+                  Читаю: обработано {{ synopsisScanned }} из {{ synopsisTotal }}
+                </span>
+                <PsiButton
+                  variant="secondary"
+                  size="small"
+                  @click="onComposeCancelClick"
+                >
+                  Отмена
+                </PsiButton>
+              </template>
+            </div>
+          </div>
+
+          <p class="synopsis-hint hint-regular">
+            Модель прочитывает оригинал целиком и составляет карточку о книге: сюжет, действующие
+            лица, ключевые сцены. Карточку можно править руками; «Составить» переписывает её заново.
+          </p>
+
+          <PsiTextarea
+            v-model="synopsisPrompt"
+            label="Задание для составления"
+            height="120px"
+          />
+
+          <p class="synopsis-hint hint-regular">
+            Пустое задание — модель составляет карточку по шаблону по умолчанию.
+          </p>
+
+          <PsiTextarea
+            v-model="synopsis"
+            label="Краткое содержание"
+            height="300px"
+          />
+        </div>
+
         <div class="checks">
           <h4>Проверки перевода</h4>
 
@@ -252,6 +302,20 @@ const glossary = ref("");
 // Whether this Project lets a model reread every finished Translation blind.
 const usesEditingPass = ref(false);
 
+// The card about the story and the instruction the Synopsis Pass follows; empty instruction means the
+// built-in template, which lives on the backend.
+const synopsis = ref("");
+const synopsisPrompt = ref("");
+const composing = ref(false);
+
+// A running Synopsis Pass: how far the read got, plus the handles to poll its progress and to cancel
+// it. synopsisTotal is the ChainLinks the pass is reading, not model requests.
+const synopsisScanned = ref(0);
+const synopsisTotal = ref(0);
+let synopsisController: AbortController | null = null;
+let synopsisProgressTimer: ReturnType<typeof setInterval> | null = null;
+let synopsisAwaitingSave = false;
+
 // Terms found in the Chain and rendered by the model, waiting for a person. They live in the same
 // column as the agreed terms, but not in the textarea: a line there is something a person agreed to.
 const proposed = ref<IGlossaryEntry[]>([]);
@@ -291,6 +355,8 @@ watch(() => selectedProject.value, async (project) => {
       glossary.value = glossaryToText(p?.glossary);
       switchedOffChecks.value = p?.switchedOffChecks ?? [];
       usesEditingPass.value = p?.usesEditingPass ?? false;
+      synopsis.value = p?.synopsis ?? "";
+      synopsisPrompt.value = p?.synopsisPrompt ?? "";
       proposed.value = unapprovedOf(p?.glossary);
     },
     failure: error => toaster.error("Произошла ошибка при получении проекта", error.message)
@@ -323,7 +389,9 @@ async function onSaveSettings() {
     // delete every term nobody has answered yet.
     glossary: glossaryToJson([...glossaryParsing.value.entries, ...proposed.value]),
     switchedOffChecks: switchedOffChecks.value,
-    usesEditingPass: usesEditingPass.value
+    usesEditingPass: usesEditingPass.value,
+    synopsis: synopsis.value,
+    synopsisPrompt: synopsisPrompt.value
   })), savingLoading, {
     success: (value) => {
       projectsStore.selectedProject!.title = value.title;
@@ -331,6 +399,8 @@ async function onSaveSettings() {
       projectsStore.selectedProject!.glossary = value.glossary;
       projectsStore.selectedProject!.switchedOffChecks = value.switchedOffChecks;
       projectsStore.selectedProject!.usesEditingPass = value.usesEditingPass;
+      projectsStore.selectedProject!.synopsis = value.synopsis;
+      projectsStore.selectedProject!.synopsisPrompt = value.synopsisPrompt;
       switchedOffChecks.value = value.switchedOffChecks;
       usesEditingPass.value = value.usesEditingPass;
       glossary.value = glossaryToText(value.glossary);
@@ -428,7 +498,94 @@ async function reloadProposed(projectId: number) {
   });
 }
 
-onBeforeUnmount(stopProgressPolling);
+onBeforeUnmount(() => {
+  stopProgressPolling();
+  stopSynopsisPolling();
+});
+
+// The Synopsis Pass: the model reads the Chain a batch at a time, leaves notes, and one reduce
+// request writes the card from them. The reader can cancel the reading; the backend still composes
+// and saves the card from the notes it had already reached.
+async function onComposeClick() {
+  const project = selectedProject.value;
+  if (!project) {
+    return;
+  }
+
+  synopsisController = new AbortController();
+  const signal = synopsisController.signal;
+
+  synopsisScanned.value = 0;
+  synopsisTotal.value = 0;
+  synopsisAwaitingSave = false;
+  startSynopsisPolling(project.id);
+
+  await Result.withLoading(() => projectsStore.composeSynopsis(project.id, signal), composing, {
+    success: (value) => {
+      stopSynopsisPolling();
+      projectsStore.selectedProject!.synopsis = value.synopsis;
+      synopsis.value = value.synopsis ?? "";
+      toaster.success("Краткое содержание составлено");
+    },
+    failure: (error) => {
+      // Отмена is not a failure. The pass keeps running the cheap reduce + save behind the stopped
+      // read; keep polling until it reports over, then show the card it saved.
+      if (signal.aborted) {
+        synopsisAwaitingSave = true;
+      }
+      else {
+        stopSynopsisPolling();
+        toaster.error("Произошла ошибка при составлении краткого содержания", error.message);
+      }
+    }
+  });
+
+  synopsisController = null;
+}
+
+function onComposeCancelClick() {
+  synopsisController?.abort();
+}
+
+function startSynopsisPolling(projectId: number) {
+  stopSynopsisPolling();
+  synopsisProgressTimer = setInterval(() => void pollSynopsisProgress(projectId), 2000);
+}
+
+function stopSynopsisPolling() {
+  if (synopsisProgressTimer !== null) {
+    clearInterval(synopsisProgressTimer);
+    synopsisProgressTimer = null;
+  }
+}
+
+async function pollSynopsisProgress(projectId: number) {
+  const progress = await projectsStore.getSynopsisProgress(projectId);
+
+  progress.onSuccess((state) => {
+    synopsisTotal.value = state.total;
+    synopsisScanned.value = state.scanned;
+
+    if (synopsisAwaitingSave && !state.running) {
+      synopsisAwaitingSave = false;
+      stopSynopsisPolling();
+      void reloadSynopsis(projectId);
+      toaster.success("Проход остановлен — сохранено уже составленное");
+    }
+  });
+}
+
+async function reloadSynopsis(projectId: number) {
+  const project = await projectsStore.getProject(projectId);
+
+  project.onSuccess((value) => {
+    if (projectsStore.selectedProject) {
+      projectsStore.selectedProject.synopsis = value.synopsis;
+    }
+
+    synopsis.value = value.synopsis ?? "";
+  });
+}
 
 // Confirming a term moves it into the lines a person edits, where it can be corrected before saving.
 // The line carries the оговорка too: the note a scan earned is the whole reason to confirm the term,

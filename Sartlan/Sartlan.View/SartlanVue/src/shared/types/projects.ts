@@ -10,6 +10,10 @@ export interface IProject extends IProjectBase {
   switchedOffChecks: string[];
   // Whether every finished Translation gets a blind Editing Pass.
   usesEditingPass: boolean;
+  // The card about the story, composed by the Synopsis Pass; a person may edit it by hand.
+  synopsis: string | null;
+  // The instruction the Synopsis Pass follows; empty means the built-in template.
+  synopsisPrompt: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -45,6 +49,15 @@ export interface ITranslationRun
 // How far a running Glossary Map pass has got; the settings UI polls it while the pass runs elsewhere.
 // scanned and total count ChainLinks, not model requests.
 export interface IGlossaryScanProgress
+{
+  scanned: number;
+  total: number;
+  running: boolean;
+}
+
+// How far a running Synopsis Pass has got; the settings UI polls it while the pass runs elsewhere.
+// scanned and total count ChainLinks, not model requests.
+export interface ISynopsisProgress
 {
   scanned: number;
   total: number;

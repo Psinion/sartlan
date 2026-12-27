@@ -1,4 +1,4 @@
-import { type IGlossaryScanProgress, type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult, type ITranslationRun } from "../types";
+import { type IGlossaryScanProgress, type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult, type ISynopsisProgress, type ITranslationRun } from "../types";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { type OperationResult } from "../PsiUI/utils/operationResults";
@@ -57,6 +57,17 @@ export const useProjectsStore = defineStore("projects", () => {
   // How far the running Glossary Map pass has got — read by the settings UI while it waits or has stopped.
   async function getGlossaryScanProgress(projectId: number, signal?: AbortSignal): Promise<OperationResult<IGlossaryScanProgress>> {
     return await projectsService.getGlossaryScanProgress(projectId, signal);
+  }
+
+  // The card about the story: the Synopsis Pass reads the Chain and writes it; only the finished
+  // card is stored, and a person edits it below the pass.
+  async function composeSynopsis(projectId: number, signal?: AbortSignal): Promise<OperationResult<IProject>> {
+    return await projectsService.composeSynopsis(projectId, signal);
+  }
+
+  // How far the running Synopsis Pass has got — read by the settings UI while it waits or has stopped.
+  async function getSynopsisProgress(projectId: number, signal?: AbortSignal): Promise<OperationResult<ISynopsisProgress>> {
+    return await projectsService.getSynopsisProgress(projectId, signal);
   }
 
   // «Перевести всё» ведёт сервер: страница запускает Run, останавливает его и смотрит за ним.
@@ -121,6 +132,8 @@ export const useProjectsStore = defineStore("projects", () => {
     updateProject,
     proposeGlossary,
     getGlossaryScanProgress,
+    composeSynopsis,
+    getSynopsisProgress,
     startTranslationRun,
     stopTranslationRun,
     getCurrentTranslationRun,

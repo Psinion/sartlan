@@ -1,6 +1,6 @@
 import ServiceBase from "@/shared/services/ServiceBase.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
-import type { IGlossaryScanProgress, IProject, IProjectBase, ITranslationRun } from "@/shared/types";
+import type { IGlossaryScanProgress, IProject, IProjectBase, ISynopsisProgress, ITranslationRun } from "@/shared/types";
 import type { IProjectCreateRequest, IProjectUpdateRequest } from "@/shared/services/base";
 
 class ProjectsService extends ServiceBase {
@@ -61,6 +61,31 @@ class ProjectsService extends ServiceBase {
   async getGlossaryScanProgress(projectId: number, signal?: AbortSignal): Promise<OperationResult<IGlossaryScanProgress>> {
     try {
       const result = await this.requestor.get(`api/projects/${projectId}/glossary/progress`, undefined, signal) as IGlossaryScanProgress;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  // The card about the story: the model reads the Chain a batch at a time, leaves notes, and one
+  // reduce request writes the Synopsis from them. The signal stops the reading; the card is still
+  // composed from the notes already read.
+  async composeSynopsis(projectId: number, signal?: AbortSignal): Promise<OperationResult<IProject>> {
+    try {
+      const result = await this.requestor.post(`api/projects/${projectId}/synopsis`, null, signal) as IProject;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  // How far the running Synopsis Pass has got — read-only, polled while the pass runs in another
+  // request so the settings UI can show «обработано X из Y» and know when a stopped pass has saved.
+  async getSynopsisProgress(projectId: number, signal?: AbortSignal): Promise<OperationResult<ISynopsisProgress>> {
+    try {
+      const result = await this.requestor.get(`api/projects/${projectId}/synopsis/progress`, undefined, signal) as ISynopsisProgress;
       return Result.success(result);
     }
     catch (error) {
