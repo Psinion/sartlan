@@ -40,6 +40,10 @@
         <PsiButton @click="projectsStore.updatePageVisible = true">
           Обновление
         </PsiButton>
+
+        <PsiButton @click="projectsStore.llmLogVisible = true">
+          Журнал модели
+        </PsiButton>
       </div>
 
       <!-- Which commit this page was built from: compare it against `git rev-parse HEAD`. -->

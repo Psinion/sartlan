@@ -26,6 +26,9 @@ export const useProjectsStore = defineStore("projects", () => {
   // Страница обновления сервиса — тоже глобальная, не привязанная к книге.
   const updatePageVisible = ref(false);
 
+  // Журнал обращений к модели — глобальный, живёт в памяти сервера до перезапуска.
+  const llmLogVisible = ref(false);
+
   async function selectProject(projectId?: number): Promise<void> {
     let targetProjectId = projectId;
 
@@ -165,6 +168,7 @@ export const useProjectsStore = defineStore("projects", () => {
     projectSettingsVisible,
     translationeseRegistryVisible,
     updatePageVisible,
+    llmLogVisible,
 
     selectProject,
 

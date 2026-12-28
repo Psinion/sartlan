@@ -127,7 +127,11 @@ public class RewriteChainLinkHandler : IRewriteChainLinkHandler
                     rewrite,
                     provider.ContextTailBudgetChars),
                 // Never Thinking: an answer that explains itself is not a fragment to put in its place.
-                provider.Parameters with { Thinking = false }),
+                provider.Parameters with { Thinking = false })
+            {
+                Label = LlmCallLabels.Rewrite,
+                ProjectId = project.Id
+            },
             cancellationToken);
 
         if (!answer.IsSuccess)

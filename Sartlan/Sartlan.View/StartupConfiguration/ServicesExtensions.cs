@@ -6,6 +6,8 @@ using Sartlan.Application.Data.Repositories;
 using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Application.Data.Repositories.Providers;
 using Sartlan.Application.Data.Repositories.Translationese;
+using Sartlan.Application.Modules.LlmLog.Commands.Handlers;
+using Sartlan.Application.Modules.LlmLog.Queries.Handlers;
 using Sartlan.Application.Modules.Projects;
 using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.Modules.Projects.Queries.Handlers;
@@ -29,6 +31,7 @@ using Sartlan.Llm.Access;
 using Sartlan.View.Factories;
 using Sartlan.View.Handlers.Updates;
 using Sartlan.View.Services;
+using Sartlan.View.Services.LlmLog;
 using Sartlan.View.Services.Update;
 using Sartlan.View.Workers;
 
@@ -149,15 +152,25 @@ public static class ServicesExtensions
         };
         
         services.AddSingleton(options);
-        
+
+        // The journal of model calls: a ring of the newest completions, in memory only. The client
+        // is wrapped so every translation, repair, scan and rewrite passes through it — the reader
+        // can watch the black box think.
+        services.AddSingleton<ILlmCallJournal, LlmCallJournal>();
+        services.AddScoped<IGetLlmLogHandler, GetLlmLogHandler>();
+        services.AddScoped<IClearLlmLogHandler, ClearLlmLogHandler>();
+
         // The connect timeout belongs to the handler: it bounds the TCP handshake itself,
         // while the HttpClient timeout keeps bounding the answer.
-        services.AddSingleton<ILLMClient>(_ => new OpenAiCompatibleClient(
+        services.AddSingleton<OpenAiCompatibleClient>(_ => new OpenAiCompatibleClient(
             new HttpClient(new SocketsHttpHandler { ConnectTimeout = options.ConnectTimeout })
             {
                 Timeout = options.RequestTimeout
             },
             options));
+        services.AddSingleton<ILLMClient>(sp => new JournalingLlmClient(
+            sp.GetRequiredService<OpenAiCompatibleClient>(),
+            sp.GetRequiredService<ILlmCallJournal>()));
         services.AddSingleton<ILLMClientFactory, LlmClientFactory>();
         
         return services;

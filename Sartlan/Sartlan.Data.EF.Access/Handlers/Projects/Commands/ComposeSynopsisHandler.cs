@@ -100,7 +100,11 @@ public class ComposeSynopsisHandler : IComposeSynopsisHandler
                     provider.Model,
                     SynopsisPrompt.BuildReduceRequest(notes, instruction),
                     // Never Thinking: the card is prose to read, not a decision to show work for.
-                    provider.Parameters with { Thinking = false }),
+                    provider.Parameters with { Thinking = false })
+                {
+                    Label = LlmCallLabels.Synopsis,
+                    ProjectId = project.Id
+                },
                 CancellationToken.None);
 
             if (!card.IsSuccess)
@@ -149,7 +153,11 @@ public class ComposeSynopsisHandler : IComposeSynopsisHandler
                     provider.Model,
                     SynopsisPrompt.BuildMapRequest(batch),
                     // Never Thinking: a note is raw material for one later request.
-                    provider.Parameters with { Thinking = false }),
+                    provider.Parameters with { Thinking = false })
+                {
+                    Label = LlmCallLabels.Synopsis,
+                    ProjectId = projectId
+                },
                 cancellationToken);
 
             scanned += batch.Length;

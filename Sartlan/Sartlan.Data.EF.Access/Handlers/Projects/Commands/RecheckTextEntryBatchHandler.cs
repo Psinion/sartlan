@@ -116,7 +116,11 @@ public class RecheckTextEntryBatchHandler : IRecheckTextEntryBatchHandler
                     provider.ApiUrl,
                     provider.Model,
                     messages,
-                    provider.Parameters with { Thinking = false }),
+                    provider.Parameters with { Thinking = false })
+                {
+                    Label = LlmCallLabels.GametextRecheck,
+                    ProjectId = project.Id
+                },
                 cancellationToken);
 
             if (answer.IsSuccess)

@@ -4,6 +4,7 @@ using Sartlan.Application.Data.Repositories.Projects;
 using Sartlan.Application.Data.Repositories.Providers;
 using Sartlan.Application.DTOs.Projects;
 using Sartlan.Application.Glossary;
+using Sartlan.Application.GameText;
 using Sartlan.Application.Mappings.Projects;
 using Sartlan.Application.Modules.Projects;
 using Sartlan.Application.Modules.Projects.Commands;
@@ -24,6 +25,7 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
     private readonly IUnitOfWork unitOfWork;
     private readonly IProjectsRepository projectsRepository;
     private readonly IProvidersRepository providersRepository;
+    private readonly ITextEntriesRepository textEntriesRepository;
     private readonly ILLMClientFactory llmClientFactory;
     private readonly IGlossaryScanProgressTracker progressTracker;
 
@@ -31,12 +33,14 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
         IUnitOfWork unitOfWork,
         IProjectsRepository projectsRepository,
         IProvidersRepository providersRepository,
+        ITextEntriesRepository textEntriesRepository,
         ILLMClientFactory llmClientFactory,
         IGlossaryScanProgressTracker progressTracker)
     {
         this.unitOfWork = unitOfWork;
         this.projectsRepository = projectsRepository;
         this.providersRepository = providersRepository;
+        this.textEntriesRepository = textEntriesRepository;
         this.llmClientFactory = llmClientFactory;
         this.progressTracker = progressTracker;
     }
@@ -50,15 +54,6 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
         if (project == null)
         {
             return OperationError.NotFound("not_found", "Not found such project");
-        }
-
-        // The scan reads the Chain. A Game Text Project has no Chain — the scan over its table is a
-        // separate feature, and until it lands the person deserves to hear why nothing was scanned.
-        if (project.Kind == ProjectKind.GameText)
-        {
-            return OperationError.Failure(
-                "not_chain",
-                "Скан терминов пока читает только текстовые Цепочки, а не игровые таблицы");
         }
 
         var provider = await providersRepository.GetCurrentAsync(cancellationToken);
@@ -77,12 +72,35 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
 
         var stored = GlossaryText.Read(project.Glossary).ToList();
 
-        var chainLinks = project.ChainLinks.OrderBy(link => link.OrderIndex).ToList();
-        var chainSources = chainLinks.Select(link => link.Original).ToList();
-        var scannable = chainLinks
-            .Where(link => !string.IsNullOrWhiteSpace(link.Original))
-            .Select(link => link.Original!)
-            .ToList();
+        // What the scan reads: a Chain gives its links' Source Texts; a Game Text table gives the
+        // Source Texts of its representative rows — duplicates repeat the same words and would only
+        // pad the frequencies the candidates are ranked by, and the same text is scanned once.
+        List<string?> chainSources;
+        List<string> scannable;
+
+        if (project.Kind == ProjectKind.GameText)
+        {
+            chainSources = (await textEntriesRepository.GetAllByProjectAsync(project.Id, cancellationToken))
+                .Where(entry => entry.DuplicateOfId == null)
+                .Select(entry => GametextSources.Of(GametextSources.Read(entry.Sources), project.SourceLanguage))
+                .ToList();
+
+            scannable = chainSources
+                .Where(source => !string.IsNullOrWhiteSpace(source))
+                .Select(source => source!)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+        }
+        else
+        {
+            var chainLinks = project.ChainLinks.OrderBy(link => link.OrderIndex).ToList();
+
+            chainSources = chainLinks.Select(link => link.Original).ToList();
+            scannable = chainLinks
+                .Where(link => !string.IsNullOrWhiteSpace(link.Original))
+                .Select(link => link.Original!)
+                .ToList();
+        }
 
         // Floor: terms are chosen over the whole Chain at once — whether a term repeats is a question
         // about the whole text, not one link. A model never picks which terms exist (ADR 0008).
@@ -192,7 +210,11 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
                     provider.Model,
                     GlossaryScanPrompt.Build(batch, project.SystemPrompt),
                     // Never Thinking: a scan read back as JSON has to stay JSON.
-                    provider.Parameters with { Thinking = false }),
+                    provider.Parameters with { Thinking = false })
+                {
+                    Label = LlmCallLabels.GlossaryScan,
+                    ProjectId = project.Id
+                },
                 cancellationToken);
 
             scanned += batch.Length;

@@ -13,6 +13,10 @@
       v-else-if="updateVisible"
       @close="projectsStore.updatePageVisible = false"
     />
+    <LlmLogPage
+      v-else-if="llmLogVisible"
+      @close="projectsStore.llmLogVisible = false"
+    />
     <div
       v-else-if="selectedProject"
       class="index-page"
@@ -43,6 +47,7 @@ import TranslateChain from "@/modules/main/IndexPage/TranslateChain/TranslateCha
 import GameTextPage from "@/modules/main/IndexPage/GameText/GameTextPage.vue";
 import TranslationeseRegistry from "@/modules/main/IndexPage/TranslationeseRegistry/TranslationeseRegistry.vue";
 import UpdatePage from "@/modules/main/IndexPage/ServiceUpdate/UpdatePage.vue";
+import LlmLogPage from "@/modules/main/IndexPage/LlmLog/LlmLogPage.vue";
 
 const projectsStore = useProjectsStore();
 
@@ -50,6 +55,7 @@ const selectedProject = computed<IProject | undefined>(() => projectsStore.selec
 const projectSettingsVisible = computed(() => projectsStore.projectSettingsVisible);
 const registryVisible = computed(() => projectsStore.translationeseRegistryVisible);
 const updateVisible = computed(() => projectsStore.updatePageVisible);
+const llmLogVisible = computed(() => projectsStore.llmLogVisible);
 </script>
 
 <style scoped lang="scss" src="./IndexPage.scss"></style>

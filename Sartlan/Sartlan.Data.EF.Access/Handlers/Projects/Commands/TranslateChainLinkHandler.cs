@@ -124,7 +124,11 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
                     provider.ApiUrl,
                     provider.Model,
                     messages,
-                    provider.Parameters),
+                    provider.Parameters)
+                {
+                    Label = LlmCallLabels.ChainLink,
+                    ProjectId = project.Id
+                },
                 cancellationToken);
 
             if (answer.IsSuccess)
@@ -163,7 +167,11 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
                     RepairMessages(project, predecessor, sourceText, provider.ContextTailBudgetChars, verdict),
                     // Only Thinking is changed: the second answer is asked for plainly, while the token
                     // ceiling stays whatever the Provider set.
-                    provider.Parameters with { Thinking = false }),
+                    provider.Parameters with { Thinking = false })
+                {
+                    Label = LlmCallLabels.ChainRepair,
+                    ProjectId = project.Id
+                },
                 cancellationToken);
 
             // A failed Repair Pass keeps the first Translation rather than losing both.
@@ -193,7 +201,11 @@ public class TranslateChainLinkHandler : ITranslateChainLinkHandler
                     provider.Model,
                     EditingPrompt.Build(translation, PreviousTranslation(predecessor), EditorGlossary(project, translation)),
                     // Never Thinking: an editor that explains itself is not an editor.
-                    provider.Parameters with { Thinking = false }),
+                    provider.Parameters with { Thinking = false })
+                {
+                    Label = LlmCallLabels.ChainEditing,
+                    ProjectId = project.Id
+                },
                 cancellationToken);
 
             if (edit.IsSuccess)

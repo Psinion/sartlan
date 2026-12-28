@@ -143,7 +143,11 @@ public class TranslateTextEntryBatchHandler : ITranslateTextEntryBatchHandler
                     provider.ApiUrl,
                     provider.Model,
                     messages,
-                    provider.Parameters with { Thinking = false }),
+                    provider.Parameters with { Thinking = false })
+                {
+                    Label = LlmCallLabels.GametextBatch,
+                    ProjectId = project.Id
+                },
                 cancellationToken);
 
             if (answer.IsSuccess)
@@ -184,7 +188,11 @@ public class TranslateTextEntryBatchHandler : ITranslateTextEntryBatchHandler
                     provider.ApiUrl,
                     provider.Model,
                     GametextPrompt.WithComplaint(messages, Complaints(batch, verdicts)),
-                    provider.Parameters with { Thinking = false }),
+                    provider.Parameters with { Thinking = false })
+                {
+                    Label = LlmCallLabels.GametextRepair,
+                    ProjectId = project.Id
+                },
                 cancellationToken);
 
             // A Repair Pass that cannot be read back leaves the first answer in place rather than

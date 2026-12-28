@@ -138,8 +138,9 @@ public static partial class GametextPrompt
         if (hasReference)
         {
             parts.Add(
-                $"<source_original lang=\"{project.ReferenceLanguage}\"> — оригинал игры: сверяй по нему "
-                + "имена, игру слов и смысл спорных мест, но переводи с нумерованных строк <lines>.");
+                $"<source_original lang=\"{project.ReferenceLanguage}\"> — оригинал игры. Переводи с нумерованных "
+                + "строк <lines>, но где английский и оригинал расходятся — верь оригиналу: имена, обращения "
+                + "и смысл спорных мест бери из него.");
         }
 
         return string.Join("\n\n", parts);

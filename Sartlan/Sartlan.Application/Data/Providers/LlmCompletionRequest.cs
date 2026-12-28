@@ -9,4 +9,12 @@ public sealed record LlmCompletionRequest(
     string ApiUrl,
     string? Model,
     IReadOnlyList<LlmMessage> Messages,
-    ModelParameters Parameters);
+    ModelParameters Parameters)
+{
+    // Why this request is going out, in the words the journal shows; an unlabelled call still gets
+    // journaled, just as an anonymous one.
+    public string? Label { get; init; }
+
+    // The Project the call serves, so the journal page can filter by it.
+    public long? ProjectId { get; init; }
+}
