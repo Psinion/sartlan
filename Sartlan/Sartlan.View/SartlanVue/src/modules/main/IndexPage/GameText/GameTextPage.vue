@@ -165,7 +165,7 @@
         </thead>
         <tbody>
           <tr
-            v-for="entry in visibleEntries"
+            v-for="{ entry, position } in visibleEntries"
             :key="entry.id"
             :class="{
               'selected': selectedEntryId === entry.id,
@@ -175,7 +175,7 @@
             @click="selectEntry(entry)"
           >
             <td class="col-num">
-              {{ entry.orderIndex + 1 }}
+              {{ position }}
             </td>
             <td class="col-ext hint-regular">
               {{ entry.externalId }}
@@ -183,34 +183,40 @@
             <td>{{ entry.speaker || '—' }}</td>
             <td class="cell-src">
               {{ truncate(sourceText(entry), 120) || 'Нет текста' }}
+
+              <!-- Китайский оригинал чанка живёт под основным исходником: если он приехал,
+                   он виден прямо в таблице. -->
+              <div
+                v-if="entry.sources['zh']"
+                class="cell-zh hint-regular"
+              >
+                {{ truncate(entry.sources['zh'], 100) }}
+              </div>
             </td>
             <td class="cell-tr">
               {{ truncate(entry.translation ?? '', 120) || 'Ожидает перевода' }}
             </td>
             <td class="col-status">
               <div
-                v-if="entry.duration"
-                class="duration hint-regular"
-              >
-                {{ formatDuration(entry.duration) }}
-              </div>
-
-              <div
                 v-if="entry.isLoading"
-                class="spinner"
-              />
+                class="status-chip translating"
+              >
+                <span class="spinner" />
+                Переводится…
+              </div>
               <div
                 v-else-if="entry.translation"
-                class="status-badge"
+                class="status-chip"
                 :class="needsReview(entry) ? 'review' : 'done'"
+                :title="entry.duration ? `Переведено за ${formatDuration(entry.duration)}` : ''"
               >
-                {{ needsReview(entry) ? '!' : '✓' }}
+                {{ needsReview(entry) ? 'На проверке' : 'Переведено' }}
               </div>
               <div
                 v-else
-                class="status-badge pending"
+                class="status-chip pending"
               >
-                ○
+                Ждёт перевода
               </div>
             </td>
           </tr>
@@ -238,7 +244,7 @@
     >
       <div class="editor-header">
         <h4>
-          Строка #{{ selectedEntry.orderIndex + 1 }}
+          Строка #{{ selectedEntryPosition }}
           <span class="hint-regular">{{ selectedEntry.externalId }}</span>
 
           <span
@@ -250,6 +256,14 @@
         </h4>
 
         <div class="actions">
+          <PsiButton
+            variant="secondary"
+            size="small"
+            @click="closeEditor"
+          >
+            Закрыть
+          </PsiButton>
+
           <PsiButton
             variant="primary"
             size="small"
@@ -492,24 +506,32 @@ const groupOptions = computed(() => {
   ];
 });
 
-const visibleEntries = computed(() => entries.value.filter((entry) => {
-  if (reviewOnly.value && !needsReview(entry)) return false;
-  if (groupFilter.value && entry.groupLabel !== groupFilter.value) return false;
+const visibleEntries = computed(() => {
+  // Номер строки — её место в порядке чтения на загруженной странице: у OrderIndex есть
+  // разрывы для ручных вставок, человеку они ни к чему.
+  const offset = (page.value - 1) * pageSize;
 
-  if (search.value) {
-    const needle = search.value.toLowerCase();
-    const haystack = [
-      entry.externalId,
-      entry.speaker ?? "",
-      entry.translation ?? "",
-      ...Object.values(entry.sources)
-    ].join("\n").toLowerCase();
+  return entries.value
+    .map((entry, index) => ({ entry, position: index + 1 + offset }))
+    .filter(({ entry }) => {
+      if (reviewOnly.value && !needsReview(entry)) return false;
+      if (groupFilter.value && entry.groupLabel !== groupFilter.value) return false;
 
-    if (!haystack.includes(needle)) return false;
-  }
+      if (search.value) {
+        const needle = search.value.toLowerCase();
+        const haystack = [
+          entry.externalId,
+          entry.speaker ?? "",
+          entry.translation ?? "",
+          ...Object.values(entry.sources)
+        ].join("\n").toLowerCase();
 
-  return true;
-}));
+        if (!haystack.includes(needle)) return false;
+      }
+
+      return true;
+    });
+});
 
 function truncate(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit)}…` : text;
@@ -522,6 +544,19 @@ function selectEntry(entry: ITextEntry) {
   draftTranslation.value = entry.translation ?? "";
   draftSpeaker.value = entry.speaker ?? "";
   savedSnapshot.value = snapshotOf(entry);
+}
+
+// Тот же номер строки, что показывает таблица, — место в порядке чтения, а не OrderIndex с
+// разрывами.
+const selectedEntryPosition = computed(() => {
+  const at = entries.value.findIndex(entry => entry.id === selectedEntryId.value);
+
+  return at < 0 ? 0 : at + 1 + (page.value - 1) * pageSize;
+});
+
+function closeEditor(): void {
+  selectedEntryId.value = null;
+  savedSnapshot.value = null;
 }
 
 // Ручная правка перевода и говорящего живёт в черновиках полей; слияние опроса не должно её затирать.

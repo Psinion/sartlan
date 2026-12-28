@@ -115,7 +115,7 @@
 	}
 
 	.col-status {
-		width: 96px;
+		width: 140px;
 	}
 
 	tbody tr {
@@ -150,6 +150,11 @@
 		color: var(--text-primary);
 	}
 
+	.cell-zh {
+		margin-top: 4px;
+		font-size: 12px;
+	}
+
 	.col-status {
 		display: flex;
 		align-items: center;
@@ -157,34 +162,36 @@
 	}
 }
 
-.duration {
-	color: var(--text-secondary);
-}
-
-.status-badge {
-	width: 20px;
-	height: 20px;
-	border-radius: 50%;
-	display: flex;
+// Состояние строки — читаемая чипка, а не абстрактный значок: ждёт, переведено, на проверке.
+// Длительность перевода спрятана в подсказку, она не для беглого взгляда.
+.status-chip {
+	display: inline-flex;
 	align-items: center;
-	justify-content: center;
+	gap: 6px;
+	padding: 2px 10px;
+	border: 1px solid var(--border-color);
+	border-radius: 999px;
 	font-size: 12px;
+	white-space: nowrap;
 
 	&.done {
-		background: var(--success);
-		color: white;
-		box-shadow: var(--success-glow);
+		border-color: var(--success);
+		color: var(--success);
 	}
 
 	&.review {
-		background: var(--critical);
-		color: white;
+		border-color: var(--critical);
+		color: var(--critical);
 		font-weight: 700;
 	}
 
 	&.pending {
-		border: 2px solid var(--warning);
-		background: transparent;
+		border-color: var(--warning);
+		color: var(--text-secondary);
+	}
+
+	&.translating {
+		color: var(--text-secondary);
 	}
 }
 
@@ -209,12 +216,21 @@
 	font-size: 13px;
 }
 
+// Редактор строки прижат к правому краю окна: выбор строки не должен убирать таблицу
+// с глаз — таблица и редактор остаются рядом, каждый со своей прокруткой.
 .entry-editor {
-	margin: 0 20px 16px;
+	position: fixed;
+	top: 12px;
+	right: 12px;
+	bottom: 12px;
+	width: min(620px, 48vw);
 	padding: 16px;
 	background: var(--background-elevated);
 	border: 1px solid var(--border-color);
 	border-radius: var(--radius-md);
+	box-shadow: -8px 0 32px rgb(0 0 0 / 0.35);
+	overflow-y: auto;
+	z-index: 20;
 }
 
 .editor-header {
