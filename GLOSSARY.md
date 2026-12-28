@@ -154,7 +154,7 @@ One line of a Game Text: its Source Texts, its Translation and its place in the 
 _Avoid_: Row, String, Cell
 
 **Entry Batch**:
-A run of pending Text Entries sent to the model as one request; transport, never the unit of work — a batch that cannot be read back as the same entries in the same order is worth nothing.
+A run of Text Entries — to translate or to re-check — sent to the model as one request; transport, never the unit of work — a batch that cannot be read back as the same entries in the same order is worth nothing.
 _Avoid_: Chunk, ChainLink, Group
 
 **Duplicate Entry**:
@@ -170,12 +170,16 @@ The language a Project translates from; the Glossary, the repeated-line collapsi
 _Avoid_: Original language (that is the Reference Language)
 
 **Reference Language**:
-The language a game was first written in when the Project translates from another; its text comes to the model to settle names, wordplay and tone, but nothing is ever translated from it and no check reads it.
+The language a game was first written in when the Project translates from another; its text comes to the model to settle names, wordplay and tone, but nothing is ever translated from it, and only the Reference Re-check reads it.
 _Avoid_: Original language as the translation source, Native language
 
 **Reference Text**:
 A Text Entry written in the Reference Language, carried beside the Source Text for disambiguation.
 _Avoid_: Backtranslation, Second source
+
+**Reference Re-check**:
+A Translation Run mode that reads finished Translations against the Reference Text and writes Verdict findings only — never a new Translation, and once per Text Entry until its Translation changes.
+_Avoid_: Re-translation, Audit, Verification pass
 
 **Provider**:
 A model server the app can translate with (llama.cpp, LM Studio), together with the address, Model and model parameters the app has stored for it.
