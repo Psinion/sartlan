@@ -16,9 +16,10 @@ public static class GametextFormats
     // `sources` is { language: text }, and a Translation may ride along on the way in.
     public const string Entries = "entries";
 
-    // Far Away's chunks: a JSON array of { id, speaker, src, ru }. The id is
+    // Far Away's chunks: a JSON array of { id, speaker, src, zh, ru }. The id is
     // "bundle|CAB|<number>|storyText", and within a file the numbers ascend against the game's
     // reading direction — the story is read bottom up — so reading order is the reversed file.
+    // The Chinese original rides along as the Reference Text; a chunk without it is still a line.
     private const string StoryText = "storyText";
 
     public static bool Supports(string? format) => format is Faraway or Entries;
@@ -55,7 +56,7 @@ public static class GametextFormats
                 // The scene the id names: "bundle|CAB". An adapter label, never interpreted.
                 GroupLabel = GroupOf(row.Id),
                 Speaker = string.IsNullOrWhiteSpace(row.Speaker) ? null : row.Speaker,
-                Sources = new Dictionary<string, string> { ["en"] = row.Src! },
+                Sources = SourcesOf(row.Src!, row.Zh),
                 Translation = string.IsNullOrWhiteSpace(row.Ru) ? null : row.Ru
             });
         }
@@ -87,6 +88,7 @@ public static class GametextFormats
                 Id = entry.ExternalId,
                 Speaker = entry.Speaker ?? string.Empty,
                 Src = GametextSources.Of(entry.Sources, "en") ?? string.Empty,
+                Zh = GametextSources.Of(entry.Sources, "zh") ?? string.Empty,
                 Ru = entry.Translation ?? string.Empty
             });
         }
@@ -103,6 +105,20 @@ public static class GametextFormats
         return parts.Length >= 3 && long.TryParse(parts[2], out _)
             ? $"{parts[0]}|{parts[1]}"
             : null;
+    }
+
+    // The line's texts by language: the English `src` is the Source Text, the Chinese `zh` joins
+    // as the Reference Text when the chunk carries one — a blank `zh` is no text, not an empty one.
+    private static Dictionary<string, string> SourcesOf(string src, string? zh)
+    {
+        var sources = new Dictionary<string, string> { ["en"] = src };
+
+        if (!string.IsNullOrWhiteSpace(zh))
+        {
+            sources["zh"] = zh;
+        }
+
+        return sources;
     }
 
     // The contract file: { "entries": [...] } in reading order, kept as written — the service
@@ -172,6 +188,9 @@ public static class GametextFormats
 
         [JsonPropertyName("src")]
         public string? Src { get; set; }
+
+        [JsonPropertyName("zh")]
+        public string? Zh { get; set; }
 
         [JsonPropertyName("ru")]
         public string? Ru { get; set; }

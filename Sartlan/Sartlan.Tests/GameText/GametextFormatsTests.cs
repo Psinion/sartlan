@@ -48,6 +48,28 @@ public class GametextFormatsTests
         Assert.Equal("Второе прочитанное.", again[0].Translation);
     }
 
+    // The Chinese original of a chunk is a Reference Text, not decoration: it rides into Sources
+    // and comes back out, so re-extract and export never lose it.
+    [Fact]
+    public void Carries_the_chunks_Chinese_across_a_round_trip()
+    {
+        var entries = GametextFormats.Read(GametextFormats.Faraway, """
+            [
+              { "id": "a_11.bundle|CAB-a|3839|storyText", "speaker": "", "src": "Anything.", "zh": "\u4ec0\u4e48\u90fd\u6709\u53ef\u80fd", "ru": "" },
+              { "id": "a_11.bundle|CAB-a|3841|storyText", "speaker": "", "src": "No original.", "zh": "", "ru": "" }
+            ]
+            """);
+
+        Assert.Equal("\u4ec0\u4e48\u90fd\u6709\u53ef\u80fd", entries[1].Sources["zh"]);
+        Assert.False(entries[0].Sources.ContainsKey("zh"));
+
+        var written = GametextFormats.Write(GametextFormats.Faraway, entries);
+        var again = GametextFormats.Read(GametextFormats.Faraway, written);
+
+        Assert.Equal("\u4ec0\u4e48\u90fd\u6709\u53ef\u80fd", again[1].Sources["zh"]);
+        Assert.False(again[0].Sources.ContainsKey("zh"));
+    }
+
     [Fact]
     public void Refuses_a_format_it_does_not_know()
     {
