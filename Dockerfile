@@ -9,11 +9,6 @@ FROM node:22-alpine AS spa
 
 WORKDIR /spa
 
-# The same commit stamp the backend embeds in version.txt, so the page can show what it was built
-# from. compose passes GIT_SHA=$(git rev-parse HEAD); the left menu prints it short.
-ARG GIT_SHA=unknown
-ENV VITE_APP_VERSION=$GIT_SHA
-
 # Deps in their own layer: the Vue sources change far more often than package.json.
 COPY Sartlan/Sartlan.View/SartlanVue/package.json Sartlan/Sartlan.View/SartlanVue/package-lock.json ./
 
@@ -21,6 +16,12 @@ COPY Sartlan/Sartlan.View/SartlanVue/package.json Sartlan/Sartlan.View/SartlanVu
 RUN npm ci --legacy-peer-deps
 
 COPY Sartlan/Sartlan.View/SartlanVue/ ./
+
+# The same commit stamp the backend embeds in version.txt, so the page can show what it was built
+# from. compose passes GIT_SHA=$(git rev-parse HEAD); the left menu prints it short. Kept below the
+# deps COPY so a new stamp rebuilds the page, not npm ci.
+ARG GIT_SHA=unknown
+ENV VITE_APP_VERSION=$GIT_SHA
 
 # build = type-check + vite build: a broken frontend fails the image, not the browser.
 RUN npm run build
