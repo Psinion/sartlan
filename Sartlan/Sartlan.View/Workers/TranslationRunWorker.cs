@@ -125,6 +125,66 @@ public class TranslationRunWorker : BackgroundService
                 // command — the Run changes only who asks, never how a line is translated.
                 var project = await projectsRepository.GetProject(projectId, stoppingToken);
 
+                // A Re-check Run (ADR 0019) walks the same queue logic over finished Translations:
+                // the next run of not-yet-re-checked Completed lines, read by the re-check command.
+                // Nothing it does can change a Translation, so a stopped one leaves nothing to roll
+                // back — an entry is simply still unchecked.
+                if (project != null && project.Kind == ProjectKind.GameText
+                    && run.Kind == TranslationRunKind.Recheck)
+                {
+                    var textEntriesRepository = scope.ServiceProvider.GetRequiredService<ITextEntriesRepository>();
+                    var recheckHandler = handlerFactory.GetHandler<IRecheckTextEntryBatchHandler>();
+
+                    var recheckable = await textEntriesRepository.GetNextRecheckableAsync(
+                        projectId, GametextBatchPacker.MaxEntries * 3, stoppingToken);
+
+                    if (recheckable.Count == 0)
+                    {
+                        run.Status = TranslationRunStatus.Completed;
+                        run.LastError = null;
+                        run.UpdatedAt = DateTime.UtcNow;
+
+                        await unitOfWork.SaveChangesAsync(stoppingToken);
+
+                        break;
+                    }
+
+                    var recheckBatch = GametextBatchPacker.Pack(recheckable, project.SourceLanguage)[0];
+
+                    var recheckResult = await recheckHandler.Handle(
+                        new RecheckTextEntryBatchCommand
+                        {
+                            EntryIds = recheckBatch.Select(entry => entry.Id).ToList()
+                        },
+                        cancellation.Token);
+
+                    if (cancellation.IsCancellationRequested)
+                    {
+                        break;
+                    }
+
+                    if (!recheckResult.IsSuccess)
+                    {
+                        run.LastError = string.IsNullOrWhiteSpace(recheckResult.Error.Description)
+                            ? "Перепроверка пачки строк не получилась"
+                            : recheckResult.Error.Description;
+                        run.UpdatedAt = DateTime.UtcNow;
+
+                        await unitOfWork.SaveChangesAsync(stoppingToken);
+
+                        try
+                        {
+                            await Task.Delay(RetryPause, cancellation.Token);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            break;
+                        }
+                    }
+
+                    continue;
+                }
+
                 if (project != null && project.Kind == ProjectKind.GameText)
                 {
                     var textEntriesRepository = scope.ServiceProvider.GetRequiredService<ITextEntriesRepository>();

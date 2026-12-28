@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Sartlan.Application.Data;
 using Sartlan.Application.DTOs.Projects;
 using Sartlan.Application.OperationResults;
+using Sartlan.Domain.Enums;
 
 namespace Sartlan.Application.Modules.Projects.Commands;
 
@@ -11,4 +12,8 @@ public record StartTranslationRunCommand : ICommand<OperationResult<TranslationR
 {
     [JsonIgnore]
     public long ProjectId { get; set; }
+
+    // Translate or Re-check (ADR 0019); a Re-check Run is legal only over a Game Text Project.
+    [JsonIgnore]
+    public TranslationRunKind Kind { get; set; } = TranslationRunKind.Translate;
 }

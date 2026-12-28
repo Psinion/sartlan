@@ -59,6 +59,23 @@ public class TextEntriesRepository : ITextEntriesRepository
             .Take(max)
             .ToListAsync(cancellationToken);
 
+    // The re-check queue (ADR 0019): finished, representative lines once read at most, and a
+    // Dismissed Verdict means "someone has looked at this one" — the Re-check leaves it alone.
+    public Task<List<TextEntry>> GetNextRecheckableAsync(
+        long projectId, int max, CancellationToken cancellationToken = default)
+        => context.TextEntries
+            .Where(x => x.ProjectId == projectId
+                        && x.Status == TextEntryStatus.Completed
+                        && !x.ReferenceChecked
+                        && !x.IsReviewed
+                        && x.DuplicateOfId == null
+                        && x.Translation != null
+                        && x.Translation != "")
+            .OrderBy(x => x.OrderIndex)
+            .ThenBy(x => x.Id)
+            .Take(max)
+            .ToListAsync(cancellationToken);
+
     public Task<List<TextEntry>> GetCompletedBeforeAsync(
         long projectId, long orderIndex, int limit, CancellationToken cancellationToken = default)
         => context.TextEntries

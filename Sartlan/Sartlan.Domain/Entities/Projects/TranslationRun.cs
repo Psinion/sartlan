@@ -13,6 +13,11 @@ public class TranslationRun : Entity<long>
     [Required]
     public TranslationRunStatus Status { get; set; } = TranslationRunStatus.Running;
 
+    // Whether this Run translates entries or re-checks finished ones (ADR 0019). Chosen when the Run
+    // starts; the worker drives the queue of the matching kind.
+    [Required]
+    public TranslationRunKind Kind { get; set; } = TranslationRunKind.Translate;
+
     // The last failure the Run met, kept so the UI can say why it waits before retrying the same
     // link. Cleared when the link finally goes through.
     public string? LastError { get; set; }

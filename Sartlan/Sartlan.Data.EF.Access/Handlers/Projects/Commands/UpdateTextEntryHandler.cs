@@ -71,6 +71,8 @@ public class UpdateTextEntryHandler : IUpdateTextEntryHandler
                 : TextEntryStatus.Completed;
             entry.Duration = string.IsNullOrWhiteSpace(entry.Translation) ? null : entry.Duration;
             entry.IsReviewed = false;
+            // A hand-edited Translation is new words nobody has read against the original (ADR 0019).
+            entry.ReferenceChecked = false;
             entry.Verdict = await VerdictOfEdited(project, entry, cancellationToken);
             // Detached: the copy now answers for itself, and no fill from any representative will
             // touch it again.

@@ -93,6 +93,7 @@ public static class ServicesExtensions
         services.AddScoped<IGametextExportHandler, GametextExportHandler>();
         services.AddScoped<IUpdateTextEntryHandler, UpdateTextEntryHandler>();
         services.AddScoped<ITranslateTextEntryBatchHandler, TranslateTextEntryBatchHandler>();
+        services.AddScoped<IRecheckTextEntryBatchHandler, RecheckTextEntryBatchHandler>();
         
         services.AddScoped<IGetProvidersHandler, GetProvidersHandler>();
         services.AddScoped<IUpdateProviderHandler, UpdateProviderHandler>();

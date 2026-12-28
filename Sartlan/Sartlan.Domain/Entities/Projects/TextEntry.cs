@@ -53,6 +53,12 @@ public class TextEntry : Entity<long>
     [Required]
     public bool Reattempted { get; set; }
 
+    // A Reference Re-check Run has read this Translation against the Reference Text once (ADR 0019).
+    // It stops the entry from being re-checked again; a hand edit to the Translation clears it, and
+    // the entry goes back into the re-check queue.
+    [Required]
+    public bool ReferenceChecked { get; set; }
+
     // The entry whose Source Text this one repeats; null for a group's representative. Only the
     // representative is ever sent to the model, and the Model Translation fills the untouched
     // duplicates. A hand edit clears this: the copy then belongs to itself alone.

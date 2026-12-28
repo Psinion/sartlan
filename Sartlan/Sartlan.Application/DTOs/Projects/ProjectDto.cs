@@ -24,4 +24,10 @@ public partial class ProjectDto
 
     // The instruction the Synopsis Pass follows; empty means the built-in template.
     public string? SynopsisPrompt { get; set; }
+
+    // The language a Game Text Project translates from; "en" when nothing was chosen.
+    public string SourceLanguage { get; set; } = "en";
+
+    // The language of the game's own original, when the Project works from another language's text.
+    public string? ReferenceLanguage { get; set; }
 }

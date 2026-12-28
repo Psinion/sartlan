@@ -20,6 +20,8 @@ public static class ProjectsMappings
             UsesEditingPass = entity.UsesEditingPass,
             Synopsis = entity.Synopsis,
             SynopsisPrompt = entity.SynopsisPrompt,
+            SourceLanguage = entity.SourceLanguage,
+            ReferenceLanguage = entity.ReferenceLanguage,
         };
     }
 }

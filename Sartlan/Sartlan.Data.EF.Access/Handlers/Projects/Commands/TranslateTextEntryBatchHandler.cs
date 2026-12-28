@@ -221,6 +221,8 @@ public class TranslateTextEntryBatchHandler : ITranslateTextEntryBatchHandler
             // where the checks found nothing.
             entry.Reattempted = reattempted;
             entry.Status = TextEntryStatus.Completed;
+            // Fresh words from the Model: a Reference Re-check (ADR 0019) has not read them yet.
+            entry.ReferenceChecked = false;
             entry.Duration = (long)(DateTime.UtcNow - startedAt).TotalMilliseconds;
             entry.UpdatedAt = DateTime.UtcNow;
         }

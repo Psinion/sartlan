@@ -47,10 +47,19 @@ public class StartTranslationRunHandler : IStartTranslationRunHandler
             return OperationError.Failure("run_active", "Перевод цепочки уже идёт");
         }
 
+        // A Re-check Run reads Text Entries, and a Chain has none (ADR 0019).
+        if (request.Kind == TranslationRunKind.Recheck && project.Kind != ProjectKind.GameText)
+        {
+            return OperationError.Failure(
+                "recheck_not_gametext",
+                "Перепроверка по оригиналу есть только у строк игры");
+        }
+
         var run = new TranslationRun
         {
             ProjectId = request.ProjectId,
             Status = TranslationRunStatus.Running,
+            Kind = request.Kind,
             CreatedAt = DateTime.UtcNow
         };
 

@@ -12,6 +12,7 @@ public static class TranslationRunsMappings
             Id = entity.Id,
             ProjectId = entity.ProjectId,
             Status = entity.Status,
+            Kind = entity.Kind,
             LastError = entity.LastError,
             CreatedAt = entity.CreatedAt,
             UpdatedAt = entity.UpdatedAt,

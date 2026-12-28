@@ -16,6 +16,15 @@ public record CreateProjectCommand : ICommand<OperationResult<ProjectDto>>
     // Chosen once, at creation: what kind of material the Project will carry. The Update command
     // never touches it — a Chain never becomes a table of game lines.
     public ProjectKind Kind { get; init; } = ProjectKind.Prose;
+
+    // The language the Game Text Project translates from; the faraway adapter files its Source Text
+    // under it. Empty means "en" — the only format that ships fills it by itself.
+    public string? SourceLanguage { get; init; }
+
+    // The language of the game's own original when the Project works from another language's text;
+    // empty means there is none. It must be set before the first import: the duplicate collapsing
+    // keys on it, and a collapsed duplicate is not re-keyed later.
+    public string? ReferenceLanguage { get; init; }
 }
 
 public record UpdateProjectCommand : ICommand<OperationResult<ProjectDto>>
@@ -42,4 +51,10 @@ public record UpdateProjectCommand : ICommand<OperationResult<ProjectDto>>
 
     // The instruction for the Synopsis Pass; empty selects the built-in template.
     public string? SynopsisPrompt { get; init; }
+
+    // The languages of a Game Text Project (ADR 0017). Set them before the first import: the
+    // duplicate collapsing keys on them and a collapsed duplicate is not re-keyed afterwards.
+    public string? SourceLanguage { get; init; }
+
+    public string? ReferenceLanguage { get; init; }
 }

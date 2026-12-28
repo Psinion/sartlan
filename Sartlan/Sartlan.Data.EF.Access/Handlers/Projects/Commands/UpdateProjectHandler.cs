@@ -35,6 +35,14 @@ public class UpdateProjectHandler : IUpdateProjectHandler
         project.UsesEditingPass = request.UsesEditingPass;
         project.Synopsis = request.Synopsis;
         project.SynopsisPrompt = request.SynopsisPrompt;
+        // The languages ride the settings form like every other field; a blank Source Language is
+        // not a blank — it is the default the shipped adapter files its texts under.
+        project.SourceLanguage = string.IsNullOrWhiteSpace(request.SourceLanguage)
+            ? "en"
+            : request.SourceLanguage.Trim();
+        project.ReferenceLanguage = string.IsNullOrWhiteSpace(request.ReferenceLanguage)
+            ? null
+            : request.ReferenceLanguage.Trim();
         
         projectsRepository.Update(project);
         await unitOfWork.SaveChangesAsync(cancellationToken);

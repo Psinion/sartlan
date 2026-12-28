@@ -22,6 +22,10 @@ public interface ITextEntriesRepository
     // wait on no representative of their own — duplicates are filled, never sent.
     Task<List<TextEntry>> GetNextPendingAsync(long projectId, int max, CancellationToken cancellationToken = default);
 
+    // The entries a Reference Re-check Run takes next (ADR 0019): the earliest Completed, un-collapsed
+    // ones nobody has re-checked yet and nobody has dismissed.
+    Task<List<TextEntry>> GetNextRecheckableAsync(long projectId, int max, CancellationToken cancellationToken = default);
+
     // Already Completed entries standing before a position, most recent first — the context an
     // Entry Batch continues.
     Task<List<TextEntry>> GetCompletedBeforeAsync(

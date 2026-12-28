@@ -8,6 +8,7 @@ using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.Modules.Projects.Queries;
 using Sartlan.Application.Modules.Projects.Queries.Handlers;
 using Sartlan.Application.OperationResults.Enums;
+using Sartlan.Domain.Enums;
 using Sartlan.View.Workers;
 
 namespace Sartlan.View.Controllers;
@@ -146,13 +147,15 @@ public class ProjectsController : ControllerBase
     }
     
     // «Перевести всё» is not a browser loop: the server drives the Chain itself, so closing the tab
-    // stops nothing. A Project has one Run going at most.
+    // stops nothing. A Project has one Run going at most. A Re-check Run (ADR 0019) starts the same
+    // way with kind=1 and reads finished Translations against the Reference Text.
     [HttpPost("{projectId}/run")]
-    public async Task<ActionResult<TranslationRunDto>> StartTranslationRun(long projectId)
+    public async Task<ActionResult<TranslationRunDto>> StartTranslationRun(
+        long projectId, [FromQuery] TranslationRunKind kind = TranslationRunKind.Translate)
     {
         var handler = handlerFactory.GetHandler<IStartTranslationRunHandler>();
         
-        var response = await handler.Handle(new StartTranslationRunCommand { ProjectId = projectId });
+        var response = await handler.Handle(new StartTranslationRunCommand { ProjectId = projectId, Kind = kind });
         
         if (response.Error.ErrorType == ErrorType.NotFound)
         {
