@@ -181,6 +181,33 @@
           </div>
         </div>
 
+        <!-- Языки задаются до первого импорта: исходные тексты кладутся в строки по коду языка,
+             а дубликаты схлопываются с учётом оригинала и потом не переключуются (ADR 0017). -->
+        <div
+          v-if="isGameText"
+          class="languages"
+        >
+          <h4>Языки</h4>
+
+          <div class="language-fields">
+            <PsiInput
+              v-model="sourceLanguage"
+              label="Исходный язык (код)"
+              :max-length="8"
+            />
+            <PsiInput
+              v-model="referenceLanguage"
+              label="Язык оригинала (пусто — нет)"
+              :max-length="8"
+            />
+          </div>
+
+          <p class="languages-hint hint-regular">
+            Задавайте языки до первого импорта: пустой исходный означает «en», а схлопнутые
+            дубликаты по новому языку оригинала заново не переключуются.
+          </p>
+        </div>
+
         <div class="passes">
           <h4>Проходы перевода</h4>
 
@@ -277,6 +304,7 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
 import { type IProjectBase } from "@/shared/types";
+import { ProjectKind } from "@/shared/types";
 import { glossaryEntryToLine, glossaryToJson, glossaryToText, parseGlossary, type IGlossaryEntry } from "@/shared/utils/glossary.ts";
 import PsiButton from "@/shared/PsiUI/components/PsiButton/PsiButton.vue";
 import PsiTextarea from "@/shared/PsiUI/components/PsiTextarea/PsiTextarea.vue";
@@ -338,6 +366,11 @@ const glossaryParsing = computed(() => parseGlossary(glossary.value));
 const translationChecks = TRANSLATION_CHECKS;
 const switchedOffChecks = ref<string[]>([]);
 
+// Языки — только у игрового проекта: у цепочки один язык задан адаптером издревле.
+const isGameText = computed(() => projectsStore.selectedProject?.kind === ProjectKind.GameText);
+const sourceLanguage = ref("en");
+const referenceLanguage = ref("");
+
 function onCheckToggle(code: string, enabled: boolean) {
   switchedOffChecks.value = enabled
     ? switchedOffChecks.value.filter(switched => switched !== code)
@@ -358,6 +391,8 @@ watch(() => selectedProject.value, async (project) => {
       usesEditingPass.value = p?.usesEditingPass ?? false;
       synopsis.value = p?.synopsis ?? "";
       synopsisPrompt.value = p?.synopsisPrompt ?? "";
+      sourceLanguage.value = p?.sourceLanguage ?? "en";
+      referenceLanguage.value = p?.referenceLanguage ?? "";
       proposed.value = unapprovedOf(p?.glossary);
     },
     failure: error => toaster.error("Произошла ошибка при получении проекта", error.message)
@@ -399,7 +434,9 @@ async function persistSettings() {
     switchedOffChecks: switchedOffChecks.value,
     usesEditingPass: usesEditingPass.value,
     synopsis: synopsis.value,
-    synopsisPrompt: synopsisPrompt.value
+    synopsisPrompt: synopsisPrompt.value,
+    sourceLanguage: sourceLanguage.value.trim(),
+    referenceLanguage: referenceLanguage.value.trim() || null
   })), savingLoading, {
     success: (value) => {
       projectsStore.selectedProject!.title = value.title;
@@ -409,6 +446,10 @@ async function persistSettings() {
       projectsStore.selectedProject!.usesEditingPass = value.usesEditingPass;
       projectsStore.selectedProject!.synopsis = value.synopsis;
       projectsStore.selectedProject!.synopsisPrompt = value.synopsisPrompt;
+      projectsStore.selectedProject!.sourceLanguage = value.sourceLanguage;
+      projectsStore.selectedProject!.referenceLanguage = value.referenceLanguage;
+      sourceLanguage.value = value.sourceLanguage;
+      referenceLanguage.value = value.referenceLanguage ?? "";
       switchedOffChecks.value = value.switchedOffChecks;
       usesEditingPass.value = value.usesEditingPass;
       glossary.value = glossaryToText(value.glossary);

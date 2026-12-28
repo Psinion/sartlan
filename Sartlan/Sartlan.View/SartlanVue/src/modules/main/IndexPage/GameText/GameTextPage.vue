@@ -51,14 +51,21 @@
           Экспорт
         </PsiButton>
 
+        <!-- Режим у того же запуска: перевод ждёт Pending-строк, перепроверка читает готовые
+             по оригиналу и пишет только находки (ADR 0019). -->
+        <PsiToggle
+          v-model="recheckMode"
+          active-label="Перепроверка по оригиналу"
+        />
+
         <PsiButton
           variant="primary"
           size="small"
           :loading="runStarting"
-          :disabled="isRunActive || runStarting || untranslatedCount === 0"
+          :disabled="isRunActive || runStarting || (recheckMode ? translatedCount === 0 : untranslatedCount === 0)"
           @click="onTranslateAllClick"
         >
-          Начать перевод
+          {{ recheckMode ? "Перепроверить по оригиналу" : "Начать перевод" }}
         </PsiButton>
 
         <PsiButton
@@ -368,6 +375,7 @@ import { useProjectsStore } from "@/shared/stores/projectsStorage.ts";
 import {
   TextEntryStatus,
   TranslationCheckSeverity,
+  TranslationRunKind,
   TranslationRunStatus,
   type IGametextImportResult,
   type ITextEntry,
@@ -754,6 +762,8 @@ function stopSingleTranslation() {
 // «Перевести всё» — тот же серверной Run, что и у цепочки: батчи строк ведёт бэкенд.
 const currentRun = ref<ITranslationRun | null>(null);
 const runStarting = ref(false);
+// Режим перепроверки: тот же запуск, но Run читает готовые переводы по оригиналу (ADR 0019).
+const recheckMode = ref(false);
 
 const isRunActive = computed(() => currentRun.value?.status === TranslationRunStatus.Running);
 
@@ -763,12 +773,19 @@ async function onTranslateAllClick() {
 
   runStarting.value = true;
 
-  (await projectsStore.startTranslationRun(projectId)).matchObjective({
+  const kind = recheckMode.value ? TranslationRunKind.Recheck : TranslationRunKind.Translate;
+
+  (await projectsStore.startTranslationRun(projectId, kind)).matchObjective({
     success: (run) => {
       currentRun.value = run;
       startPolling();
     },
-    failure: error => toaster.error("Не удалось начать перевод таблицы:", error.message)
+    failure: error => toaster.error(
+      recheckMode.value
+        ? "Не удалось начать перепроверку таблицы:"
+        : "Не удалось начать перевод таблицы:",
+      error.message
+    )
   });
 
   runStarting.value = false;
@@ -817,7 +834,11 @@ async function pollRun() {
       stopPolling();
 
       if (run.status === TranslationRunStatus.Completed) {
-        toaster.success("Таблица переведена");
+        toaster.success(
+          run.kind === TranslationRunKind.Recheck
+            ? "Готовые строки перепроверены"
+            : "Таблица переведена"
+        );
       }
     }
   });

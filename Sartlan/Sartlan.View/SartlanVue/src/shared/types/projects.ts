@@ -17,6 +17,10 @@ export interface IProject extends IProjectBase {
   synopsis: string | null;
   // The instruction the Synopsis Pass follows; empty means the built-in template.
   synopsisPrompt: string | null;
+  // Языки проекта игровых строк: исходный и язык оригинала (ADR 0017). Задаются до импорта —
+  // схлопывание дублей ключуется по ним и потом не переключует.
+  sourceLanguage: string;
+  referenceLanguage: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -51,11 +55,19 @@ export enum TranslationRunStatus
   Completed = 2
 }
 
+// Что делает Run: переводит строки или перепроверяет готовые по оригиналу (ADR 0019).
+export enum TranslationRunKind
+{
+  Translate = 0,
+  Recheck = 1
+}
+
 export interface ITranslationRun
 {
   id: number;
   projectId: number;
   status: TranslationRunStatus;
+  kind: TranslationRunKind;
   // Why the Run waits before retrying the same link; empty while nothing failed since the last
   // translated link.
   lastError: string | null;

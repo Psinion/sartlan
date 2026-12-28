@@ -1,4 +1,5 @@
 import { type IGametextImportResult, type IGlossaryScanProgress, type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult, type ISynopsisProgress, type ITextEntry, type ITextEntryPage, type ITranslationRun } from "../types";
+import { TranslationRunKind } from "../types";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { type OperationResult } from "../PsiUI/utils/operationResults";
@@ -77,8 +78,11 @@ export const useProjectsStore = defineStore("projects", () => {
   }
 
   // «Перевести всё» ведёт сервер: страница запускает Run, останавливает его и смотрит за ним.
-  async function startTranslationRun(projectId: number): Promise<OperationResult<ITranslationRun>> {
-    return await projectsService.startTranslationRun(projectId);
+  async function startTranslationRun(
+    projectId: number,
+    kind: TranslationRunKind = TranslationRunKind.Translate
+  ): Promise<OperationResult<ITranslationRun>> {
+    return await projectsService.startTranslationRun(projectId, kind);
   }
 
   async function stopTranslationRun(projectId: number): Promise<OperationResult<ITranslationRun>> {

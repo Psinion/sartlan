@@ -12,5 +12,8 @@ export const TRANSLATION_CHECKS: ITranslationCheckOption[] = [
   { code: "context_echo", label: "Перевод повторяет контекст предыдущего звена" },
   { code: "not_translated", label: "Текст вернулся без перевода" },
   { code: "glossary_coverage", label: "Термин переведён не по глоссарию" },
-  { code: "translationese", label: "Канцелярит и кальки" }
+  { code: "translationese", label: "Канцелярит и кальки" },
+  // Находка модельной перепроверки готового перевода по оригиналу (ADR 0019); её пишет не код,
+  // а Reference Re-check Run, но переключается и показывается она как остальные.
+  { code: "reference_mismatch", label: "Не совпадает с оригиналом" }
 ];

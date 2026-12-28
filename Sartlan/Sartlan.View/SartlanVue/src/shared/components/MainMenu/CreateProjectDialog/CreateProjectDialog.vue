@@ -25,6 +25,21 @@
         label="Материал"
         :options="kindOptions"
       />
+
+      <!-- Языки игрового проекта задаются сразу: дубликаты схлопываются по ним при импорте и
+           потом не переключуются. Позже их можно поправить в настройках. -->
+      <template v-if="projectKind === ProjectKind.GameText">
+        <PsiInput
+          v-model="sourceLanguage"
+          label="Исходный язык (код)"
+          :max-length="8"
+        />
+        <PsiInput
+          v-model="referenceLanguage"
+          label="Язык оригинала (пусто — нет)"
+          :max-length="8"
+        />
+      </template>
     </div>
   </PsiDialog>
 </template>
@@ -45,11 +60,13 @@ defineProps({
 
 const emit = defineEmits({
   "update:visible": (value: boolean) => true,
-  "confirm": (title: string, kind: ProjectKind) => true
+  "confirm": (title: string, kind: ProjectKind, sourceLanguage: string, referenceLanguage: string) => true
 });
 
 const projectTitle = ref("");
 const projectKind = ref<ProjectKind>(ProjectKind.Prose);
+const sourceLanguage = ref("en");
+const referenceLanguage = ref("");
 
 const kindOptions = [
   { id: ProjectKind.Prose, label: "Сплошной текст (книга)" },
@@ -59,10 +76,12 @@ const kindOptions = [
 function onOpen() {
   projectTitle.value = "";
   projectKind.value = ProjectKind.Prose;
+  sourceLanguage.value = "en";
+  referenceLanguage.value = "";
 }
 
 const onConfirm = () => {
-  emit("confirm", projectTitle.value, projectKind.value);
+  emit("confirm", projectTitle.value, projectKind.value, sourceLanguage.value, referenceLanguage.value);
   emit("update:visible", false);
 };
 </script>

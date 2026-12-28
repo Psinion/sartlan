@@ -137,6 +137,27 @@
 			}
 		}
 
+		// The two language codes of a Game Text Project, side by side.
+		.languages {
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+
+			h4 {
+				margin: 0;
+			}
+
+			.language-fields {
+				display: flex;
+				gap: 16px;
+			}
+
+			.languages-hint {
+				max-width: 640px;
+				opacity: 0.6;
+			}
+		}
+
 		// The card about the story: one instruction, one composed text, and the pass that writes it.
 		.synopsis {
 			display: flex;

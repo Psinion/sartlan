@@ -1,6 +1,7 @@
 import ServiceBase from "@/shared/services/ServiceBase.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
 import type { IGlossaryScanProgress, IProject, IProjectBase, ISynopsisProgress, ITranslationRun } from "@/shared/types";
+import { TranslationRunKind } from "@/shared/types";
 import type { IProjectCreateRequest, IProjectUpdateRequest } from "@/shared/services/base";
 
 class ProjectsService extends ServiceBase {
@@ -94,9 +95,13 @@ class ProjectsService extends ServiceBase {
   }
 
   // «Перевести всё» — это Run на сервере: один запрос запускает его, и дальше цепочку ведёт бэкенд.
-  async startTranslationRun(projectId: number): Promise<OperationResult<ITranslationRun>> {
+  // kind=Recheck запускает перепроверку готовых строк по оригиналу (ADR 0019).
+  async startTranslationRun(
+    projectId: number,
+    kind: TranslationRunKind = TranslationRunKind.Translate
+  ): Promise<OperationResult<ITranslationRun>> {
     try {
-      const result = await this.requestor.post(`api/projects/${projectId}/run`, null) as ITranslationRun;
+      const result = await this.requestor.post(`api/projects/${projectId}/run?kind=${kind}`, null) as ITranslationRun;
       return Result.success(result);
     }
     catch (error) {

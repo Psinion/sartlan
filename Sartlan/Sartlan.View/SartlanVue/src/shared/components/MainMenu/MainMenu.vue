@@ -84,11 +84,18 @@ onMounted(async () => {
     });
 });
 
-async function onProjectCreate(title: string, kind: ProjectKind) {
+async function onProjectCreate(
+  title: string,
+  kind: ProjectKind,
+  sourceLanguage: string,
+  referenceLanguage: string
+) {
   const project = {
     id: generateId(),
     title: title,
     kind: kind,
+    sourceLanguage: sourceLanguage.trim(),
+    referenceLanguage: referenceLanguage.trim() || null,
     createdAt: new Date()
   };
 
