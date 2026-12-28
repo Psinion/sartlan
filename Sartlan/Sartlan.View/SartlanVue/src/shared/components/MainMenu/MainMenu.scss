@@ -43,4 +43,18 @@
     flex-direction: column;
     gap: 8px;
   }
+
+  // Buttons and the build version ride to the bottom together, the version under the buttons.
+  .menu-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .app-version {
+      text-align: center;
+      opacity: 0.7;
+      user-select: all;
+      font-variant-numeric: tabular-nums;
+    }
+  }
 }

@@ -27,18 +27,28 @@
       </div>
     </div>
 
-    <div class="menu-buttons">
-      <PsiButton @click="settingsDialogVisible = true">
-        Settings
-      </PsiButton>
+    <div class="menu-footer">
+      <div class="menu-buttons">
+        <PsiButton @click="settingsDialogVisible = true">
+          Settings
+        </PsiButton>
 
-      <PsiButton @click="projectsStore.translationeseRegistryVisible = true">
-        Реестр канцелярита
-      </PsiButton>
+        <PsiButton @click="projectsStore.translationeseRegistryVisible = true">
+          Реестр канцелярита
+        </PsiButton>
 
-      <PsiButton @click="projectsStore.updatePageVisible = true">
-        Обновление
-      </PsiButton>
+        <PsiButton @click="projectsStore.updatePageVisible = true">
+          Обновление
+        </PsiButton>
+      </div>
+
+      <!-- Which commit this page was built from: compare it against `git rev-parse HEAD`. -->
+      <div
+        class="app-version hint-regular"
+        :title="appVersion"
+      >
+        {{ appVersionLabel }}
+      </div>
     </div>
 
     <CreateProjectDialog
@@ -63,6 +73,10 @@ import { generateId } from "@/shared/utils/helpers/generators.ts";
 
 const toaster = useToaster();
 const projectsStore = useProjectsStore();
+
+// The build stamp Vite injected (vite.config.ts); the menu shows it short, the full sha on hover.
+const appVersion = __APP_VERSION__;
+const appVersionLabel = appVersion === "unknown" ? "dev" : `v ${appVersion.slice(0, 7)}`;
 
 const createProjectDialogVisible = ref(false);
 const settingsDialogVisible = ref(false);

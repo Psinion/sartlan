@@ -16,6 +16,10 @@ export default [
     languageOptions: {
       parserOptions: {
         parser: "@typescript-eslint/parser"
+      },
+      globals: {
+        // The build stamp Vite injects (vite.config.ts `define`).
+        "__APP_VERSION__": "readonly"
       }
     },
     rules: {
