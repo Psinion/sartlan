@@ -12,6 +12,8 @@
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
+	flex-wrap: wrap;
+	row-gap: 8px;
 	padding: 16px 20px;
 	background: var(--background-header);
 	border-bottom: 1px solid var(--border-color);
@@ -32,10 +34,13 @@
 	}
 }
 
+// Кнопок в шапке много: в узком окне они переносятся вниз рядом, а не вылезают за край.
 .gt-actions {
 	display: flex;
 	gap: 12px;
 	align-items: center;
+	flex-wrap: wrap;
+	justify-content: flex-end;
 }
 
 // Файл выбирает кнопка «Импорт», само поле никто не видит.
@@ -78,8 +83,11 @@
 	}
 }
 
+// Минимальная ширина таблицы: в узком окне прокрутка листает её, а не сжимает колонки
+// так, что текст залезает на соседей.
 .gt-table {
 	width: 100%;
+	min-width: 980px;
 	border-collapse: collapse;
 	table-layout: fixed;
 
@@ -115,7 +123,7 @@
 	}
 
 	.col-status {
-		width: 140px;
+		width: 160px;
 	}
 
 	tbody tr {
@@ -155,10 +163,10 @@
 		font-size: 12px;
 	}
 
-	.col-status {
-		display: flex;
-		align-items: center;
-		gap: 8px;
+	// Чип помещается в ячейку целиком; display: flex на самой td ломал табличный layout.
+	td.col-status {
+		white-space: nowrap;
+		vertical-align: middle;
 	}
 }
 
@@ -233,22 +241,35 @@
 	z-index: 20;
 }
 
+// Узкое окно — редактор занимает его целиком, делить 48vw на двоих уже не за чем.
+@media (width <= 900px) {
+	.entry-editor {
+		width: auto;
+		left: 12px;
+	}
+}
+
 .editor-header {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
+	flex-wrap: wrap;
+	row-gap: 8px;
 	margin-bottom: 12px;
 
 	h4 {
 		display: flex;
 		gap: 8px;
 		align-items: baseline;
+		min-width: 0;
 		color: var(--text-primary);
 	}
 
+	// Кнопки не борются за место с длинным ключом строки: не влезли — стали под заголовком.
 	.actions {
 		display: flex;
 		gap: 8px;
+		flex-wrap: wrap;
 	}
 }
 
