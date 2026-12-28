@@ -1,6 +1,6 @@
 import ServiceBase from "@/shared/services/ServiceBase.ts";
 import { type OperationResult, Result } from "@/shared/PsiUI/utils/operationResults.ts";
-import type { IGametextImportResult, ITextEntry, ITextEntryPage } from "@/shared/types";
+import type { IGametextImportResult, IGametextSummary, ITextEntry, ITextEntryPage } from "@/shared/types";
 import type { ITextEntryUpdateRequest } from "@/shared/services/base/IGametextTypes.ts";
 import { mainConfig } from "@/main.config.ts";
 
@@ -12,6 +12,17 @@ class GametextService extends ServiceBase {
   async getEntries(projectId: number, skip: number, take: number): Promise<OperationResult<ITextEntryPage>> {
     try {
       const result = await this.requestor.get(`api/projects/${projectId}/gametext`, { skip, take }) as ITextEntryPage;
+      return Result.success(result);
+    }
+    catch (error) {
+      return this.handleError(error);
+    }
+  }
+
+  // The whole table counted, for the progress line and the buttons.
+  async getSummary(projectId: number): Promise<OperationResult<IGametextSummary>> {
+    try {
+      const result = await this.requestor.get(`api/projects/${projectId}/gametext/summary`) as IGametextSummary;
       return Result.success(result);
     }
     catch (error) {

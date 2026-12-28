@@ -19,7 +19,7 @@ export default [
       },
       globals: {
         // The build stamp Vite injects (vite.config.ts `define`).
-        "__APP_VERSION__": "readonly"
+        __APP_VERSION__: "readonly"
       }
     },
     rules: {

@@ -1,4 +1,4 @@
-import { type IGametextImportResult, type IGlossaryScanProgress, type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult, type ISynopsisProgress, type ITextEntry, type ITextEntryPage, type ITranslationRun } from "../types";
+import { type IGametextImportResult, type IGametextSummary, type IGlossaryScanProgress, type IProject, type IProjectBase, type IProjectChainLink, type IRewriteResult, type ISynopsisProgress, type ITextEntry, type ITextEntryPage, type ITranslationRun } from "../types";
 import { TranslationRunKind } from "../types";
 import { defineStore } from "pinia";
 import { ref } from "vue";
@@ -134,6 +134,10 @@ export const useProjectsStore = defineStore("projects", () => {
     return await gametextService.getEntries(projectId, skip, take);
   }
 
+  async function getGametextSummary(projectId: number): Promise<OperationResult<IGametextSummary>> {
+    return await gametextService.getSummary(projectId);
+  }
+
   async function importGametext(
     projectId: number,
     fileText: string,
@@ -186,6 +190,7 @@ export const useProjectsStore = defineStore("projects", () => {
     restoreVerdict,
 
     getGametextEntries,
+    getGametextSummary,
     importGametext,
     exportGametext,
     translateTextEntry,

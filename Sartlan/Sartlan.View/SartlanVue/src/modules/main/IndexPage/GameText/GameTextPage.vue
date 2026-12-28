@@ -5,12 +5,19 @@
         <span>Игровые реплики</span>
 
         <span class="gt-stats hint-regular">
-          {{ translatedCount }}/{{ total }} переведено
+          {{ summary?.translated ?? translatedCount }}/{{ summary?.total ?? total }} переведено
         </span>
 
         <PsiToggle
           v-model="reviewOnly"
-          :active-label="`На проверке: ${needsReviewCount}`"
+          :active-label="`На проверке: ${summary?.needsReview ?? needsReviewCount}`"
+        />
+
+        <!-- Переведённое с глаз долой: Run и так берёт только непереведённые, этот фильтр — про то,
+             что человек видит в таблице. -->
+        <PsiToggle
+          v-model="pendingOnly"
+          active-label="Только непереведённые"
         />
       </div>
 
@@ -62,7 +69,10 @@
           variant="primary"
           size="small"
           :loading="runStarting"
-          :disabled="isRunActive || runStarting || (recheckMode ? translatedCount === 0 : untranslatedCount === 0)"
+          :disabled="isRunActive || runStarting
+            || (recheckMode
+              ? (summary?.recheckPending ?? translatedCount) === 0
+              : (summary?.untranslated ?? untranslatedCount) === 0)"
           @click="onTranslateAllClick"
         >
           {{ recheckMode ? "Перепроверить по оригиналу" : "Начать перевод" }}
@@ -87,6 +97,16 @@
         />
       </div>
     </div>
+
+    <!-- Перепроверка без Reference Language молча теряет оригинал — человек должен видеть,
+         что сверять она будет только по исходнику. -->
+    <p
+      v-if="recheckMode && !referenceLanguage"
+      class="recheck-hint hint-regular"
+    >
+      Reference Language не задан — перепроверка сверяет перевод только с исходным текстом, оригинала
+      в запросе не будет. Задайте его в настройках проекта.
+    </p>
 
     <!-- Контракт открыт глазами: файл составляет скрипт или агент, и ему нужен образец. -->
     <div
@@ -120,14 +140,15 @@
       </p>
     </div>
 
-    <!-- Run принадлежит серверу: страница только смотрит за ним и говорит, что он нашёл. -->
+    <!-- Run принадлежит серверу: страница только смотрит за ним и говорит, что он нашёл.
+         Прогресс — по всей таблице, счётчики приходят с summary, а не со страницы. -->
     <p
       v-if="isRunActive"
       class="run-status hint-regular"
     >
       {{ currentRun?.lastError
         ? `Сервер ждёт перед повтором: ${currentRun.lastError}`
-        : 'Таблицу переводит сервер — вкладку можно закрыть, перевод не остановится.' }}
+        : runProgressLine }}
     </p>
 
     <div class="gt-filters">
@@ -177,7 +198,10 @@
             <td class="col-num">
               {{ position }}
             </td>
-            <td class="col-ext hint-regular">
+            <td
+              class="col-ext hint-regular"
+              :title="entry.externalId"
+            >
               {{ entry.externalId }}
             </td>
             <td>{{ entry.speaker || '—' }}</td>
@@ -392,6 +416,7 @@ import {
   TranslationRunKind,
   TranslationRunStatus,
   type IGametextImportResult,
+  type IGametextSummary,
   type ITextEntry,
   type ITranslationRun
 } from "@/shared/types";
@@ -462,6 +487,26 @@ async function copyContract(): Promise<void> {
 const groupFilter = ref<string>("");
 const search = ref("");
 const reviewOnly = ref(false);
+const pendingOnly = ref(false);
+
+// Состояние всей таблицы, а не загруженной страницы: только оно может честно показать прогресс,
+// пока Run переводит строки за спиной у читателя.
+const summary = ref<IGametextSummary | null>(null);
+
+const referenceLanguage = computed(() => projectsStore.selectedProject?.referenceLanguage ?? "");
+
+// Что говорит строка статуса живого Run: сколько строк он ещё должен прогнать.
+const runProgressLine = computed(() => {
+  if (summary.value === null) {
+    return "Таблицу переводит сервер — вкладку можно закрыть, перевод не остановится.";
+  }
+
+  const left = currentRun.value?.kind === TranslationRunKind.Recheck
+    ? `осталось перепроверить ${summary.value.recheckPending} строк`
+    : `осталось перевести ${summary.value.untranslated} строк из ${summary.value.total}`;
+
+  return `Таблицу переводит сервер, ${left} — вкладку можно закрыть, перевод не остановится.`;
+});
 
 const selectedEntryId = ref<number | null>(null);
 const draftTranslation = ref("");
@@ -515,6 +560,7 @@ const visibleEntries = computed(() => {
     .map((entry, index) => ({ entry, position: index + 1 + offset }))
     .filter(({ entry }) => {
       if (reviewOnly.value && !needsReview(entry)) return false;
+      if (pendingOnly.value && entry.translation) return false;
       if (groupFilter.value && entry.groupLabel !== groupFilter.value) return false;
 
       if (search.value) {
@@ -603,10 +649,6 @@ function mergeEntries(dbEntries: ITextEntry[]) {
 
     return local;
   });
-
-  if (entries.value.length > 0 && selectedEntryId.value === null) {
-    selectEntry(entries.value[0]);
-  }
 }
 
 async function loadEntries(quiet = false) {
@@ -620,6 +662,7 @@ async function loadEntries(quiet = false) {
       success: (dbPage) => {
         total.value = dbPage.total;
         mergeEntries(dbPage.items);
+        void loadSummary();
       },
       failure: (error) => {
         // Опрос не должен шуметь тостами, если бэкенд на миг оказался недоступен.
@@ -629,6 +672,16 @@ async function loadEntries(quiet = false) {
       }
     }
   );
+}
+
+// Счётчики всей таблицы: страница их не видит, когда таблица больше страницы.
+async function loadSummary() {
+  const projectId = currentProjectId.value;
+  if (!projectId) return;
+
+  (await projectsStore.getGametextSummary(projectId)).onSuccess((value) => {
+    summary.value = value;
+  });
 }
 
 function onPageSelect(newPage: number) {
@@ -903,6 +956,7 @@ watch(currentProjectId, () => {
   page.value = 1;
   total.value = 0;
   entries.value = [];
+  summary.value = null;
 
   void loadEntries();
   void loadCurrentRun();

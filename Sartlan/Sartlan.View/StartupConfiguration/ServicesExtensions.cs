@@ -90,6 +90,7 @@ public static class ServicesExtensions
         // one line, and the batch the Run drives.
         services.AddScoped<IGametextImportHandler, GametextImportHandler>();
         services.AddScoped<IGetGametextEntriesHandler, GetGametextEntriesHandler>();
+        services.AddScoped<IGetGametextSummaryHandler, GetGametextSummaryHandler>();
         services.AddScoped<IGametextExportHandler, GametextExportHandler>();
         services.AddScoped<IUpdateTextEntryHandler, UpdateTextEntryHandler>();
         services.AddScoped<ITranslateTextEntryBatchHandler, TranslateTextEntryBatchHandler>();

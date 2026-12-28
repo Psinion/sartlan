@@ -263,6 +263,28 @@ public class ProjectsController : ControllerBase
         return Ok(response.Value);
     }
     
+    // The whole table counted: the progress line must not trust the loaded page while a Run
+    // translates hundreds of lines behind it.
+    [HttpGet("{projectId}/gametext/summary")]
+    public async Task<ActionResult<GametextSummaryDto>> GetGametextSummary(long projectId)
+    {
+        var handler = handlerFactory.GetHandler<IGetGametextSummaryHandler>();
+
+        var response = await handler.Handle(new GetGametextSummaryQuery { ProjectId = projectId });
+
+        if (response.Error.ErrorType == ErrorType.NotFound)
+        {
+            return NotFound(response.Error);
+        }
+
+        if (!response.IsSuccess)
+        {
+            return BadRequest(response.Error);
+        }
+
+        return Ok(response.Value);
+    }
+
     // The whole table written back in the game's own file order. The candidate count — lines whose
     // Translation is missing or equal to the Source Text — travels in a header so a script can
     // check it without parsing the file back.

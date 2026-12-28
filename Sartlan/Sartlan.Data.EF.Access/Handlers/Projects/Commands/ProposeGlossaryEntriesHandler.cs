@@ -11,6 +11,7 @@ using Sartlan.Application.Modules.Projects.Commands.Handlers;
 using Sartlan.Application.OperationResults;
 using Sartlan.Application.Prompting;
 using Sartlan.Domain.Entities.Projects;
+using Sartlan.Domain.Enums;
 
 namespace Sartlan.Data.EF.Access.Handlers.Projects.Commands;
 
@@ -49,6 +50,15 @@ public class ProposeGlossaryEntriesHandler : IProposeGlossaryEntriesHandler
         if (project == null)
         {
             return OperationError.NotFound("not_found", "Not found such project");
+        }
+
+        // The scan reads the Chain. A Game Text Project has no Chain — the scan over its table is a
+        // separate feature, and until it lands the person deserves to hear why nothing was scanned.
+        if (project.Kind == ProjectKind.GameText)
+        {
+            return OperationError.Failure(
+                "not_chain",
+                "Скан терминов пока читает только текстовые Цепочки, а не игровые таблицы");
         }
 
         var provider = await providersRepository.GetCurrentAsync(cancellationToken);

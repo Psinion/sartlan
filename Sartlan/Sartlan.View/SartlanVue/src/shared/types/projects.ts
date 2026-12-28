@@ -172,6 +172,15 @@ export interface ITextEntryPage {
   total: number;
 }
 
+// The whole Game Text table counted: the page sees five hundred rows, the progress line must see all.
+export interface IGametextSummary {
+  total: number;
+  translated: number;
+  untranslated: number;
+  needsReview: number;
+  recheckPending: number;
+}
+
 // What one Game Text import did to the Project's table.
 export interface IGametextImportResult {
   added: number;

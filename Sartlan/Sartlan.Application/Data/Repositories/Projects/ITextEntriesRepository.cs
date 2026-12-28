@@ -31,6 +31,12 @@ public interface ITextEntriesRepository
     Task<List<TextEntry>> GetCompletedBeforeAsync(
         long projectId, long orderIndex, int limit, CancellationToken cancellationToken = default);
 
+    // The whole table counted for the progress line: the same predicates the grid and the two Run
+    // modes use — Translated, needs a reader's look, still owed a Reference Re-check — without
+    // fetching the rows.
+    Task<(int Total, int Translated, int NeedsReview, int RecheckPending)> GetSummaryCountsAsync(
+        long projectId, CancellationToken cancellationToken = default);
+
     // The duplicates waiting under the given representatives: the lines a Model Translation fills
     // as it lands.
     Task<List<TextEntry>> GetDuplicatesOfAsync(

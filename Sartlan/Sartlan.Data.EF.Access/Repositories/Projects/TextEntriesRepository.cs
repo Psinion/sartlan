@@ -88,6 +88,35 @@ public class TextEntriesRepository : ITextEntriesRepository
             .Take(limit)
             .ToListAsync(cancellationToken);
 
+    public async Task<(int Total, int Translated, int NeedsReview, int RecheckPending)> GetSummaryCountsAsync(
+        long projectId, CancellationToken cancellationToken = default)
+    {
+        var query = context.TextEntries.Where(x => x.ProjectId == projectId);
+
+        var total = await query.CountAsync(cancellationToken);
+
+        var translated = await query.CountAsync(
+            x => x.Translation != null && x.Translation != "", cancellationToken);
+
+        // The mirror of needsReview on the page: findings nobody dismissed, or a Translation the
+        // Repair Pass rewrote.
+        var needsReview = await query.CountAsync(
+            x => !x.IsReviewed && (x.Reattempted || (x.Verdict != null && x.Verdict != "")),
+            cancellationToken);
+
+        // The same queue GetNextRecheckableAsync walks (ADR 0019), counted instead of fetched.
+        var recheckPending = await query.CountAsync(
+            x => x.Status == TextEntryStatus.Completed
+                 && !x.ReferenceChecked
+                 && !x.IsReviewed
+                 && x.DuplicateOfId == null
+                 && x.Translation != null
+                 && x.Translation != "",
+            cancellationToken);
+
+        return (total, translated, needsReview, recheckPending);
+    }
+
     public Task<List<TextEntry>> GetDuplicatesOfAsync(
         IEnumerable<long> representativeIds, CancellationToken cancellationToken = default)
         => context.TextEntries

@@ -52,6 +52,12 @@
 	color: var(--text-secondary);
 }
 
+// Перепроверка без Reference Language теряет оригинал молча — подсказка кричит цветом.
+.recheck-hint {
+	padding: 0 20px;
+	color: var(--warning);
+}
+
 .gt-filters {
 	display: flex;
 	gap: 16px;
@@ -113,9 +119,12 @@
 		width: 56px;
 	}
 
+	// Ключ длинный и весь человеку не нужен: одна видимая строка с многоточием, целиком — в tooltip.
 	.col-ext {
-		width: 160px;
-		word-break: break-all;
+		width: 200px;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.col-speaker {
